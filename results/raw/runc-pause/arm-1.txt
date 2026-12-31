@@ -1,0 +1,46 @@
+== planted: output goes to a file outside the container
+runc version 1.6.0, Version: 4.3.1, kernel 7.2.11-300.fc45.aarch64
+running:           running pid 1462, counter 20
+paused:            paused pid 1462, counter 21
+checkpoint exit 1, image 20 kB
+after checkpoint:  paused pid 1462, counter 21
+after resume:      running pid 1462, counter 38
+restore exit 1
+time="2026-12-31T18:05:18Z" level=error msg="container does not exist"
+restored:          , counter 40
+time="2026-12-31T18:05:18Z" level=error msg="container does not exist"
+RESULT NOT AS PLANNED: checkpoint 1, restore 1, counters 21 21 38 40
+(00.028368) Error (criu/protobuf.c:72): Unexpected EOF on (empty-image)
+(00.054411) Error (criu/files-reg.c:1790): Can't lookup mount=44 for fd=1 path=/root/pausetest/out.log
+(00.054429) Error (criu/cr-dump.c:1550): Dump files (pid: 1462) failed with -1
+(00.079264) Error (criu/cr-dump.c:2005): Dumping FAILED.
+== run 1
+runc version 1.6.0, Version: 4.3.1, kernel 7.2.11-300.fc45.aarch64
+running:           running pid 1671, counter 18
+paused:            paused pid 1671, counter 19
+checkpoint exit 0, image 180 kB
+after checkpoint:  paused pid 1671, counter 19
+after resume:      running pid 1671, counter 37
+restore exit 0
+restored:          running pid 1822, counter 25
+RESULT ok: saved while paused, stayed paused, went on after resume, and the image restores
+== run 2
+runc version 1.6.0, Version: 4.3.1, kernel 7.2.11-300.fc45.aarch64
+running:           running pid 1922, counter 20
+paused:            paused pid 1922, counter 20
+checkpoint exit 0, image 176 kB
+after checkpoint:  paused pid 1922, counter 20
+after resume:      running pid 1922, counter 38
+restore exit 0
+restored:          running pid 2066, counter 25
+RESULT ok: saved while paused, stayed paused, went on after resume, and the image restores
+== run 3
+runc version 1.6.0, Version: 4.3.1, kernel 7.2.11-300.fc45.aarch64
+running:           running pid 2162, counter 18
+paused:            paused pid 2162, counter 19
+checkpoint exit 0, image 180 kB
+after checkpoint:  paused pid 2162, counter 19
+after resume:      running pid 2162, counter 35
+restore exit 0
+restored:          running pid 2306, counter 24
+RESULT ok: saved while paused, stayed paused, went on after resume, and the image restores

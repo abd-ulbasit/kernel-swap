@@ -9,15 +9,15 @@ A jump to another kernel does the same thing: the old kernel switches the other 
 
 **It is not the swap:** it happens without `kexec` and without CRIU.
 
-**Cause, as far as we can tell:** `arm_set_cpu_on_async_work()` changes QEMU's copy of the registers, but nothing tells QEMU to write that copy back to the hypervisor. One added line, `cpu_synchronize_state()`, repairs it: [the patch](../patches/qemu-11.1.3-hvf-cpu-on.patch).
+**Cause, as far as we can tell:** `arm_set_cpu_on_async_work()` changes QEMU's copy of the registers, but nothing tells QEMU to write that copy back to the hypervisor. One added call, `cpu_synchronize_state()`, in the two functions that start a CPU, repairs it: [the patch](../patches/qemu-11.1.3-hvf-cpu-on.patch).
 
-| Test | QEMU 11.1.3 | With the added line |
+| Test | QEMU 11.1.3 | With the added call |
 |---|---|---|
-| Three CPUs off and on again | crashed, 2 of 2 | worked, 3 rounds of 3 |
+| CPUs off and on again | one CPU: crashed, 2 of 2 | three CPUs: worked, 3 rounds of 3 |
 | Jump to the other kernel, 4 CPUs | crashed while starting CPUs 1 and 2, 1 of 1 | all 4 CPUs, 3 of 3 |
-| Whole swap with a restored program, 4 CPUs | not run | good, 3 of 3 |
+| Whole swap with a restored program, 4 CPUs, 250 MiB | not run | good, 6 of 6 |
 
-Raw: [cpu-hotplug](../results/raw/cpu-hotplug), [jump-arm-4cpu-stock](../results/raw/jump-arm-4cpu-stock), [jump-arm-4cpu-fixed](../results/raw/jump-arm-4cpu-fixed). Repeat it with `lab/cpus.sh`.
+Raw: [cpu-hotplug](../results/raw/cpu-hotplug), [jump-arm-4cpu-stock](../results/raw/jump-arm-4cpu-stock), [jump-arm-4cpu-fixed](../results/raw/jump-arm-4cpu-fixed). Repeat the jump with `lab/cpus.sh`. The off and on test is `echo 0`, then `echo 1`, into `/sys/devices/system/cpu/cpu3/online`.
 
 ## A restored connection crawls if the client does not scale its TCP window
 
@@ -33,10 +33,11 @@ Clients that scale their window, which is nearly all of them, are not affected. 
 | unpatched | yes | 65,792 bytes | 344 to 370 | 0.7 s |
 | patched | yes | 65,792 bytes | 328 to 358 | 0.9 s |
 
-Three valid runs each. Raw: [criu-window](../results/raw/criu-window). Repeat it with `lab/guest/window.sh`. One extra run is marked NOT VALID there: the test did not wait for its own server, which is corrected.
+Three valid runs each, four for the third row. An earlier pair of runs with Fedora's own build shows the same ([stock-4.3.1.txt](../results/raw/criu-window/stock-4.3.1.txt)); its good half had one wait of 2.1 s, while a compiler was running beside it. Raw: [criu-window](../results/raw/criu-window). Repeat it with `lab/guest/window.sh`. One extra run is marked NOT VALID there: the test did not wait for its own server, which is corrected.
 The measured swaps use a network that scales windows and an unchanged CRIU.
 
 ## The client waits longer than the machine is away
 
 A client that sends while the machine is away tries again after a time that doubles with each try. So it can stay silent for up to about as long again after the machine is back. In one run the machine was ready and the client still waited 11.7 s.
+The waits come in steps for the same reason. Our client waited 25.7, 51.3 or 102.7 s, while the machine was away for anything from 14 to 98 s.
 The table therefore has two numbers: `down_s`, how long the machine was away, and `pause_s`, how long the client waited.

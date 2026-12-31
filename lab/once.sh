@@ -5,8 +5,8 @@
 set -u
 R=$(cd "$(dirname "$0")/.." && pwd); L=$1 A=$2 N=$3 MB=$4 MODE=$5 KIND=${6:-private} MAX=${7:-150}; vm=$R/lab/vm.sh
 PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
-i=1; while [ -e "$R/results/raw/$L-$i" ]; do i=$((i+1)); done; O=$R/results/raw/$L-$i; mkdir -p "$O"
-row() { "$PY" -I "$R/lab/phases.py" "$O" "$L-$i" "$A" "$N" "$MB" "$MODE" "$KIND" "${CSV:-$R/results/runs.csv}"; exit; }
+i=1; while [ -e "$R/results/raw/$L-$i" ]; do i=$((i+1)); done; O=$R/results/raw/$L-$i; mkdir -p "$O"; touch "$O/RUNNING"
+row() { rm -f "$O/RUNNING"; "$PY" -I "$R/lab/phases.py" "$O" "$L-$i" "$A" "$N" "$MB" "$MODE" "$KIND" "${CSV:-$R/results/runs.csv}"; exit; }
 B=$($vm ssh cat /proc/sys/kernel/random/boot_id) || row
 $vm ssh "bash /root/pod.sh 7300 $MB $KIND" > "$O/holder.txt" 2>&1 || row
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)

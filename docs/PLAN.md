@@ -1,0 +1,54 @@
+# Build plan
+
+How [DESIGN.md](DESIGN.md) becomes one Go program. Written 31 December 2026, before the code.
+Each package can be built and tested without a virtual machine, except the last step.
+
+## Commands
+
+| Command | Does | Touches the pods? |
+|---|---|---|
+| `kernel-swap check` | One line per pod: "will survive" or "will not, because". Exit 0 only if all will | No |
+| `kernel-swap prepare` | Installs the two boot units and the firewall table file, checks the second kernel | No |
+| `kernel-swap swap --to <kernel>` | Steps 1 to 4 of the design. `--dry-run` stops after the seal, resumes the pods and deletes the images | Yes |
+| `kernel-swap boot` | Called by the boot unit before k3s. Restores, or destroys the images | Yes |
+| `kernel-swap verify` | Compares now with the facts taken before the swap, one line per difference | No |
+| `kernel-swap status` | Last swap: when, which kernels, how long, what differed | No |
+
+## Packages
+
+| Package | One job | Tested by |
+|---|---|---|
+| `internal/run` | Run a command, with a time limit and its output in the error. Everything else gets it as an interface | A fake that records calls and can fail the Nth one |
+| `internal/node` | Read what runs: sandboxes, containers, bundles, mounts, namespaces, from k3s's folders | Folder trees copied from a real node, with names changed; fuzz |
+| `internal/facts` | Take facts per pod and compare two sets: container ID, process start marks, restart count, sockets with their windows, CPU and memory settings of every cgroup level, mounts, shared memory, NAT entries | Each silent trap of the design planted as one changed fact; fuzz for every parser |
+| `internal/plan` | The plan file: write last, checksums, one-time ID, states *sealed*, *used*, *done* | Every order of crash and restart; cut and changed files; fuzz |
+| `internal/hold` | Block and open pod traffic with one nftables table | Exact rules; opened again on every way out |
+| `internal/save` | Pause all, save all, resume all on failure | Fail each command in turn; after each, every container is running and nothing is left behind |
+| `internal/restore` | Mounts, shared memory, pod networks, NAT entries, then processes, then cgroup settings | Order of steps; fail each in turn; then everything restored is stopped and k3s may start |
+| `internal/shim` | Give each restored container back to containerd: start its shim, create the task from the image | A fake shim that speaks the same protocol |
+| `internal/boot` | Load the kernel, build its command line with the ID and `panic=10`, write the units | Golden files; odd command lines; fuzz |
+| `cmd/kernel-swap` | Flags and words only | Exit codes and messages |
+
+## Rules that are easy to get wrong
+
+1. **One use.** `boot` marks the plan *used* and syncs before any process runs. If it finds *used*, it destroys the images and lets k3s start normally.
+2. **The ID on the kernel's command line must match the plan.** A power cut and a normal boot have no ID, so they never restore.
+3. **k3s starts only after `boot` ended**, whatever the result. `boot` never fails the start of the machine.
+4. **Processes come after** mounts, shared memory, networks and NAT entries. Traffic opens last, after the comparison.
+5. **Failure after the jump is all or nothing.** Stop everything that was restored, remove its pod networks and firewall tables, start k3s normally.
+6. **Leaked firewall tables** of CRIU inside pod networks are removed after every save and every failed restore ([CRIU issue 2828](https://github.com/checkpoint-restore/criu/issues/2828)).
+7. **CPU settings** are read before and written back at every cgroup level, because kubelet reads them when it starts.
+8. **Images hold secrets.** Folder mode 0700, deleted after use.
+
+## Order of work
+
+1. `run`, `plan`, `hold`, `boot`: no Kubernetes needed.
+2. `node`, `facts`, `check`: read only, run against a real node early.
+3. `save` with `--dry-run`: pods pause and go on. Safe to try many times.
+4. `restore`, `shim`, `swap`.
+5. The proof in the design: ten swaps in a row with a fixed pod list, power cuts at every step, both baselines.
+
+## Test node
+
+k3s 1.37.4 with its own CoreDNS, metrics-server, local-path, Traefik and load balancer pod, plus podinfo, Valkey and Postgres. Clients outside the machine hold connections through the swap.
+It runs on x86 on GitHub's runners with KVM, and on ARM on a Mac.

@@ -1,8 +1,8 @@
-# Stop rule 2: what would 8 GB take? Fits a line to the middle pause of every size but the largest, and uses it to predict the largest.
+# Stop rule 2: what would 8 GB take? Fits a line to the middle time of every size but the largest, and uses it to predict the largest.
 # If that guess is off by more than 15% it prints no 8 GB figure and fails: a line that misses at 2 GB says nothing about 8.
-# usage: fit.py <runs.csv> <arch> <cpus> <mode> <memory> [column, default pause_s]
+# usage: fit.py <runs.csv> <arch> <cpus> <mode> <memory> [column, default down_s: how long the machine was away. The client waits in doubling steps, so its wait fits no line]
 import csv, statistics, sys
-arch, cpus, mode, mem = sys.argv[2:6]; col = sys.argv[6] if len(sys.argv) > 6 else "pause_s"; by = {}
+arch, cpus, mode, mem = sys.argv[2:6]; col = sys.argv[6] if len(sys.argv) > 6 else "down_s"; by = {}
 with open(sys.argv[1]) as h:
     for r in csv.DictReader(h):
         if r["result"] == "ok" and (r["arch"], r["cpus"], r["mode"], r["memory"]) == (arch, cpus, mode, mem): by.setdefault(int(r["pod_mib"]), []).append(float(r[col]))

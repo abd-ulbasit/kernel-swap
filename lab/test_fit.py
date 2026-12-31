@@ -1,12 +1,12 @@
 # fit.py turns measured pauses into the 8 GB verdict, so wrong arithmetic here would decide the project. Known lines go in, known answers must come out.
 import csv, os, subprocess, sys, tempfile, unittest
 H = os.path.dirname(os.path.abspath(__file__))
-COLS = "result,arch,cpus,pod_mib,mode,memory,pause_s,save_s,sync_s,jump_s,boot_s,net_wait_s,restore_s,reconnect_s,disk_write_mbs,disk_read_mbs".split(",")
+COLS = "result,arch,cpus,pod_mib,mode,memory,pause_s,down_s,save_s,sync_s,jump_s,boot_s,net_wait_s,restore_s,reconnect_s,disk_write_mbs,disk_read_mbs".split(",")
 def rows(a, b, sizes=(250, 500, 1000, 2000), n=3, wobble=0, last=0, result="ok"):
     for s in sizes:
         for i in range(n):
             p = a + b * s + wobble * (i - 1) + (last if s == sizes[-1] else 0)
-            yield dict(zip(COLS, [result, "aarch64", "4", s, "disk", "private", p, b * s, 0, 1, a - 2, 0, 1, 0, 1000, 1000]))
+            yield dict(zip(COLS, [result, "aarch64", "4", s, "disk", "private", 99, p, b * s, 0, 1, a - 2, 0, 1, 0, 1000, 1000]))
 class T(unittest.TestCase):
     def run_fit(self, rs, *extra):
         with tempfile.TemporaryDirectory() as d:
@@ -22,6 +22,6 @@ class T(unittest.TestCase):
     def test_too_few_runs(self): r = self.run_fit(rows(6, .003, n=2)); self.assertEqual(r.returncode, 1); self.assertIn("needs 3 good runs", r.stdout)
     def test_failed_runs_do_not_count(self): self.assertEqual(self.run_fit(rows(6, .003, result="FAIL: x")).returncode, 1)
     def test_other_cases_do_not_leak_in(self):
-        o = [dict(r, cpus="1", pause_s=99) for r in rows(6, .003)] + [dict(r, mode="lazy", pause_s=99) for r in rows(6, .003)]
+        o = [dict(r, cpus="1", down_s=99) for r in rows(6, .003)] + [dict(r, mode="lazy", down_s=99) for r in rows(6, .003)]
         self.assertIn("8192 MiB: 30.6 s", self.run_fit(list(rows(6, .003)) + o).stdout)
 unittest.main(argv=["test_fit.py"])
