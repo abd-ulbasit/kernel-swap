@@ -8,7 +8,7 @@ PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
 i=1; while [ -e "$R/results/raw/$L-$i" ]; do i=$((i+1)); done; O=$R/results/raw/$L-$i; mkdir -p "$O"
 row() { "$PY" -I "$R/lab/phases.py" "$O" "$L-$i" "$A" "$N" "$MB" "$MODE" "$KIND" "${CSV:-$R/results/runs.csv}"; exit; }
 B=$($vm ssh cat /proc/sys/kernel/random/boot_id) || row
-$vm ssh "pkill -9 -f '[h]older.py'; for i in \$(seq 1 40); do ss -ltn | grep -q :7300 || break; sleep .2; done; cd /root; setsid python3 -I holder.py 7300 $MB $KIND </dev/null >holder.log 2>&1 & for i in \$(seq 1 600); do grep -q ready /root/holder.log 2>/dev/null && break; sleep .3; done; cat /root/holder.log" > "$O/holder.txt" 2>&1
+$vm ssh "bash /root/pod.sh 7300 $MB $KIND" > "$O/holder.txt" 2>&1 || row
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 from=$(wc -l < "$R/vm/serial.log"); "$PY" -I "$R/lab/client.py" 7300 5 "$MAX" > "$O/client.txt" 2> "$O/client.err" & C=$!
 for i2 in $(seq 1 300); do grep -q connected "$O/client.err" && break; kill -0 $C 2>/dev/null || break; sleep .2; done; sleep 1

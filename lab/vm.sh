@@ -24,9 +24,16 @@ start) a=$1 n=$2 m=$3; shift 3; d=$V/$a
   else M=(qemu-system-x86_64 -M "${MACH:-q35}" -accel "${ACCEL:-tcg,thread=multi}" -cpu "${CPU:-max}"); fi
   FWD=hostfwd=tcp:127.0.0.1:$P-:22; for p in ${PORTS:-7300}; do FWD=$FWD,hostfwd=tcp:127.0.0.1:$p-:$p; done
   rm -f "$V/serial.log" "$V/serial.raw" "$V/trace.log" "$V/serial.sock"
+  # NET=gv: a user network that uses TCP window scaling, as real clients do. QEMU's own user network does not,
+  # and that sets off a CRIU bug (docs/FINDINGS.md) that has nothing to do with the kernel change.
+  if [ "${NET:-}" = gv ]; then rm -f "$V/gv.sock" "$V/gvapi.sock"
+    nohup "$V/tools/gv/gvproxy" -listen "unix://$V/gvapi.sock" -listen-qemu "unix://$V/gv.sock" -ssh-port $P -pid-file "$V/gv.pid" >"$V/gv.log" 2>&1 &
+    for i in $(seq 1 100); do [ -S "$V/gv.sock" ] && [ -S "$V/gvapi.sock" ] && break; sleep .1; done
+    for p in ${PORTS:-7300}; do curl -sf --unix-socket "$V/gvapi.sock" http://gv/services/forwarder/expose -d "{\"local\":\"127.0.0.1:$p\",\"remote\":\"192.168.127.2:$p\"}" || { echo "no forward for port $p" >&2; exit 1; }; done
+    NET=stream,id=n0,addr.type=unix,addr.path=$V/gv.sock; MAC=,mac=5a:94:ef:e4:0c:ee; fi
   "${M[@]}" -smp "$n" -m "$m" -display none -chardev "socket,id=s0,path=$V/serial.sock,server=on,wait=off,logfile=$V/serial.raw" -serial chardev:s0 -pidfile "$V/pid" -monitor "unix:$V/mon.sock,server,nowait" \
     -drive "if=virtio,file=$d/disk.qcow2,format=qcow2,cache=${CACHE:-none},discard=unmap" -drive "if=virtio,format=raw,readonly=on,file=$d/seed.iso" \
-    -netdev "${NET:-user,id=n0,$FWD}" -device virtio-net-pci,netdev=n0,romfile= -D "$V/trace.log" "$@" -daemonize
+    -netdev "${NET:-user,id=n0,$FWD}" -device "virtio-net-pci,netdev=n0,romfile=${MAC:-}" -D "$V/trace.log" "$@" -daemonize
   nohup "$PY" -I "$R/lab/seriallog.py" "$V/serial.sock" "$V/serial.log" >/dev/null 2>&1 &
   echo "started $a cpus=$n mem=$m pid $(cat "$V/pid")";;
 ssh) if [ $# = 0 ]; then exec ssh "${SSHO[@]}" -p $P root@127.0.0.1 bash -s; else exec ssh "${SSHO[@]}" -p $P root@127.0.0.1 "$@"; fi;;
@@ -42,5 +49,5 @@ stop) # A stuck QEMU ignores the polite signal, so force it, and only say "stopp
   kill "$pid" 2>/dev/null || true; for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep .25; done
   if kill -0 "$pid" 2>/dev/null; then echo "ignored the stop signal, forcing" >&2; kill -9 "$pid"; for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep .25; done; fi
   kill -0 "$pid" 2>/dev/null && { echo "STILL RUNNING: $pid" >&2; exit 1; }
-  rm -f "$V/pid"; echo stopped;;
+  rm -f "$V/pid"; [ -f "$V/gv.pid" ] && { kill "$(cat "$V/gv.pid")" 2>/dev/null; rm -f "$V/gv.pid"; }; echo stopped;;
 esac
