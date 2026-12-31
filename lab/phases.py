@@ -8,7 +8,7 @@ def rd(f):
     p = os.path.join(O, f)
     if not os.path.exists(p): return ""
     with open(p, errors="replace") as h: return h.read()
-STEPS = ("loaded", "freeze-start", "dump-end", "sync-end", "kexec-now", "back-start", "net-up", "restore-ok", "released")
+STEPS = ("probe", "loaded", "freeze-start", "dump-end", "sync-end", "kexec-now", "back-start", "net-up", "restore-ok", "released")
 marks = {}
 for l in rd("serial.txt").splitlines():
     m = re.match(r"([\d.]+) .*?@@ (\S+)(.*)", l)
@@ -43,6 +43,7 @@ row = dict(run=name, arch=arch, cpus=cpus, pod_mib=mb, mode=mode, memory=kind, r
   pause_s=d(*gap) if gap else "", save_s=d(t("freeze-start"), t("dump-end")), sync_s=d(t("dump-end"), t("sync-end")), jump_s=d(t("sync-end"), ks), boot_s=d(ks, t("back-start")),
   net_wait_s=d(t("back-start"), t("net-up")), restore_s=d(t("net-up"), t("restore-ok")), reconnect_s=d(t("released"), gap[1]) if gap else "",
   read_before_s=c.get("full_read_before_s", ""), read_after_s=c.get("full_read_after_s", ""), image_mib=img,
+  **{col: (re.search(key + r" (\d+)", note("probe")) or ["", ""])[1] for col, key in (("disk_write_mbs", "write_mbs"), ("disk_read_mbs", "read_mbs"), ("hash_mbs", "hash_mbs"))},
   host_load=(re.search(r"load averages?: ([\d.]+)", rd("host.txt")) or [0, ""])[1], kernels=f"{a['kernel'].split('-')[0]}>{z['kernel'].split('-')[0]}" if a and z else "")
 new = not os.path.exists(out)
 with open(out, "a", newline="") as h:

@@ -7,7 +7,7 @@ MODE=$1; K=$2; D=/root/img; CR=${CRIU:-criu}; [ "$MODE" = luo ] && CR=/root/criu
 TTY=/dev/$(sed 's/.*console=\(tty[A-Z0-9]*\).*/\1/' /proc/cmdline)
 mark() { echo "@@ $*" > "$TTY"; echo "$(date +%s.%N) $*" >> /root/swap.log; }
 : > /root/swap.log; P=$(pgrep -f 'holder.py 7300' | head -1); [ -n "$P" ] || { mark "ABORT no holder"; exit 1; }
-rm -rf "$D"; mkdir -p "$D/pre" "$D/full"; echo "$MODE" > /root/swap.mode
+rm -rf "$D"; mark "probe $(python3 -I /root/probe.py)"; mkdir -p "$D/pre" "$D/full"; echo "$MODE" > /root/swap.mode
 kexec -s -l "/boot/vmlinuz-$K" --initrd="/boot/initramfs-$K.img" --command-line="$(sed 's/BOOT_IMAGE=[^ ]* //' /proc/cmdline) ${EXTRA:-}" || { mark "ABORT kexec load"; exit 1; }
 sync; mark "loaded cpus $(nproc) rss_kb $(awk '/VmRSS/{print $2}' "/proc/$P/status") avail_mb $(free -m | awk 'NR==2{print $7}') kernel $(uname -r)"
 C="--tcp-established --shell-job --file-locks"; X=

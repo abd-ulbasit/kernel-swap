@@ -4,7 +4,7 @@
 set -eu
 cd /root; exec > build-criu.log 2>&1; trap 'echo "^EXIT $?"' EXIT
 dnf -y install rpm-build 'dnf-command(builddep)' >/dev/null; rm -rf srpm; mkdir srpm; cd srpm
-dnf download --source criu; dnf -y builddep ./criu-*.src.rpm >/dev/null
+dnf download --source criu; dnf -y builddep --allowerasing ./criu-*.src.rpm >/dev/null
 rpm -i --define "_topdir /root/srpm" ./criu-*.src.rpm; tar xf SOURCES/v*.tar.gz -C . 2>/dev/null || tar xf SOURCES/criu*.tar.gz -C .
 d=$(find . -maxdepth 1 -type d -name 'criu-*' | head -1); cp "$d/soccr/soccr.c" soccr.orig
 python3 -I - "$d/soccr/soccr.c" <<'P'

@@ -1,7 +1,8 @@
 # The parser decides pass or fail, so each kind of failure is planted here and must be caught.
 import contextlib, copy, csv, io, json, os, random, runpy, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
-SERIAL = """100.000 @@ loaded cpus 4 rss_kb 1 avail_mb 1 kernel 7.2.11
+SERIAL = """99.000 @@ probe write_mbs 900 read_mbs 1800 hash_mbs 1500
+100.000 @@ loaded cpus 4 rss_kb 1 avail_mb 1 kernel 7.2.11
 100.100 @@ freeze-start
 101.100 @@ dump-end
 101.300 @@ sync-end img_kb 10240
@@ -35,6 +36,8 @@ class T(unittest.TestCase):
         r = self.row(); self.assertEqual(r["result"], "ok"); self.assertEqual(r["pause_s"], "7.58")
         self.assertEqual((r["save_s"], r["sync_s"], r["jump_s"], r["boot_s"], r["net_wait_s"], r["restore_s"], r["reconnect_s"], r["image_mib"]), ("1.0", "0.2", "1.0", "4.0", "0.1", "1.0", "0.2", "10"))
         self.assertEqual((r["read_before_s"], r["read_after_s"], r["kernels"]), ("0.1", "0.2", "7.2.11>7.3.11"))
+    def test_speed_of_the_machine_is_kept(self):
+        r = self.row(); self.assertEqual((r["disk_write_mbs"], r["disk_read_mbs"], r["hash_mbs"]), ("900", "1800", "1500"))
     def test_wrong_byte(self): self.bad("checksum", client=client(last_crc="CRC-BAD"))
     def test_wrong_from_the_start(self): self.bad("checksum", client=client(first_crc="CRC-BAD"))
     def test_new_process(self): self.bad("pid changed", client=client(last_pid="51"))
