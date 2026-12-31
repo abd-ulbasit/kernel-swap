@@ -1,0 +1,84 @@
+11.51 ok
+11.52 step end-work
+11.52 step wait-address
+11.52 step open
+11.56 step nudge
+11.70 nudged 5 clients
+11.71 step mark-done
+11.72 step delete
+11.80 step record
+11.87 step close-pipes
+11.93 step discard
+12.01 step delete
+147.30 step check
+147.59 step note
+147.60 step weights
+147.91 step images
+147.92 step load
+149.09 step begin-work
+149.10 step stop-k3s
+151.76 step hold
+151.79 step reread
+152.02 step facts
+152.24 step save
+153.71 step seal
+156.54 step jump
+6.23 step early-hold
+7.39 step read-plan
+9.58 step mark-used
+9.60 step boot-hold
+9.62 step modules
+9.71 step settings
+9.72 step state
+9.73 step flannel
+9.73 step mounts
+9.79 step hold-off
+9.79 a restore was killed: "restore"
+9.79 step restart
+7.64 step read-plan
+7.66 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+7.68 step delete
+7.75 step open
+8.29 step discard
+54.11 step check
+54.67 step note
+54.67 step weights
+55.03 step images
+55.03 step load
+56.16 step begin-work
+56.16 step stop-k3s
+58.84 step hold
+59.00 step reread
+59.23 step facts
+59.41 step save
+61.69 step seal
+64.22 step jump
+6.57 step early-hold
+7.68 step read-plan
+10.45 step mark-used
+10.45 step boot-hold
+10.46 step modules
+10.68 step settings
+10.69 step state
+10.70 step flannel
+10.73 step mounts
+11.31 step tmpfs
+11.35 step binds
+11.36 step network
+11.68 step forwarding
+11.68 step iptables
+11.79 step conntrack
+11.89 step sandboxes
+12.35 step containers
+12.42 step hold-off
+12.42 a restore was killed: "restore"
+12.42 step restart
+7.29 step read-plan
+7.32 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+7.32 step delete
+7.45 step open
+7.86 step discard
+[    6.124320] lab systemd[1]: kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap skipped, unmet condition check ConditionKernelCommandLine=kernelswap.id
+[    7.222269] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[    7.327084] lab kernel-swap[642]: nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+[    7.542355] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

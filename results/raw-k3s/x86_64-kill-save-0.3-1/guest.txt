@@ -1,0 +1,154 @@
+[  158.512466] lab k3s[11241]: I1231 22:45:27.657895   11241 desired_state_of_world_populator.go:154] "Finished populating initial desired state of world"
+[  158.549427] lab k3s[11241]: I1231 22:45:27.692757   11241 reconciler_common.go:251] "operationExecutor.VerifyControllerAttachedVolume started for volume \"pvc-155688c7-b239-42c6-bf94-52a9993e4c34\" (UniqueName: \"kubernetes.io/local-volume/pvc-155688c7-b239-42c6-bf94-52a9993e4c34\") pod \"postgres-0\" (UID: \"6b0bc6cb-d9c3-4e12-a4a1-847fbc3338d6\") " pod="default/postgres-0"
+[  158.549427] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/local-storage.yaml\"" object=kube-system/local-storage reason=AppliedManifest type=Normal
+[  158.556934] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/aggregated-metrics-reader.yaml\"" object=kube-system/aggregated-metrics-reader reason=ApplyingManifest type=Normal
+[  158.624295] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/aggregated-metrics-reader.yaml\"" object=kube-system/aggregated-metrics-reader reason=AppliedManifest type=Normal
+[  158.628223] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/auth-delegator.yaml\"" object=kube-system/auth-delegator reason=ApplyingManifest type=Normal
+[  158.630930] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/auth-delegator.yaml\"" object=kube-system/auth-delegator reason=AppliedManifest type=Normal
+[  158.634233] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/auth-reader.yaml\"" object=kube-system/auth-reader reason=ApplyingManifest type=Normal
+[  158.636679] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/auth-reader.yaml\"" object=kube-system/auth-reader reason=AppliedManifest type=Normal
+[  158.640884] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-apiservice.yaml\"" object=kube-system/metrics-apiservice reason=ApplyingManifest type=Normal
+[  158.643083] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-apiservice.yaml\"" object=kube-system/metrics-apiservice reason=AppliedManifest type=Normal
+[  158.645497] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-deployment.yaml\"" object=kube-system/metrics-server-deployment reason=ApplyingManifest type=Normal
+[  158.647887] lab k3s[11241]: I1231 22:45:27.793305   11241 operation_generator.go:560] "MountVolume.MountDevice succeeded for volume \"pvc-155688c7-b239-42c6-bf94-52a9993e4c34\" (UniqueName: \"kubernetes.io/local-volume/pvc-155688c7-b239-42c6-bf94-52a9993e4c34\") pod \"postgres-0\" (UID: \"6b0bc6cb-d9c3-4e12-a4a1-847fbc3338d6\") device mount path \"/var/lib/rancher/k3s/storage/pvc-155688c7-b239-42c6-bf94-52a9993e4c34_default_postgres-data-postgres-0\"" pod="default/postgres-0"
+[  158.655189] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-deployment.yaml\"" object=kube-system/metrics-server-deployment reason=AppliedManifest type=Normal
+[  158.658053] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-service.yaml\"" object=kube-system/metrics-server-service reason=ApplyingManifest type=Normal
+[  158.659826] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-service.yaml\"" object=kube-system/metrics-server-service reason=AppliedManifest type=Normal
+[  158.662406] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml\"" object=kube-system/resource-reader reason=ApplyingManifest type=Normal
+[  158.663469] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  158.730832] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml\"" object=kube-system/resource-reader reason=AppliedManifest type=Normal
+[  158.733890] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=ApplyingManifest type=Normal
+[  158.838552] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=AppliedManifest type=Normal
+[  158.842213] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=ApplyingManifest type=Normal
+[  158.846465] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[  158.848956] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[  158.852740] lab k3s[11241]: time="2026-12-31T22:45:27Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[  158.973767] lab k3s[11241]: time="2026-12-31T22:45:28Z" level=info msg="Started tunnel to 192.168.127.2:6443"
+[  158.973767] lab k3s[11241]: time="2026-12-31T22:45:28Z" level=info msg="Stopped tunnel to 127.0.0.1:6443"
+[  158.973767] lab k3s[11241]: time="2026-12-31T22:45:28Z" level=info msg="Connecting to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  158.973913] lab k3s[11241]: time="2026-12-31T22:45:28Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  158.973913] lab k3s[11241]: time="2026-12-31T22:45:28Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  158.975551] lab k3s[11241]: time="2026-12-31T22:45:28Z" level=info msg="Handling backend connection request [lab]"
+[  158.975661] lab k3s[11241]: time="2026-12-31T22:45:28Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  158.975661] lab k3s[11241]: time="2026-12-31T22:45:28Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  159.008726] lab k3s[11241]: I1231 22:45:28.154164   11241 shared_informer.go:531] "Caches are synced"
+[  159.008726] lab k3s[11241]: I1231 22:45:28.154181   11241 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  159.008726] lab k3s[11241]: I1231 22:45:28.154186   11241 garbagecollector.go:169] "Proceeding to collect garbage"
+[  159.008828] lab k3s[11241]: I1231 22:45:28.154194   11241 shared_informer.go:531] "Caches are synced"
+[  159.008828] lab k3s[11241]: I1231 22:45:28.154162   11241 shared_informer.go:531] "Caches are synced"
+[  159.044384] lab k3s[11241]: I1231 22:45:28.189818   11241 shared_informer.go:531] "Caches are synced"
+[  163.193431] lab k3s[11241]: I1231 22:45:32.338855   11241 server.go:177] "Pod update broadcasted" podUID="2cdc699c-e2b8-40f5-96b9-ac5c23b13432" type="MODIFIED"
+[  163.210851] lab k3s[11241]: I1231 22:45:32.356254   11241 controller.go:667] quota admission added evaluator for: endpoints
+[  163.211100] lab k3s[11241]: I1231 22:45:32.356551   11241 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  163.211994] lab k3s[11241]: I1231 22:45:32.357414   11241 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  163.220618] lab k3s[11241]: W1231 22:45:32.366040   11241 handler_proxy.go:100] no RequestInfo found in the context
+[  163.220678] lab k3s[11241]: E1231 22:45:32.366117   11241 controller.go:157] "Unhandled Error" err=<
+[  163.220678] lab k3s[11241]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  163.220678] lab k3s[11241]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  163.220678] lab k3s[11241]:  > logger="UnhandledError"
+[  163.220729] lab k3s[11241]: E1231 22:45:32.366152   11241 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  163.220729] lab k3s[11241]: I1231 22:45:32.366175   11241 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  163.721439] lab k3s[11241]: E1231 22:45:32.866838   11241 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  164.721756] lab k3s[11241]: E1231 22:45:33.867176   11241 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  166.722885] lab k3s[11241]: E1231 22:45:35.868311   11241 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  170.724104] lab k3s[11241]: E1231 22:45:39.869528   11241 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  178.724422] lab k3s[11241]: E1231 22:45:47.869833   11241 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  189.014194] lab k3s[11241]: I1231 22:45:58.159611   11241 garbagecollector.go:803] "failed to discover some groups" groups="map[\"metrics.k8s.io/v1beta1\":\"stale GroupVersion discovery: metrics.k8s.io/v1beta1\"]"
+[  189.047259] lab k3s[11241]: E1231 22:45:58.192674   11241 resource_quota_controller.go:460] "Error during resource discovery" err="unable to retrieve the complete list of server APIs: metrics.k8s.io/v1beta1: stale GroupVersion discovery: metrics.k8s.io/v1beta1" logger="UnhandledError"
+[  194.725045] lab k3s[11241]: E1231 22:46:03.870435   11241 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  199.197771] lab k3s[11241]: I1231 22:46:08.343181   11241 server.go:177] "Pod update broadcasted" podUID="2cdc699c-e2b8-40f5-96b9-ac5c23b13432" type="MODIFIED"
+[  199.224284] lab k3s[11241]: I1231 22:46:08.369717   11241 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+105.65 step check
+105.92 step note
+105.92 step weights
+106.18 step images
+106.19 step load
+106.48 step begin-work
+106.49 step stop-k3s
+109.07 step hold
+109.08 step reread
+109.26 step facts
+109.41 step save
+110.49 step seal
+112.95 step jump
+5.89 step early-hold
+6.96 step read-plan
+8.19 step mark-used
+8.19 step boot-hold
+8.21 step modules
+8.28 step settings
+8.29 step state
+8.30 step flannel
+8.30 step mounts
+8.41 step tmpfs
+8.49 step binds
+8.50 step network
+8.78 step forwarding
+8.78 step iptables
+8.86 step conntrack
+8.88 step sandboxes
+9.25 step containers
+10.08 step cgroups
+10.38 step compare
+10.55 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-5886k/tcp/10.42.0.9:57410>10.43.0.1:443: (missing) -> SYN-SENT
+10.55 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-5886k/tcp/10.42.0.9:57418>10.43.0.1:443: (missing) -> SYN-SENT
+10.55 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-5886k/tcp/10.42.0.9:57434>10.43.0.1:443: (missing) -> SYN-SENT
+10.55 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lwwzf/tcp/10.42.0.10:44018>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lwwzf/tcp/10.42.0.10:44032>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lwwzf/tcp/10.42.0.10:44038>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-h86h5/tcp/10.42.0.11:39642>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-h86h5/tcp/10.42.0.11:39654>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-h86h5/tcp/10.42.0.11:39666>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-h86h5/tcp/10.42.0.11:39668>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-h86h5/tcp/10.42.0.11:39674>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55384>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55390>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55394>10.43.0.1:443: (missing) -> SYN-SENT
+10.56 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55398>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55410>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55424>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55428>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55438>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55454>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55468>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55470>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55484>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55486>10.43.0.1:443: (missing) -> SYN-SENT
+10.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55488>10.43.0.1:443: (missing) -> SYN-SENT
+10.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55504>10.43.0.1:443: (missing) -> SYN-SENT
+10.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55506>10.43.0.1:443: (missing) -> SYN-SENT
+10.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55512>10.43.0.1:443: (missing) -> SYN-SENT
+10.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55514>10.43.0.1:443: (missing) -> SYN-SENT
+10.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55520>10.43.0.1:443: (missing) -> SYN-SENT
+10.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55534>10.43.0.1:443: (missing) -> SYN-SENT
+10.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-nstld/tcp/10.42.0.14:55544>10.43.0.1:443: (missing) -> SYN-SENT
+10.58 ok
+10.59 step end-work
+10.59 step wait-address
+10.59 step open
+10.65 step nudge
+10.80 nudged 6 clients
+10.80 step mark-done
+10.80 step delete
+10.84 step record
+10.84 step close-pipes
+10.88 step discard
+10.88 step delete
+145.46 step check
+145.70 step note
+145.70 step weights
+145.96 step images
+145.97 step load
+146.20 step begin-work
+146.20 step stop-k3s
+148.81 step hold
+148.82 step reread
+149.04 step facts
+149.22 step save
+152.60 a swap was killed before the jump
+152.60 step undo-load
+152.61 step undo-plan
+152.62 step undo-save
+152.73 step undo-hold
+152.75 step discard
+152.75 step delete
