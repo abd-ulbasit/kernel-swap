@@ -61,6 +61,12 @@ class Test(unittest.TestCase):
             clients.T0 = time.time(); self.assertEqual(clients.main("127.0.0.1", "/none", 1)["held"]["memory"]["crc"], ["crc-ok", "crc-ok"])
             clients.LAST = 1; clients.T0 = time.time(); r = clients.main("127.0.0.1", "/none", 1); self.assertEqual(r["held"]["memory"]["crc"], ["crc-ok"]); self.assertLess(r["seconds"], 1.5)
         finally: clients.HELD, clients.APPS, clients.PORTS["memory"], clients.LAST = old; s.close()
+    def test_a_stall_of_this_computer_is_noted(self):
+        out = []; end = time.time() + 1.2; real = time.sleep; naps = iter([.05] * 5 + [.7] + [.05] * 99)
+        clients.T0 = time.time(); clients.time.sleep = lambda s: real(next(naps) if s == .05 else s)
+        try: clients.pulse(lambda: time.time() > end, out)
+        finally: clients.time.sleep = real
+        self.assertEqual(len(out), 1); self.assertGreater(out[0][1], .65); self.assertGreater(out[0][0], .2)
     def test_an_outage_counts_from_the_first_attempt_that_failed(self):
         s = socket.create_server(("127.0.0.1", 0)); port = s.getsockname()[1]; quiet = []; stop = []; out = {}
         def answer(c):

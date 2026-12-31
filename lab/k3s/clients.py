@@ -104,11 +104,18 @@ def fresh(host, app, stop, out):
         except Exception: g = False
         if g != good: o["changes"].append([now() if g else t, g]); good = g
         time.sleep(.2)
+def pulse(stop, out, limit=.5):
+    "When did this computer itself stand still? A slow answer at that moment says nothing about the pods."
+    last = now()
+    while not stop():
+        time.sleep(.05); t = now()
+        if t - last > limit: out.append([round(last, 3), round(t - last, 3)])
+        last = t
 def main(host, flag, limit):
-    stop = lambda: os.path.exists(flag) or time.time() - T0 > limit; held, new = {}, {}
+    stop = lambda: os.path.exists(flag) or time.time() - T0 > limit; held, new, stalls = {}, {}, []; threading.Thread(target=pulse, args=(stop, stalls), daemon=True).start()
     ts = [threading.Thread(target=f, args=(host, a, stop, o), daemon=True) for f, o, which in ((hold, held, HELD), (fresh, new, APPS)) for a in which]; [t.start() for t in ts]
     while not stop(): time.sleep(.1)
     end = now()                                                    # before the wait: one client that hangs must not make the others look old
     for t in ts: t.join(max(0, LAST - (now() - end)))
-    return dict(start=round(T0, 3), seconds=end, held=held, new=new)
+    return dict(start=round(T0, 3), seconds=end, held=held, new=new, stalls=stalls)
 if __name__ == "__main__": print(json.dumps(main(sys.argv[1], sys.argv[2], float(sys.argv[3]))))

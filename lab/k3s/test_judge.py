@@ -23,6 +23,25 @@ class T(unittest.TestCase):
         r = self.run_it(way, **k); self.assertNotEqual(r["result"], "ok", word); self.assertIn(word, r["result"])
     def test_good(self):
         r = self.run_it(); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"], r["ready_s"]), ("ok", 9, 5, 12.5, 11.9, 17.0))
+    def failed(self, said=None, before="1", **k):
+        "one pod could not be saved: all were awake again so soon that no client noticed"
+        r = self.killed(**k); clients = r.pop("clients", None)
+        def c(x):
+            for h in x["held"].values(): h["slow"] = []
+            for n in x["new"].values(): n["changes"] = [[.2, True]]
+            clients and clients(x)
+        said = dict(When="2", Outcome="failed before the jump: save: no") if said is None else said
+        return dict(r, way="failed", clients=c, marks=lambda m: m.update(said=said, said_before=before))
+    def test_failed_save(self):
+        r = self.run_it(**self.failed()); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"]), ("ok", 9, 5, "", ""))
+        for said in ({}, dict(When="1", Outcome="failed before the jump: save: no"), dict(When="2", Outcome="ok"), dict(When="2", Outcome="failed before the jump: facts: no"), dict(When="2"), dict(Outcome="failed before the jump: save: no")):
+            with self.subTest(said): self.bad("does not report", **self.failed(said=said))
+        self.bad("does not report", **{**self.failed(), "marks": lambda m: None}); self.bad("another boot", **self.failed(after=lambda a: a.update(boot="b2"))); self.bad("left behind", **self.failed(left=lambda l: l.update(paused=1)))
+        self.bad("pods unchanged 8", **self.failed(after=lambda a: a["pods"][3].update(uid="new"))); self.bad("no left", drop=("left",), **self.failed()); self.bad("not good", **self.failed(clients=lambda c: c["held"]["memory"].update(crc=["crc-ok", "CRC-BAD"])))
+        for name, changes in (("never worked", [[.2, False]]), ("nothing seen", []), ("still down", [[.2, True], [9, False]])):
+            with self.subTest(name): self.bad("valkey: new", **self.failed(clients=lambda c: c["new"]["valkey"].update(changes=changes)))
+        self.assertEqual(self.run_it(**self.failed(clients=lambda c: c["new"]["valkey"].update(changes=[[.2, True], [9, False], [10.5, True]])))["outage_s"], 1.5)
+        self.bad("slow 1 more", **self.failed(clients=lambda c: c["held"]["valkey"].update(slow=[[45, 1.5]])))
     def killed(self, after=None, **k):
         def a(x): x.update(boot="b1", kernel="7.2.11-300.fc45.x86_64"); after and after(x)
         return dict(way="killed", after=a, marks=lambda m: m.update(verify=dict(result="failed")), **k)
@@ -92,6 +111,10 @@ class T(unittest.TestCase):
     def test_tool_must_agree(self): self.bad("the tool itself says", marks=lambda m: m.update(verify=dict(result="1 change"))); self.bad("the tool itself says", marks=lambda m: m.update(verify={}))
     def test_limits_of_a_held_connection(self):
         self.bad("held", clients=lambda c: c["held"]["valkey"].update(good=50)); self.bad("held", clients=lambda c: c["held"]["valkey"].update(last_at=55)); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(good=51, last_at=55.1))["result"], "ok")
+    def test_a_stalled_client_is_a_hint_and_no_excuse(self):
+        slow = lambda c: (c["held"]["valkey"]["slow"].append([45, 1.5]), c.update(stalls=[[45, 1.5]]))
+        self.bad("valkey: slow 1 more times; the client's own computer stood still 1 times", clients=slow)
+        self.assertEqual(self.run_it(clients=lambda c: c.update(stalls=[[45, .6]]))["result"], "ok")
     def test_gap_limit(self): self.bad("no gap", clients=lambda c: c["held"]["valkey"].update(slow=[[25.0, 3.0]])); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(slow=[[24.9, 3.0]]))["result"], "ok")
     def test_memory_checksum(self):
         for c in (["crc-ok", "CRC-BAD"], ["CRC-BAD", "crc-ok"], ["crc-ok"], []):
