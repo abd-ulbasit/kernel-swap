@@ -23,3 +23,16 @@ jobs:
         run: |
           cp results/*.csv /tmp/ && lab/rejudge.sh >/dev/null
           for f in results/*.csv; do diff <(sort "/tmp/${f##*/}") <(sort "$f"); done
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - name: Each fuzz test, 15 s
+        run: |
+          for p in $(go list ./...); do
+            for f in $(go test -list '^Fuzz' "$p" | grep '^Fuzz'); do go test -run '^$' -fuzz "^$f\$" -fuzztime 15s -fuzzminimizetime 100x "$p" || exit 1; done
+          done

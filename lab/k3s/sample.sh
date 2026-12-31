@@ -7,6 +7,6 @@ for d in $T/*; do i=$(basename "$d"); p=$(cat "$d/init.pid"); mkdir -p "$S/tree$
   c=/sys/fs/cgroup$(cut -d: -f3 "/proc/$p/cgroup"); while [ "$c" != /sys/fs/cgroup ]; do mkdir -p "$S/tree$c"; for f in cpu.weight cpu.max cpu.idle memory.max memory.high memory.low memory.min memory.swap.max pids.max cpuset.cpus cpuset.mems cgroup.procs; do [ -e "$c/$f" ] && cat "$c/$f" > "$S/tree$c/$f"; done; c=$(dirname "$c"); done; done
 mkdir -p $S/tree/proc/self; cat /proc/self/mountinfo > $S/tree/proc/self/mountinfo
 find /run/k3s/containerd/io.containerd.grpc.v1.cri -type p > $S/cmd/pipes.txt
-for n in $(ls /run/netns); do nsenter --net=/run/netns/$n ss -H -O -t -a -n -i -M > $S/cmd/ss-mptcp.$n.txt; nsenter --net=/run/netns/$n ss -H -O -t -a -n -i > $S/cmd/ss.$n.txt; nsenter --net=/run/netns/$n ip -j addr > $S/cmd/addr.$n.json; nsenter --net=/run/netns/$n ip -j route > $S/cmd/route.$n.json; done
+for n in /run/netns/*; do n=${n##*/}; nsenter --net=/run/netns/$n ss -H -O -t -a -n -i -M > $S/cmd/ss-mptcp.$n.txt; nsenter --net=/run/netns/$n ss -H -O -t -a -n -i > $S/cmd/ss.$n.txt; nsenter --net=/run/netns/$n ip -j addr > $S/cmd/addr.$n.json; nsenter --net=/run/netns/$n ip -j route > $S/cmd/route.$n.json; done
 conntrack -L -o save > $S/cmd/conntrack-save.txt 2>/dev/null; conntrack -L > $S/cmd/conntrack.txt 2>/dev/null; iptables-save > $S/cmd/iptables-save.txt; ip -j addr > $S/cmd/addr.host.json
 tar -C $S -cf /root/sample.tar .; du -sh $S; ls $S/cmd | wc -l
