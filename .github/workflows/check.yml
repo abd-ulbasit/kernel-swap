@@ -35,8 +35,10 @@ jobs:
       - run: test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; exit 1; }
       - run: go vet ./...
       - run: go test -race -count=1 ./...
-      - name: Each fuzz test, 15 s
+      # A number of tries and not a time: at the end of a time limit Go's fuzzer sometimes reports its own limit as a failure.
+      - name: Each fuzz test
         run: |
           for p in $(go list ./...); do
-            for f in $(go test -list '^Fuzz' "$p" | grep '^Fuzz'); do go test -run '^$' -fuzz "^$f\$" -fuzztime 15s -fuzzminimizetime 100x "$p" || exit 1; done
+            case $p in */quiet) n=30000x;; */plan | */check | */save) n=100000x;; *) n=300000x;; esac    # these write files
+            for f in $(go test -list '^Fuzz' "$p" | grep '^Fuzz'); do go test -run '^$' -fuzz "^$f\$" -fuzztime $n -fuzzminimizetime 100x "$p" || exit 1; done
           done
