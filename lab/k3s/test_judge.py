@@ -77,7 +77,7 @@ class T(unittest.TestCase):
     def test_tool_must_agree(self): self.bad("the tool itself says", marks=lambda m: m.update(verify=dict(result="1 change"))); self.bad("the tool itself says", marks=lambda m: m.update(verify={}))
     def test_limits_of_a_held_connection(self):
         self.bad("held", clients=lambda c: c["held"]["valkey"].update(good=50)); self.bad("held", clients=lambda c: c["held"]["valkey"].update(last_at=55)); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(good=51, last_at=55.1))["result"], "ok")
-    def test_gap_limit(self): self.bad("no gap", clients=lambda c: c["held"]["valkey"].update(slow=[[38.0, 3.0]])); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(slow=[[37.9, 3.0]]))["result"], "ok")
+    def test_gap_limit(self): self.bad("no gap", clients=lambda c: c["held"]["valkey"].update(slow=[[25.0, 3.0]])); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(slow=[[24.9, 3.0]]))["result"], "ok")
     def test_memory_checksum(self):
         for c in (["crc-ok", "CRC-BAD"], ["CRC-BAD", "crc-ok"], ["crc-ok"], []):
             with self.subTest(c): self.bad("memory", clients=lambda x: x["held"]["memory"].update(crc=c))

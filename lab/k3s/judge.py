@@ -32,8 +32,8 @@ def judge(folder, way):
     elif sorted(kind(p["name"]) for p in a["pods"]) != sorted(WANT) or not all(p["ready"] for p in a["pods"]): why.append("pods not all ready after")
     if way != "swap" and same: why.append(f"stale status, {same} pods look untouched")
     held = [x for x in HELD if (h := c["held"].get(x)) and not h["error"] and not h["holes"] and h["ids"] == 1 and h["good"] > 50 and h["last_at"] > c["seconds"] - 5]; waits = []
-    for x in held if way == "swap" else ():
-        gap = [s for s in c["held"][x]["slow"] if s[0] + s[1] > t and s[0] < t + 30]; other = len(c["held"][x]["slow"]) - len(gap[:1])
+    for x in held if way == "swap" else ():   # the gap of the swap begins between the command and the moment all pods are ready
+        gap = [s for s in c["held"][x]["slow"] if s[0] + s[1] > t and s[0] < m["ready"] - c["start"]]; other = len(c["held"][x]["slow"]) - len(gap[:1])
         if not gap: why.append(f"{x}: no gap at the swap")
         if other: why.append(f"{x}: slow {other} more times")
         waits += [s[1] for s in gap[:1]]
