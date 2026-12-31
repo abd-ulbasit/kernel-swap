@@ -1,0 +1,40 @@
+1798756148.072          Starting [0;1;39msystemd-homed.service[0m - Home Area Manager...
+1798756148.078 [[0;32m  OK  [0m] Finished [0;1;39mauthselect-apply-changes.service[0m - Apply authselect changes.
+1798756148.086 [[0;32m  OK  [0m] Finished [0;1;39mdracut-shutdown.service[0m - Restore /run/initramfs on shutdown.[    7.498771] kernel-swap: step read-plan
+1798756148.094 
+1798756148.097 [    7.503758] kernel-swap: nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+1798756148.107 [[0;32m  OK  [0m] Reached target [0;1;39mnss-user-lookup.target[0m - User and Group Name Lookups.
+1798756148.115 [    7.520902] kernel-swap: step open
+1798756148.124          Starting [0;1;39msystemd-logind.service[0m - User Login Management...
+1798756148.141 [[0;32m  OK  [0m] Finished [0;1;39mkernel-swap-boot.service[0m …oy their images, before k3s starts.
+1798756148.147 [[0;32m  OK  [0m] Started [0;1;39msystemd-homed.service[0m - Home Area Manager.
+1798756148.154 [[0;32m  OK  [0m] Finished [0;1;39msystemd-homed-activate.service[0m - Home Area Activation.
+1798756148.169 [[0;32m  OK  [0m] Started [0;1;39mchronyd.service[0m - NTP client/server.
+1798756148.224 [[0;32m  OK  [0m] Started [0;1;39msystemd-logind.service[0m - User Login Management.
+1798756148.243          Starting [0;1;39msystemd-hostnamed.service[0m - Hostname Service...
+1798756148.307 [[0;32m  OK  [0m] Started [0;1;39msystemd-hostnamed.service[0m - Hostname Service.
+1798756148.327 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-rfkill.socket[0m…ll Switch Status /dev/rfkill Watch.
+1798756148.339          Starting [0;1;39mNetworkManager-dispatcher…[0manager Script Dispatcher Service...
+1798756148.343 [[0;32m  OK  [0m] Started [0;1;39mNetworkManager.service[0m - Network Manager.
+1798756148.348 [[0;32m  OK  [0m] Reached target [0;1;39mnetwork.target[0m - Network.
+1798756148.354          Starting [0;1;39mNetworkManager-wait-onlin…ce[0m - Network Manager Wait Online...
+1798756148.362          Starting [0;1;39msshd.service[0m - OpenSSH server daemon...
+1798756148.368          Starting [0;1;39msystemd-user-sessions.service[0m - Permit User Sessions...
+1798756148.374 [[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dispatcher.…[0m Manager Script Dispatcher Service.
+1798756148.387 [[0;32m  OK  [0m] Finished [0;1;39msystemd-user-sessions.service[0m - Permit User Sessions.
+1798756148.396 [[0;32m  OK  [0m] Started [0;1;39mkmsconvt@tty1.service[0m - KMS System Console on tty1.
+1798756148.408 [[0;32m  OK  [0m] Started [0;1;39mserial-getty@ttyS0.service[0m - Serial Getty on ttyS0.
+1798756148.414 [[0;32m  OK  [0m] Reached target [0;1;39mgetty.target[0m - Login Prompts.
+1798756148.417 [[0;32m  OK  [0m] Started [0;1;39msshd.service[0m - OpenSSH server daemon.
+1798756148.468          Starting [0;1;39msystemd-localed.service[0m - Locale Service...
+1798756148.517 [[0;32m  OK  [0m] Finished [0;1;39mNetworkManager-wait-onlin…vice[0m - Network Manager Wait Online.
+1798756148.521 [[0;32m  OK  [0m] Reached target [0;1;39mnetwork-online.target[0m - Network is Online.
+1798756148.528          Starting [0;1;39mk3s.service[0m - Lightweight Kubernetes...
+1798756148.548 [[0;32m  OK  [0m] Started [0;1;39msystemd-localed.service[0m - Locale Service.
+1798756148.686 [    8.092583] kernel-swap: step discard
+1798756149.442 [[0;32m  OK  [0m] Created slice [0;1;39muser-0.slice[0m - User Slice of UID 0.
+1798756149.448          Starting [0;1;39muser-runtime-dir@0.servic…[0mer Runtime Directory /run/user/0...
+1798756149.474 [[0;32m  OK  [0m] Finished [0;1;39muser-runtime-dir@0.servic…[0mUser Runtime Directory /run/user/0.
+1798756149.479          Starting [0;1;39muser@0.service[0m - User Manager for UID 0...
+1798756149.778 [[0;32m  OK  [0m] Started [0;1;39muser@0.service[0m - User Manager for UID 0.
+1798756149.785 [[0;32m  OK  [0m] Started [0;1;39msession-1.scope[0m - Session 1 of User root.

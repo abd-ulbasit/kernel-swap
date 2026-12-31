@@ -7,7 +7,7 @@ def pod(name, i): return dict(ns="x", name=f"{name}-{i}", uid=f"u{i}", phase="Ru
 def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slow=[[8.0, 12.5]], error="", at=.1, last_at=60)
 GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"c{i} pipe pipe" for i in range(9)], log=[1, 40, 40], pods=[pod(n, i) for i, n in enumerate(PODS)]),
             after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"c{i} pipe pipe" for i in range(9)], log=[1, 100, 100], pods=[pod(n, i) for i, n in enumerate(PODS)]),
-            clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres", "push")}}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
+            clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres", "push")}}, new={a: dict(failed_from="start", changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
             marks=dict(trigger=1008.0, ready=1025.0, to="7.3.11-300.fc45.x86_64", cpus="0-3", verify=dict(result="ok", changes=[])),
             left=dict(images=0, hold=0, criu_tables=0, paused=0, failed_units=[], plan=[], id="kernelswap.id=ab"))
 class T(unittest.TestCase):
@@ -58,6 +58,8 @@ class T(unittest.TestCase):
         for at in (2.0, 45.0):                                                  # long before the swap, long after it: neither is the gap of the swap
             with self.subTest(at): self.bad("no gap", clients=lambda c: c["held"]["valkey"].update(slow=[[at, 3.0]]))
     def test_second_gap_right_after(self): self.bad("slow 1 more", clients=lambda c: c["held"]["valkey"].update(slow=[[8.0, 12.5], [22.0, 3.0]]))
+    def test_no_time_from_an_old_client(self):
+        r = self.run_it(clients=lambda c: [x.pop("failed_from") for x in c["new"].values()]); self.assertEqual((r["result"], r["outage_s"]), ("ok", ""))
     def test_never_away(self): self.bad("new connections", clients=lambda c: c["new"]["podinfo"].update(changes=[[.2, True]]))
     def test_up_before_down(self): self.bad("new connections", clients=lambda c: c["new"]["podinfo"].update(changes=[[8.1, True], [9.0, False], [20.0, True]]))
     def test_longest_wait_wins(self): self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(slow=[[8.0, 14.5]]))["longest_wait_s"], 14.5)

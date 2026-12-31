@@ -5,7 +5,9 @@
 import base64, hashlib, hmac, json, os, re, socket, struct, sys, threading, time
 WEB = os.environ.get("WEB", "192.168.127.3:80")                       # the node's second address, see node.sh
 PORTS = dict(memory=31300, podinfo=31198, valkey=31379, postgres=31432); T0 = time.time(); now = lambda: round(time.time() - T0, 3)
-def connect(host, port, wait): s = socket.create_connection((host, port), timeout=10); s.settimeout(wait); s.setsockopt(6, 1, 1); return s, s.makefile("rb")
+def connect(host, port, wait):
+    s = socket.create_connection((host, port), timeout=min(wait / 2, 10))       # so a new connection of hello() gets 1 s, then the next one tries
+    s.settimeout(wait); s.setsockopt(6, 1, 1); return s, s.makefile("rb")
 def need(b):
     if not b: raise EOFError("connection closed")
     return b
@@ -92,12 +94,14 @@ def hold(host, app, stop, out):
         if check: o["crc"].append(check())
     except Exception as e: o["error"] = f"{type(e).__name__}: {e}"[:200]; o["error_at"] = now()
 def fresh(host, app, stop, out):
-    "When did a new connection stop working, and when did it work again? Every change is kept."
-    o = out[app] = dict(changes=[]); good = None
+    """When did a new connection stop working, and when did it work again? Every change is kept.
+    A failure counts from the moment that attempt began. It took up to 10 s to fail, and once only its end was noted, which made every outage too short."""
+    o = out[app] = dict(changes=[], failed_from="start"); good = None
     while not stop():
+        t = now()
         try: hello(host, app); g = True
         except Exception: g = False
-        if g != good: o["changes"].append([now(), g]); good = g
+        if g != good: o["changes"].append([now() if g else t, g]); good = g
         time.sleep(.2)
 if __name__ == "__main__":
     host, flag, limit = sys.argv[1], sys.argv[2], float(sys.argv[3]); stop = lambda: os.path.exists(flag) or time.time() - T0 > limit; held, new = {}, {}

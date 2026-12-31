@@ -4,7 +4,7 @@
 # usage: judge.py <raw folder> <run name> <way: swap|killed|reboot|kexec> <table.csv>
 import csv, json, os, sys
 WANT = ("coredns", "local-path-provisioner", "memory", "metrics-server", "podinfo", "postgres", "svclb-traefik", "traefik", "valkey")   # fixed here, so a lost pod cannot leave the list
-APPS = ("memory", "podinfo", "valkey", "postgres"); HELD = (*APPS, "push"); LONGEST = 90   # s a client may wait at most: a normal reboot takes the apps away for 41 to 46 s
+APPS = ("memory", "podinfo", "valkey", "postgres"); HELD = (*APPS, "push"); LONGEST = 90   # s a client may wait at most: after a normal reboot all pods are ready after 45 to 48 s
 COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
 def kind(name): return next((w for w in WANT if name.startswith(w + "-")), name)   # no name in WANT is the start of another
 def left_behind(l): return [f"left behind: {k} {l[k]}" for k in ("images", "hold", "criu_tables", "paused", "failed_units", "plan") if l[k]]
@@ -50,7 +50,7 @@ def judge(folder, way):
     for x in APPS:
         ch = [s for s in c["new"].get(x, dict(changes=[]))["changes"] if s[0] > t]
         if not ch or not ch[-1][1] or ch[0][1]: why.append(f"{x}: new connections {ch[-3:]}"); continue
-        outs.append(ch[-1][0] - ch[0][0])
+        if c["new"][x].get("failed_from") == "start": outs.append(ch[-1][0] - ch[0][0])      # older clients noted the end of the first failure, up to 10 s too late: no number then
     return dict(way=way, result="; ".join(why) or "ok", kernels=f"{b['kernel'].split('-')[0]}>{a['kernel'].split('-')[0]}", cpus=a["cpus"], pods_same=same, held_same=len(held),
                 longest_wait_s=max(waits) if waits else "", outage_s=round(max(outs), 1) if outs else "", ready_s=round(m["ready"] - m["trigger"], 1))
 if __name__ == "__main__":

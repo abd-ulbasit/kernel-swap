@@ -46,6 +46,21 @@ class Test(unittest.TestCase):
             if want is None: self.assertRaises(RuntimeError, clients.push, "127.0.0.1", 5)
             else: ask = clients.push("127.0.0.1", 5); self.assertEqual([ask() for _ in want], want); self.assertRaises(EOFError, ask)
             t.join(); s.close()
+    def test_an_outage_counts_from_the_first_attempt_that_failed(self):
+        s = socket.create_server(("127.0.0.1", 0)); port = s.getsockname()[1]; quiet = []; stop = []; out = {}
+        def answer(c):
+            with contextlib.suppress(OSError):
+                while c.recv(99): c.sendall(b"" if quiet else b"+PONG\r\n")
+        def serve():
+            with contextlib.suppress(OSError):
+                while True: threading.Thread(target=answer, args=(s.accept()[0],), daemon=True).start()
+        threading.Thread(target=serve, daemon=True).start(); old = clients.PORTS["valkey"]; clients.PORTS["valkey"] = port
+        try:
+            t = threading.Thread(target=clients.fresh, args=("127.0.0.1", "valkey", lambda: stop, out)); t.start(); time.sleep(1); down = clients.now(); quiet.append(1); time.sleep(3); up = clients.now(); quiet.clear(); time.sleep(2.5)
+            stop.append(1); t.join()
+        finally: clients.PORTS["valkey"] = old; s.close()
+        (_, a), (gone, b), (back, c) = out["valkey"]["changes"]; self.assertEqual((a, b, c, out["valkey"]["failed_from"]), (True, False, True, "start"))
+        self.assertLess(abs(gone - down), .5); self.assertLess(0, back - up); self.assertLess(back - up, 2.5)
     def test_neighbor_ends_when_the_other_container_is_gone(self):
         p, port = self.holder(); n = subprocess.Popen([sys.executable, "-I", os.path.join(H, "../guest/neighbor.py"), str(port)], stderr=subprocess.PIPE)
         try: time.sleep(1.5); self.assertIsNone(n.poll()); p.kill(); self.assertEqual(n.wait(5), 1)

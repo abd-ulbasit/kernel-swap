@@ -21,7 +21,7 @@ One program that stands in for a pod: it holds random memory, a secret token tha
 | ARM, QEMU on a busy Mac | 4 | 250 MiB | 6 of 6 | 14.0 to 48.5 s |
 
 All 105 runs, with 1, 2 and 4 CPUs and up to 8 GiB, are in [docs/RESULTS.md](docs/RESULTS.md), with the verdict on the rules that would have stopped this project. About 6 s of each x86 run is the new kernel starting.
-For comparison, an ordinary k3s node on the same runners, with eight pods: after a normal reboot its apps answered again after 41 to 46 s, after `kexec` without saving anything after 37 to 44 s, and all pods had started anew ([results/k3s.csv](results/k3s.csv)).
+For comparison, an ordinary k3s node on the same runners, with eight pods: after a normal reboot all pods were ready again after 45 to 48 s, after `kexec` without saving anything after 43 to 44 s, and all of them had started anew ([results/k3s.csv](results/k3s.csv)).
 
 Shared memory can even stay in place, without a copy: 1 GiB was handed over in under 0.2 s. No program uses that here yet. See [docs/MEMORY.md](docs/MEMORY.md).
 

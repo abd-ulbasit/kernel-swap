@@ -1,0 +1,40 @@
+1798750493.455 [   10.836837] kernel-swap: look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-2tl7l/tcp/10.42.0.14:59386>10.43.0.1:443: (missing) -> SYN-SENT
+1798750493.458 [   10.837846] kernel-swap: look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-2tl7l/tcp/10.42.0.14:59394>10.43.0.1:443: (missing) -> SYN-SENT
+1798750493.461 [   10.839462] kernel-swap: look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-2tl7l/tcp/10.42.0.14:59406>10.43.0.1:443: (missing) -> SYN-SENT
+1798750493.464 [   10.840363] kernel-swap: look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-2tl7l/tcp/10.42.0.14:59408>10.43.0.1:443: (missing) -> SYN-SENT
+1798750493.467 [   10.841562] kernel-swap: ok
+1798750493.468 [   10.843735] kernel-swap: step wait-address
+1798750493.469 [   10.849040] kernel-swap: step open
+1798750493.472 [   10.912120] kernel-swap: step nudge
+1798750493.612 [   11.051453] kernel-swap: nudged 4 clients
+1798750493.613 [   11.052471] kernel-swap: step mark-done
+1798750493.616 [   11.055886] kernel-swap: step delete
+1798750493.649 [   11.088407] kernel-swap: step record
+1798750493.652 [   11.091792] kernel-swap: step close-pipes
+1798750493.654 [[0;32m  OK  [0m] Finished [0;1;39mkernel-swap-boot.service[0m …oy their images, before k3s starts.
+1798750493.661          Starting [0;1;39mk3s.service[0m - Lightweight Kubernetes...
+1798750493.693 [   11.133233] kernel-swap: step discard
+1798750493.699 [   11.139108] kernel-swap: step delete
+1798750494.934 [!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=505b7bc9b1f548aaa4d2e3132cbb96a8;user=root;hostname=lab;machineid=cbb23d52e4d248be9d0a28d061314fe3;bootid=d8639541629c4de4a3532a35a1750475;pid=715;pidfdid=217;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=5ab47bc207944efd83d879d1d17cfd24;type=service\P+q6E616D65\
+1798750496.968 Fedora Linux 45 (Cloud Edition)
+1798750496.968 Kernel 7.3.11-300.fc45.x86_64 on x86_64 (ttyS0)
+1798750496.970 
+1798750496.970 lab login: [  149.752859] kernel-swap: step check
+1798750632.586 [  150.022853] kernel-swap: step note
+1798750632.644 [  150.080827] kernel-swap: step weights
+1798750632.896 [  150.332751] kernel-swap: step images
+1798750633.160 [  150.596776] kernel-swap: step load
+1798750634.708 [  152.142768] kernel-swap: step stop-k3s
+1798750638.082 [  155.519174] kernel-swap: step hold
+1798750638.244 [  155.681495] kernel-swap: step reread
+1798750638.733 [  156.169276] kernel-swap: step facts
+1798750639.193 [  156.629705] kernel-swap: step save
+1798750639.708 [  157.144853] kernel-swap: failed at save: save the pods into /var/lib/kernel-swap: save pod default/podinfo-67ffbb5f6b-n8874, container "podinfo" 71930f96cabe29ab8293e1b679632e7a51af2c058301454c5f7c1bf1c9e586c4: (00.013488) Error (criu/files-reg.c:1790): Can't lookup mount=40 for fd=1 path=/dev/null; the whole log is /var/lib/kernel-swap-log/criu-default_podinfo-67ffbb5f6b-n8874-71930f96cabe.log
+1798750639.778 [  157.215235] kernel-swap: step undo-load
+1798750639.914 [  157.351240] kernel-swap: step undo-plan
+1798750640.175 [  157.611181] kernel-swap: step undo-save
+1798750640.376 [  157.812873] kernel-swap: step undo-hold
+1798750640.478 [  157.914755] kernel-swap: step undo-stop-k3s
+1798750640.693 [  158.129797] kernel-swap: step discard
+1798750648.286 [  165.723280] kernel-swap: step undo-images
+1798750648.470 [  165.907013] kernel-swap: step record
