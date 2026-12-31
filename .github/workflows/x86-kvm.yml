@@ -1,0 +1,63 @@
+# Runs the kernel swap on x86 with hardware virtualization, several groups side by side.
+# GitHub documents nested virtualization on hosted Linux runners as possible but not officially supported.
+name: x86 kernel swap
+on:
+  workflow_dispatch:
+    inputs:
+      groups: { description: 'groups to run, as a JSON list', default: '["cpus", "small", "middle", "big", "lazy"]' }
+      runs: { description: 'runs per case', default: '3' }
+permissions: { contents: read }
+env: { RUNS: '${{ inputs.runs }}', ACCEL: kvm, CPU: host, NET: gv, DISK: 40G, BOOTWAIT: '180', MAXWAIT: '400' }
+jobs:
+  disk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: disk
+        with: { path: vm, key: "x86-disk-${{ hashFiles('lab/provision.sh', 'lab/prepare.sh') }}" }
+      - name: Tools
+        if: steps.disk.outputs.cache-hit != 'true'
+        run: lab/runner.sh
+      - name: Download the Fedora image and check its digest
+        if: steps.disk.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p vm/dl && cd vm/dl && B=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/x86_64/images
+          curl -sSfL --retry 5 -O "$B/Fedora-Cloud-45-1.4-x86_64-CHECKSUM" -O "$B/Fedora-Cloud-Base-Generic-45-1.4.x86_64.qcow2"
+          grep 'Generic-45-1.4.x86_64.qcow2)' Fedora-Cloud-45-1.4-x86_64-CHECKSUM | sha256sum -c -
+      - name: Network helper that scales TCP windows (QEMU's own does not, see docs/FINDINGS.md)
+        if: steps.disk.outputs.cache-hit != 'true'
+        run: mkdir -p vm/tools/gv && GOBIN=$PWD/vm/tools/gv go install github.com/containers/gvisor-tap-vsock/cmd/gvproxy@v0.9.1
+      - name: Prepare the machine
+        if: steps.disk.outputs.cache-hit != 'true'
+        run: lab/prepare.sh x86_64 4 4096
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: disk-logs, path: "vm/*.log" }
+  swap:
+    needs: disk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(inputs.groups) }}
+        include:
+          - { group: cpus, mem: 3072, cases: "1:250:disk:private 2:250:disk:private 4:250:disk:private" }
+          - { group: small, mem: 4096, cases: "4:500:disk:private 4:1000:disk:private" }
+          - { group: middle, mem: 8192, cases: "4:2000:disk:private 4:4000:disk:private" }
+          - { group: big, mem: 13312, cases: "4:8192:disk:private" }
+          - { group: lazy, mem: 13312, cases: "4:1000:lazy:private 4:4000:lazy:private 4:8192:lazy:private" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: vm, key: "x86-disk-${{ hashFiles('lab/provision.sh', 'lab/prepare.sh') }}", fail-on-cache-miss: true }
+      - run: lab/runner.sh
+      - name: Swap kernels
+        run: lab/matrix.sh x86_64 ${{ matrix.mem }} "$RUNS" ${{ matrix.cases }}
+      - name: Every case must have only good runs
+        run: python3 -I lab/enough.py results/runs.csv "$RUNS" x86_64 ${{ matrix.cases }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "raw-${{ matrix.group }}", path: "results/raw/x86_64-*", if-no-files-found: warn }

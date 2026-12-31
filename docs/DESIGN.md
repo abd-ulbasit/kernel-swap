@@ -1,0 +1,77 @@
+# Design: new kernel, same pods
+
+31 December 2026. Working name `kernel-swap`. Draft 2, after a second agent attacked draft 1 (12 findings, answers at the end).
+
+## Goal
+
+One command on a single-node k3s machine. It freezes every pod with CRIU, starts another kernel with kexec, and brings the
+same pods back: same container, same memory, same open client connections, no added restart. If a pod cannot be saved, the
+command says so before anything is frozen, and offers a normal reboot. A demonstration, not a product.
+
+**Not in scope:** GPUs, Calico, Cilium, CRI-O, Docker, more than one node, managed clusters, hardware that does not survive kexec,
+SELinux in enforcing mode, saving some pods and restarting others. No claim to be safe for a production database.
+
+**Said openly in the README:** Go programs that listen with multipath TCP cannot be saved ([CRIU issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)).
+They need one restart with `GODEBUG=multipathtcp=0` first. Connections from pods to the Kubernetes API are cut, because k3s itself restarts.
+
+## Three ways to build it
+
+| Way | For | Against |
+|---|---|---|
+| **A. Shell scripts** around `runc`, `criu`, `kexec` | Quick to start | Hard to test. A failure half way leaves dead pods |
+| **B. One Go program** plus two boot units | Each step is tested without a kernel. One plan file drives restore and check | About two weeks. Depends on containerd's folder layout |
+| **C. Change k3s, containerd or kubelet** | The clean answer in the long run | Needs upstream agreement. The Kubernetes checkpoint proposal leaves "same pod, same place" out |
+
+**Chosen: B.** Pod memory goes through the **disk**: no spare RAM, no special kernel options, stock CRIU. Alternatives are in
+[MEMORY.md](MEMORY.md). They enter the tool only if the measurements say disk is too slow.
+
+## The steps, and what happens if each one fails
+
+1. **Check first.** Every pod gets "will survive" or "will not, because". Free disk must fit all pod memory. *Fails: nothing was touched.*
+2. **Pause and save.** Block pod traffic. Pause every container, save each one, **keep all of them paused in memory**. *Fails: delete the images, resume the pods, open the traffic. The pods lost seconds, not state.*
+3. **Seal.** Sync the images, then write the plan file last, with checksums and a random one-time ID. *Fails: as step 2.*
+4. **Jump.** The new kernel gets the one-time ID and `panic=10` on its command line, and a watchdog runs. This is the point of no return. *Fails: the machine boots normally.*
+5. **Restore before k3s starts.** Only if the ID on the command line matches the plan. Mark the plan **used**, and sync that, before any process runs again. *Fails: stop everything restored, start k3s normally.*
+6. **Compare, then open traffic.** Read every fact again while traffic is still blocked. *Different: as step 5.* Compare once more five minutes after k3s is up.
+
+k3s stays enabled the whole time. A unit in front of it either restores or destroys the images. So a power cut at any moment ends in a normal boot, and an old image can never meet newer files.
+
+## How each part is tested, and how a test could pass while the thing is wrong
+
+| Part | Test | How it could fool us | Guard |
+|---|---|---|---|
+| Several CPUs | Three jumps in a row, 1 and 4 CPUs | Counted before the jump | The surviving process reports them on the new kernel |
+| Memory | Checksum of all pod memory | A restarted process makes a new one | A random token that lives only in memory, and a counter without holes |
+| Connections | A client outside the machine | Open but crawling | Any later reply over 1 s fails the run |
+| Pause | How long the machine was away, and how long a client waited | The guest clock jumps. A client's wait moves in steps, because TCP doubles its retry time | One clock outside the machine, both numbers side by side, with the computer's load |
+| All pods | Same container ID and restart count | A lost pod drops out of the list | The expected list is fixed outside the machine before the first run |
+| Power cuts | Kill the machine at every step | It looks fine but ran twice | Postgres must keep every committed row and never go back in time |
+| Whole tool | Ten swaps in a row | Bad runs are quietly repeated | Every run stays in the table |
+
+**Baselines beside every pause:** a normal reboot, and kexec without saving anything.
+
+## Stop rules
+
+1. Several CPUs cannot work because of the method.
+2. **8 GB of pod memory.** Fit a line to the time the machine is away, for sizes up to 1,000 MB, three or more runs each, and use it to predict the largest size that fits. If it misses by more than 15%, publish no 8 GB figure without a real 8 GB run. Stop if the figure is over 30 s on a disk that does 1 GB/s, and no measured alternative brings it under 30 s.
+3. A free tool already keeps pods and their memory through a kernel change.
+
+## Earlier work this stands on
+
+The idea is not new. [CRIU](https://criu.org) freezes and restores processes. [nvwa](https://atomgit.com/openeuler/nvwa) from openEuler
+does CRIU plus kexec for chosen processes and services; its last code change was in January 2023, and its code and documents do not mention pods.
+[kmorph](https://github.com/multikernel/kmorph) swaps kernels without a reboot. It can start standby copies of services in the new kernel, but what a program kept in memory is lost.
+[Paguro](https://github.com/DPicillo/paguro) moves running pods to another node. Not found in my search on 31 December 2026: a free
+tool that keeps Kubernetes pods and their memory in place through a Linux kernel change.
+
+## Known traps
+
+Loud ones: a volume mount not rebuilt, shared memory not saved, a leaked firewall table, multipath TCP. Silent ones: CPU weights reset to 100,
+lost NAT ports, a 4-byte TCP window. The comparison must catch each silent one, and each is planted in a test.
+
+## What the attack changed
+
+Taken: the one-time ID and "used" mark, pods kept paused until the jump, `panic=10`, k3s left enabled, comparing before traffic opens, the token and the fixed pod list,
+the kexec baseline, a number in stop rule 2, multipath TCP said openly, no per-pod fallback. Fixed at once: the lab's judge called five kinds of broken swap "ok" (`lab/phases.py`).
+Not taken: dropping the QEMU fix. This lab uses only QEMU, so several CPUs on ARM cannot be tested without it.
+**Proved since:** runc can save a paused container and leave it paused, and it goes on after a resume ([raw](../results/raw/runc-pause/arm-1.txt), 3 of 3).
