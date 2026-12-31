@@ -1,0 +1,113 @@
+load [('0x40000000', '0xc0000000')]
+3361
+SYMBOL(swapper_pg_dir) ffffa81012be1000
+NUMBER(VMALLOC_START) 0xffff800080000000
+NUMBER(SECTION_SIZE_BITS) 27
+NUMBER(MAX_PHYSMEM_BITS) 48
+NUMBER(NR_FREE_PAGES) 0
+NUMBER(PG_lru) 5
+NUMBER(PG_private) 14
+NUMBER(PG_swapcache) 10
+NUMBER(PG_swapbacked) 17
+NUMBER(PAGE_SLAB_MAPCOUNT_VALUE) -184549376
+NUMBER(PG_hwpoison) 21
+NUMBER(PG_head_mask) 64
+NUMBER(PAGE_BUDDY_MAPCOUNT_VALUE) -268435456
+NUMBER(PAGE_HUGETLB_MAPCOUNT_VALUE) -201326592
+NUMBER(PAGE_OFFLINE_MAPCOUNT_VALUE) -251658240
+NUMBER(VA_BITS) 48
+NUMBER(MODULES_VADDR) 0xffff800000000000
+NUMBER(MODULES_END) 0xffff800080000000
+NUMBER(VMALLOC_END) 0xfffffdffbf800000
+NUMBER(VMEMMAP_START) 0xfffffdffc0000000
+NUMBER(VMEMMAP_END) 0xffffffffc0000000
+NUMBER(kimage_voffset) 0xffffa80fcb200000
+NUMBER(PHYS_OFFSET) 0x40000000
+NUMBER(TCR_EL1_T1SZ) 0x10
+KERNELOFFSET 280f90000000
+NUMBER(KERNELPACMASK) 0xffff000000000000
+
+kworker/u16:0 pid 12 state 0x2
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < io_schedule+0x44 < rq_qos_wait+0xb0 < wbt_wait+0xd0 < __rq_qos_throttle+0x38 < blk_mq_submit_bio+0x2a0 < __submit_bio+0x24 < submit_bio_noacct_nocheck+0xe4 < submit_bio_noacct+0x18c < submit_bio+0xac < btrfs_submit_dev_bio+0x14c < btrfs_submit_bio+0x1b8 < btrfs_submit_chunk+0x178 < btrfs_submit_bbio+0x34 < submit_one_bio+0x98 < submit_extent_folio+0x248 < submit_one_sector.isra.0+0xd4 < extent_writepage_io+0x15c < extent_writepage+0x36c < extent_write_cache_pages+0x1d0 < btrfs_writepages+0x98 < do_writepages+0xb0 < __writeback_single_inode+0x4c < writeback_sb_inodes+0x228 < __writeback_inodes_wb+0x64 < wb_writeback+0x3e8 < wb_do_writeback+0x3d0 < wb_workfn+0x70 < process_one_work+0x188 < worker_thread+0x194 < kthread+0x11c < ret_from_fork+0x10 < 0xffff000000000000
+
+cpuhp/0 pid 20 state 0x1
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < smpboot_thread_fn+0x2a4 < kthread+0x11c < ret_from_fork+0x10 < 0xffff000000000000
+
+cpuhp/1 pid 21 state 0x40
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < schedule_preempt_disabled+0x2c < __kthread_parkme+0x7c < kthread_parkme+0x28 < smpboot_thread_fn+0xbc < kthread+0x11c < ret_from_fork+0x10 < 0xffff000000000000
+
+cpuhp/2 pid 26 state 0x2
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < schedule_timeout+0x88 < msleep+0x3c < blk_mq_hctx_notify_offline+0x190 < cpuhp_invoke_callback+0x520 < cpuhp_thread_fun+0xdc < smpboot_thread_fn+0x1bc < kthread+0x11c < ret_from_fork+0x10 < 0xffff000000000000
+
+cpuhp/3 pid 31 state 0x1
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < smpboot_thread_fn+0x2a4 < kthread+0x11c < ret_from_fork+0x10 < 0xffff000000000000
+
+kworker/u16:2 pid 49 state 0x2
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < io_schedule+0x44 < rq_qos_wait+0xb0 < wbt_wait+0xd0 < __rq_qos_throttle+0x38 < blk_mq_submit_bio+0x2a0 < __submit_bio+0x24 < submit_bio_noacct_nocheck+0xe4 < submit_bio_noacct+0x18c < submit_bio+0xac < btrfs_submit_dev_bio+0x14c < btrfs_submit_bio+0xa0 < btrfs_submit_chunk+0x178 < btrfs_submit_bbio+0x34 < write_one_eb+0x270 < write_meta_extent_buffer+0x94 < btree_writepages+0x14c < do_writepages+0xb0 < __writeback_single_inode+0x4c < writeback_sb_inodes+0x228 < __writeback_inodes_wb+0x64 < wb_writeback+0x3e8 < wb_do_writeback+0x3d0 < wb_workfn+0x70 < process_one_work+0x188 < worker_thread+0x194 < kthread+0x11c < ret_from_fork+0x10 < 0xffff000000000000
+
+btrfs-transacti pid 391 state 0x2
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < btrfs_commit_transaction+0xbec < transaction_kthread+0x140 < kthread+0x11c < ret_from_fork+0x10 < 0xffff000000000000
+
+systemd-journal pid 480 state 0x2
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < io_schedule+0x44 < folio_wait_bit_common+0x200 < __folio_lock+0x24 < btrfs_page_mkwrite+0x288 < do_page_mkwrite+0x60 < do_wp_page+0xe8 < handle_pte_fault+0x1cc < __handle_mm_fault+0x1f8 < handle_mm_fault+0xc4 < do_page_fault+0x44c < do_mem_abort+0x48 < el0_da+0x48 < el0t_64_sync_handler+0xd0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+dbus-broker pid 602 state 0x102
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < io_schedule+0x44 < folio_wait_bit_common+0x200 < filemap_fault+0x5c4 < __do_fault+0x44 < do_read_fault+0x1b0 < do_fault+0x160 < handle_pte_fault+0x174 < __handle_mm_fault+0x1f8 < handle_mm_fault+0xc4 < do_page_fault+0x44c < do_translation_fault+0x4c < do_mem_abort+0x48 < el0_ia+0x6c < el0t_64_sync_handler+0xe0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+NetworkManager pid 603 state 0x2
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < io_schedule+0x44 < bit_wait_io+0x1c < __wait_on_bit+0xa4 < out_of_line_wait_on_bit+0x94 < btrfs_btree_wait_writeback_range+0xe4 < __btrfs_wait_marked_extents+0x50 < btrfs_wait_tree_log_extents+0x2c < btrfs_sync_log+0x3d0 < btrfs_sync_file+0x20c < do_fsync+0x54 < __arm64_sys_fsync+0x20 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0xc0 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10416 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10424 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10425 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10426 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10427 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10428 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10429 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10430 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10431 state 0x1
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < schedule_hrtimeout_range_clock+0xe0 < schedule_hrtimeout_range+0x1c < ep_poll+0x410 < do_epoll_wait+0xb4 < do_epoll_pwait.part.0+0x18 < __arm64_sys_epoll_pwait+0x84 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 10459 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 11447 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 11456 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 11459 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 11460 state 0x1
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < do_wait+0x68 < kernel_waitid+0xb0 < __do_sys_waitid+0x6c < __arm64_sys_waitid+0x2c < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 11467 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kernel-swap pid 11617 state 0x2001
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < futex_do_wait+0x54 < __futex_wait+0xa0 < futex_wait+0x90 < do_futex+0x1d8 < __arm64_sys_futex+0x100 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kexec pid 12647 state 0x2
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < schedule_timeout+0xd0 < wait_for_completion+0x88 < cpuhp_kick_ap_work+0x220 < _cpu_down+0x17c < smp_shutdown_nonboot_cpus+0xc4 < machine_shutdown+0x20 < kernel_kexec+0xe4 < __do_sys_reboot+0x238 < __arm64_sys_reboot+0x28 < invoke_syscall.constprop.0+0xac < el0_svc_common.constprop.0+0x40 < do_el0_svc+0x24 < el0_svc+0x40 < el0t_64_sync_handler+0xa0 < el0t_64_sync+0x1b0 < 0xffff000000000000
+
+kworker/0:3 pid 12648 state 0x2
+   __switch_to+0x10c < __schedule+0x2ac < schedule+0x3c < percpu_rwsem_wait+0x124 < __percpu_down_read+0x7c < percpu_down_read_internal.constprop.0+0xb8 < cpus_read_lock+0x18 < vmstat_shepherd+0x38 < process_one_work+0x188 < worker_thread+0x194 < kthread+0x11c < ret_from_fork+0x10 < 0xffff000000000000
+325 tasks

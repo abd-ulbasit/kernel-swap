@@ -58,34 +58,59 @@ func TestLoadRefuses(t *testing.T) {
 	}
 }
 
-func TestLoadAndJumpErrors(t *testing.T) {
+func TestLoadError(t *testing.T) {
 	boom := errors.New("boom")
 	f := &run.Fake{}
 	f.FailNth(1, boom)
 	if err := Load(context.Background(), f, fakeRoot(t, "vmlinuz-1", "initrd.img-1"), "1", "ro"); !errors.Is(err, boom) {
 		t.Fatalf("load: %v", err)
 	}
-	for n, want := range map[int]string{1: "sync", 2: "sync|kexec -e"} {
-		f = &run.Fake{}
-		f.FailNth(n, boom)
-		err := Jump(context.Background(), f)
-		var lines []string
-		for _, c := range f.Calls() {
-			lines = append(lines, c.Line())
-		}
-		if !errors.Is(err, boom) || strings.Join(lines, "|") != want {
-			t.Fatalf("jump failing call %d: %v, %q", n, err, lines)
-		}
-	}
 }
 
-func TestJump(t *testing.T) {
-	f := &run.Fake{}
-	if err := Jump(context.Background(), f); err != nil {
-		t.Fatal(err)
+// machine is a folder with what internal/quiet looks at, on a machine where all is quiet at once.
+func machine(t *testing.T) (root, freeze string) {
+	root = t.TempDir()
+	freeze = filepath.Join(root, "sys/fs/cgroup/system.slice/cgroup.freeze")
+	for name, text := range map[string]string{
+		"sys/fs/cgroup/system.slice/cgroup.freeze": "0", "sys/fs/cgroup/system.slice/cgroup.events": "frozen 1\n",
+		"proc/self/cgroup": "0::/system.slice\n", "proc/self/oom_score_adj": "0", "proc/self/mountinfo": "", "sys/block/vda/inflight": "0 0\n"} {
+		file := filepath.Join(root, name)
+		if err := errors.Join(os.MkdirAll(filepath.Dir(file), 0o755), os.WriteFile(file, []byte(text), 0o644)); err != nil {
+			t.Fatal(err)
+		}
 	}
-	calls := f.Calls()
-	if len(calls) != 2 || calls[0].Line() != "sync" || calls[1].Line() != "kexec -e" {
-		t.Fatalf("calls: %q", calls)
+	return root, freeze
+}
+
+// seen notes with every command whether the other programs were frozen.
+type seen struct {
+	freeze string
+	lines  []string
+	fail   int
+}
+
+var errSeen = errors.New("boom")
+
+func (s *seen) Run(_ context.Context, _ []byte, name string, args ...string) ([]byte, error) {
+	data, err := os.ReadFile(s.freeze)
+	s.lines = append(s.lines, strings.Join(append([]string{name}, args...), " ")+" "+string(data))
+	if len(s.lines) == s.fail {
+		err = errSeen
+	}
+	return nil, err
+}
+
+// If Jump comes back, the jump did not happen, and everybody must run again.
+func TestJump(t *testing.T) {
+	for fail, want := range map[int]string{0: "sync 0|sync 1|kexec -e 1", 1: "sync 0", 2: "sync 0|sync 1", 3: "sync 0|sync 1|kexec -e 1"} {
+		root, freeze := machine(t)
+		s := &seen{freeze: freeze, fail: fail}
+		err := Jump(t.Context(), s, root)
+		if err == nil || errors.Is(err, errSeen) != (fail > 0) || strings.Join(s.lines, "|") != want {
+			t.Errorf("failing call %d: %v, %q", fail, err, s.lines)
+		}
+		if data, _ := os.ReadFile(freeze); string(data) != "0" {
+			t.Errorf("failing call %d: the others stay frozen", fail)
+		}
 	}
 }

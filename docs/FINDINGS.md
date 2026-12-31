@@ -66,3 +66,19 @@ Not our finding: [Kubernetes issue 144927](https://github.com/kubernetes/kuberne
 - Port 80 still answered, by another road on the node. So "it answers" was no proof.
 
 A second agent found this by reading the comparison and asking what it does not look at. The tool now saves and compares both kinds, for IPv4 and IPv6, on the node and in every pod network, and the judge of the test runs looks at them without asking the tool.
+
+## A bare "kexec -e" on a busy virtio disk can stop the machine for ever
+
+1 January 2027. The third real jump with the tool did not come back. The old kernel had shut its disk down, switched off one of four CPUs, and then waited. The memory of the machine shows where ([all waiting tasks](../results/raw/jump-hang/stacks.txt)):
+
+- `kexec` waits in `smp_shutdown_nonboot_cpus` for CPU 2 to go off.
+- CPU 2 waits in `blk_mq_hctx_notify_offline` until its queue of disk requests is empty.
+- The disk was shut down with requests on their way, so nobody answers them. At that moment btrfs was in the middle of a commit, and the journal and NetworkManager were writing.
+
+**It is not the swap.** On the same machine, with eight programs that write and delete files, a bare `sync; kexec -e` hung [3 of 3 times](../results/raw/jump-hang/plain-under-load.txt), 1 to 30 requests on their way each time. Kernel 7.2.11, ARM, 4 CPUs, QEMU. Repeat it with `lab/k3s/series.sh plain`.
+On a quiet disk it did not happen in any of our 105 earlier jumps.
+
+**Earlier work:** the same wait, with another way into it, was reported on the kexec list in [December 2024](https://www.mail-archive.com/kexec@lists.infradead.org/msg34847.html). Since [this change of 2025](https://github.com/torvalds/linux/commit/8bd2fa086a04886798b505f28db4002525895203) virtio devices are cut off and reset at a shutdown. We have not tested which kernels are affected.
+
+**What the tool does:** just before the jump it freezes every other program, syncs again, stops the delayed discards of btrfs, and waits until no disk has a request on its way (`internal/quiet`). `systemctl kexec` stops and unmounts everything instead. We did not measure what that would cost here.
+**What does not help:** `echo u > /proc/sysrq-trigger` did not make btrfs read-only here. And this Fedora kernel has no hung task detector, so a machine that hangs here does not restart by itself.

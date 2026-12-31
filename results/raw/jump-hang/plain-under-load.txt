@@ -1,0 +1,13 @@
+plain run 1: HANGS
+1798749392.543 [   23.257076] QJ plain writers=8 inflight= 0 1
+1798749392.552 [   23.257190] QJ jump
+1798749392.696 [   23.411228] kexec_core: Starting new kernel
+plain run 2: HANGS
+1798749463.624 lab login: [   10.630044] QJ plain writers=8 inflight= 0 30
+1798749466.217 [   10.630364] QJ jump
+1798749466.426 [   10.890273] kexec_core: Starting new kernel
+plain run 3: HANGS
+1798749537.994 lab login: [   10.719850] QJ plain writers=8 inflight= 0 23
+1798749540.542 [   10.719982] QJ jump
+1798749540.814 [   11.041949] kexec_core: Starting new kernel
+Waited 60 s each. The same load and jump as in lab/guest/busy.sh, first number: reads, second: writes on their way.

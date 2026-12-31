@@ -63,7 +63,7 @@ func (m *real) DestroyImages() error             { return plan.Destroy(m.dir) }
 func (m *real) Seal(p *plan.Plan) error          { return plan.Seal(m.dir, p) }
 func (m *real) MarkUsed() error                  { return plan.MarkUsed(m.dir) }
 func (m *real) MarkDone() error                  { return plan.MarkDone(m.dir) }
-func (m *real) Jump(ctx context.Context) error   { return boot.Jump(ctx, m.r) }
+func (m *real) Jump(ctx context.Context) error   { return boot.Jump(ctx, m.r, m.l.Path("/")) }
 func (m *real) Unhold(ctx context.Context) error { return hold.Off(ctx, m.r) }
 func (m *real) CloseShims() error                { return m.shims.Close() }
 

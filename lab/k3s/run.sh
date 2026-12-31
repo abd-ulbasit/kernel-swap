@@ -1,7 +1,7 @@
 #!/bin/bash
 # One measured change of the running system on the k3s node, watched from outside. Always adds a row.
-# usage: run.sh <way: swap|reboot|kexec>   needs lab/vm.sh started with NET=tap, lab/k3s/node.sh done inside
-# reboot: systemctl reboot. kexec: systemctl kexec, so a new kernel without firmware, and all pods start again. swap: this project.
+# usage: run.sh <way: swap|busy|reboot|kexec>   needs lab/vm.sh started with NET=tap, lab/k3s/node.sh done inside
+# reboot: systemctl reboot. kexec: systemctl kexec, so a new kernel without firmware, and all pods start again. swap: this project. busy: the same while other programs keep the disk busy.
 set -u
 R=$(cd "$(dirname "$0")/../.." && pwd); way=$1; vm=$R/lab/vm.sh; H=${GUEST:?}; RAW=${RAW:-$R/results/raw-k3s}; CSV=${CSV:-$R/results/k3s.csv}
 PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
@@ -9,10 +9,11 @@ A=$($vm ssh uname -m); i=1; while [ -e "$RAW/$A-$way-$i" ]; do i=$((i+1)); done;
 facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null; }
 row() { touch "$O/stop"; wait; uptime > "$O/host.txt"; echo "run ${GITHUB_RUN_ID:-local}" >> "$O/host.txt"; rm -f "$O/stop"
   $vm ssh 'journalctl -b -o short-monotonic --no-pager -u k3s | tail -60; ls /var/lib/kernel-swap 2>/dev/null; cat /var/lib/kernel-swap-log/log.txt 2>/dev/null' > "$O/guest.txt" 2>&1
-  "$PY" -I "$R/lab/k3s/judge.py" "$O" "$A-$way-$i" "$way" "$CSV"; exit; }
+  "$PY" -I "$R/lab/k3s/judge.py" "$O" "$(basename "$O")" "$way" "$CSV"; exit; }
 facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/clients.py" "$H" "$O/stop" 600 > "$O/clients.json" 2> "$O/clients.err" & sleep 8
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 load="kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-line=\"\$(sed 's/BOOT_IMAGE=[^ ]* //' /proc/cmdline)\""
+if [ "$way" = busy ]; then way=swap; $vm ssh "bash /root/busy.sh start" || row; fi
 trigger=$(now); verify=null
 case $way in
 reboot) $vm ssh 'nohup systemctl reboot >/dev/null 2>&1 &';;

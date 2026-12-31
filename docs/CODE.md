@@ -49,7 +49,10 @@ func Off(ctx context.Context, r run.Runner) error               // fine if the t
 func Cmdline(current, id string) (string, error)  // drops BOOT_IMAGE, an older kernelswap.id and panic=, adds "kernelswap.id=<id> panic=10"
 func ID(cmdline string) string                    // "" if none
 func Load(ctx context.Context, r run.Runner, root, kernel, cmdline string) error // kexec -s -l; fails if kernel or initramfs is missing
-func Jump(ctx context.Context, r run.Runner) error // sync, then kexec -e
+func Jump(ctx context.Context, r run.Runner, root string) error // quiet.Make, then kexec -e; comes back only with an error
+
+// internal/quiet: no disk request may be on its way at the jump. Freezes all other programs through their cgroups.
+func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back
 func Units(binary string) map[string]string       // file name -> text: kernel-swap-hold.service, kernel-swap-boot.service
 
 // internal/units: limits set through systemd. A value written into the cgroup file is lost at the next "systemctl daemon-reload".

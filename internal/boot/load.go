@@ -2,11 +2,13 @@ package boot
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/abd-ulbasit/kernel-swap/internal/quiet"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
@@ -52,13 +54,16 @@ func Unload(ctx context.Context, r run.Runner) error {
 	return nil
 }
 
-// Jump starts the loaded kernel at once. No service is stopped, so the disks are synced first.
-func Jump(ctx context.Context, r run.Runner) error {
-	if _, err := r.Run(ctx, nil, "sync"); err != nil {
-		return fmt.Errorf("jump to the loaded kernel: %w", err)
+// Jump makes the disks quiet and starts the loaded kernel at once. No service is stopped. It comes
+// back only with an error, and then the machine runs on as before.
+func Jump(ctx context.Context, r run.Runner, root string) error {
+	back, err := quiet.Make(ctx, r, root)
+	if err == nil {
+		_, err = r.Run(ctx, nil, "kexec", "-e")
+		if err == nil {
+			err = errors.New("kexec -e ended, and this kernel still runs")
+		}
+		err = errors.Join(err, back())
 	}
-	if _, err := r.Run(ctx, nil, "kexec", "-e"); err != nil {
-		return fmt.Errorf("jump to the loaded kernel: %w", err)
-	}
-	return nil
+	return fmt.Errorf("jump to the loaded kernel: %w", err)
 }
