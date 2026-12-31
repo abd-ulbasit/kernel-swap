@@ -92,10 +92,12 @@ func (m *real) Verdicts(ctx context.Context, n node.Node) ([]check.Verdict, erro
 }
 
 func (m *real) NewImages() error {
-	if err := plan.Destroy(m.dir); err != nil {
-		return err
+	if m.HasImages() {
+		if err := plan.Destroy(m.dir); err != nil {
+			return err
+		}
 	}
-	return plan.Create(m.dir)
+	return plan.Create(m.dir) // takes over an empty folder, and refuses one with files that are not ours
 }
 
 func (m *real) HasImages() bool {

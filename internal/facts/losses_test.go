@@ -48,6 +48,7 @@ func TestLosses(t *testing.T) {
 		"all shared memory is gone":                 {Facts{p + "shm/x": "size=1", p + "shm/y": "size=1"}, Facts{"pod/default/web-01/shm/y": "size=1"}, true},
 		"a program wrote to its folder in memory":   {Facts{p + "volume/kubernetes.io~empty-dir/c/x": "size=1"}, Facts{p + "volume/kubernetes.io~empty-dir/c/x": "size=2"}, false},
 		"its folder in memory is empty":             {Facts{p + "volume/kubernetes.io~empty-dir/c/x": "size=1"}, Facts{p + "volume/kubernetes.io~empty-dir/d/x": "size=1"}, true},
+		"one of two folders in memory is empty":     {Facts{p + "volume/kubernetes.io~empty-dir/c/x": "size=1"}, Facts{p + "volume/kubernetes.io~empty-dir/cache/x": "size=1"}, true},
 		"a secret changed":                          {Facts{p + "volume/kubernetes.io~secret/s/key": "size=1"}, Facts{p + "volume/kubernetes.io~secret/s/key": "size=2"}, true},
 		"a weight changed":                          {Facts{p + "cgroup/kubepods.slice/x/cpu.weight": "4"}, Facts{p + "cgroup/kubepods.slice/x/cpu.weight": "100"}, true},
 		"a setting changed":                         {Facts{p + "sysctl/net.ipv4.ip_forward": "1"}, Facts{p + "sysctl/net.ipv4.ip_forward": "0"}, true},

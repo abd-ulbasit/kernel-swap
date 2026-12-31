@@ -21,10 +21,15 @@ import (
 // TestMain lets the test binary stand in for containerd-shim-runc-v2: it records how it was
 // started and prints what the test prepared.
 func TestMain(m *testing.M) {
+	if dir := os.Getenv("LEFT_BEHIND"); dir != "" {
+		stayUntilGone(dir)
+		os.Exit(0)
+	}
 	if dir := os.Getenv("FAKE_SHIM"); dir != "" {
 		cwd, _ := os.Getwd()
 		record, _ := json.Marshal(map[string]any{"args": os.Args[1:], "cwd": cwd,
-			"ttrpc": os.Getenv("TTRPC_ADDRESS"), "grpc": os.Getenv("GRPC_ADDRESS"), "ns": os.Getenv("NAMESPACE")})
+			"ttrpc": os.Getenv("TTRPC_ADDRESS"), "grpc": os.Getenv("GRPC_ADDRESS"), "ns": os.Getenv("NAMESPACE"),
+			"reader": hasReader(filepath.Join(dir, "o"))})
 		os.WriteFile(filepath.Join(dir, "record"), record, 0o600)
 		if _, err := os.Stat(filepath.Join(dir, "hang")); err == nil {
 			time.Sleep(time.Hour)
@@ -35,6 +40,9 @@ func TestMain(m *testing.M) {
 			os.Exit(1)
 		}
 		os.Stdout.Write(out)
+		if _, err := os.Stat(filepath.Join(dir, "leave")); err == nil {
+			leaveBehind(dir)
+		}
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
@@ -45,10 +53,14 @@ type service struct {
 	create                *task.CreateTaskRequest
 	namespace             string
 	createErr, startErr   error
+	left                  time.Duration // of the time limit, when Create came
 }
 
 func (s *service) Create(ctx context.Context, r *task.CreateTaskRequest) (*task.CreateTaskResponse, error) {
 	s.create = r
+	if until, ok := ctx.Deadline(); ok {
+		s.left = time.Until(until)
+	}
 	if md, ok := ttrpc.GetMetadata(ctx); ok {
 		values, _ := md.Get("containerd-namespace-ttrpc")
 		s.namespace = strings.Join(values, ",")
