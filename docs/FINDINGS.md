@@ -48,7 +48,7 @@ The table therefore has two numbers: `down_s`, how long the machine was away, an
 |---|---|---|---|
 | One kernel, server away for 8, 14 and 21 s | answer 0.1 to 12.3 s after the road was open, 7 runs | 0.1 to 0.5 s, 7 runs | [arm-one-kernel.txt](../results/raw/nudge/arm-one-kernel.txt) |
 | k3s, client comes in through a NodePort, away for 9 and 16 s | 3.4 to 10.3 s, 3 runs | 0.1 to 0.7 s, 5 runs | [arm-nodeport.txt](../results/raw/nudge/arm-nodeport.txt) |
-| Real jumps on x86, 250 to 5,000 MiB | | every client went on within 0.3 s, 60 runs | [runs-1gb.csv](../results/runs-1gb.csv) |
+| Real jumps on x86, 250 to 5,000 MiB | | every client went on within 0.4 s, 60 runs | [runs-1gb.csv](../results/runs-1gb.csv) |
 
 Only Linux clients were tested. A client behind something that drops ICMP waits as before.
 

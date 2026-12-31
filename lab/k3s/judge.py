@@ -4,7 +4,7 @@
 import csv, json, os, sys
 WANT = ("coredns", "local-path-provisioner", "memory", "metrics-server", "podinfo", "postgres", "svclb-traefik", "traefik", "valkey")   # fixed here, so a lost pod cannot leave the list
 APPS = ("memory", "podinfo", "valkey", "postgres"); COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
-def kind(name): return max((w for w in WANT if name.startswith(w + "-")), key=len, default=name)
+def kind(name): return next((w for w in WANT if name.startswith(w + "-")), name)   # no name in WANT is the start of another
 def judge(folder, way):
     if way not in ("swap", "reboot", "kexec"): raise SystemExit(f"unknown way {way}")
     d, why = {}, []

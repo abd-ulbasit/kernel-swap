@@ -27,20 +27,20 @@ def valkey(host, wait=150):
         s.sendall(b"INCR lab\r\nINFO server\r\n"); n = int(need(f.readline())[1:]); info = f.read(int(need(f.readline())[1:]) + 2)
         return n, re.search(rb"run_id:(\w+)", info)[1].decode()
     return ask
-def postgres(host, wait=150):
+def postgres(host, wait=150, bare=False):
     s, f = connect(host, PORTS["postgres"], wait)
     def msg(): t = need(f.read(1)); return t, f.read(struct.unpack(">i", f.read(4))[0] - 4)
     def send(t, d): s.sendall(t + struct.pack(">i", len(d) + 4) + d)
     b = b"user\0postgres\0database\0postgres\0\0"; s.sendall(struct.pack(">ii", len(b) + 8, 196608) + b)
-    H = lambda k, m: hmac.new(k, m, "sha256").digest(); nonce = base64.b64encode(os.urandom(12)).decode(); bare = "n=,r=" + nonce
+    H = lambda k, m: hmac.new(k, m, "sha256").digest(); nonce = base64.b64encode(os.urandom(12)).decode(); hello1 = "n=,r=" + nonce
     while True:                                                    # SCRAM login with the test password x
         t, d = msg()
         if t == b"E": raise RuntimeError(d.decode(errors="replace"))
         if t == b"Z": break
-        if t == b"R" and d[:4] == b"\0\0\0\x0a": m = ("n,," + bare).encode(); send(b"p", b"SCRAM-SHA-256\0" + struct.pack(">i", len(m)) + m)
+        if t == b"R" and d[:4] == b"\0\0\0\x0a": m = ("n,," + hello1).encode(); send(b"p", b"SCRAM-SHA-256\0" + struct.pack(">i", len(m)) + m)
         if t == b"R" and d[:4] == b"\0\0\0\x0b":
             sf = d[4:].decode(); a = dict(x.split("=", 1) for x in sf.split(",")); key = H(hashlib.pbkdf2_hmac("sha256", b"x", base64.b64decode(a["s"]), int(a["i"])), b"Client Key")
-            wo = "c=biws,r=" + a["r"]; sig = H(hashlib.sha256(key).digest(), f"{bare},{sf},{wo}".encode()); send(b"p", (wo + ",p=" + base64.b64encode(bytes(x ^ y for x, y in zip(key, sig))).decode()).encode())
+            wo = "c=biws,r=" + a["r"]; sig = H(hashlib.sha256(key).digest(), f"{hello1},{sf},{wo}".encode()); send(b"p", (wo + ",p=" + base64.b64encode(bytes(x ^ y for x, y in zip(key, sig))).decode()).encode())
     def q(sql):
         send(b"Q", sql.encode() + b"\0"); out = []
         while True:
@@ -48,6 +48,7 @@ def postgres(host, wait=150):
             if t == b"D": out.append(d[6:6 + struct.unpack(">i", d[2:6])[0]].decode())
             if t == b"E": raise RuntimeError(d.decode(errors="replace"))
             if t == b"Z": return out
+    if bare: return q
     q("begin"); q("create temp table lab(i int)")                  # an open transaction: it exists only in this one server process
     def ask(): q("insert into lab values (1)"); n, i = q("select count(*)||' '||pg_backend_pid()||'@'||pg_postmaster_start_time()::text from lab")[0].split(" ", 1); return int(n), i
     return ask

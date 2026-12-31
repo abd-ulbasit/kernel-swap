@@ -37,6 +37,25 @@ class T(unittest.TestCase):
     def test_connection(self):
         for name, c in dict(cut=dict(error="EOFError"), hole=dict(holes=1), other_process=dict(ids=2), stopped_early=dict(last_at=30), few=dict(good=3), never=dict(good=0, slow=[], first=None)).items():
             with self.subTest(name): self.bad("held", clients=lambda x: x["held"]["valkey"].update(c))
+    # Each test below was added because a broken judge slipped through without it (lab/mutate_judge.py).
+    def test_unready_before(self): self.bad("before", before=lambda b: b["pods"][3].update(ready=False), after=lambda a: a["pods"][3].update(ready=False))
+    def test_namespace(self): self.bad("pods unchanged 8", after=lambda a: a["pods"][2].update(ns="other"))
+    def test_slow_at_another_time(self):
+        for at in (2.0, 45.0):                                                  # long before the swap, long after it: neither is the gap of the swap
+            with self.subTest(at): self.bad("no gap", clients=lambda c: c["held"]["valkey"].update(slow=[[at, 3.0]]))
+    def test_second_gap_right_after(self): self.bad("slow 1 more", clients=lambda c: c["held"]["valkey"].update(slow=[[8.0, 12.5], [22.0, 3.0]]))
+    def test_never_away(self): self.bad("new connections", clients=lambda c: c["new"]["podinfo"].update(changes=[[.2, True]]))
+    def test_up_before_down(self): self.bad("new connections", clients=lambda c: c["new"]["podinfo"].update(changes=[[8.1, True], [9.0, False], [20.0, True]]))
+    def test_longest_wait_wins(self): self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(slow=[[8.0, 14.5]]))["longest_wait_s"], 14.5)
+    def test_kind(self): self.assertEqual([judge.kind(n) for n in ("svclb-traefik-x-1", "traefik-1", "other")], ["svclb-traefik", "traefik", "other"])
+    def test_exit_code(self):
+        import subprocess
+        for f, code in ((lambda d: None, 0), (lambda d: d["after"].update(cpus="0"), 1)):
+            d = copy.deepcopy(GOOD); f(d)
+            with tempfile.TemporaryDirectory() as t:
+                for k, v in d.items():
+                    with open(f"{t}/{k}.json", "w") as h: json.dump(v, h)
+                r = subprocess.run([sys.executable, "-I", judge.__file__, t, "r1", "swap", t + "/x.csv"], capture_output=True, text=True); self.assertEqual(r.returncode, code, r.stdout + r.stderr)
     def test_memory_checksum(self):
         for c in (["crc-ok", "CRC-BAD"], ["CRC-BAD", "crc-ok"], ["crc-ok"], []):
             with self.subTest(c): self.bad("memory", clients=lambda x: x["held"]["memory"].update(crc=c))
@@ -51,6 +70,7 @@ class T(unittest.TestCase):
     def test_reboot_needs_no_same_pods_but_all_ready(self):
         cut = lambda x: [h.update(error="EOFError") for h in x["held"].values()]; new = lambda a: [p["containers"].__setitem__(0, ["n" + p["uid"], 1]) for p in a["pods"]]
         r = self.run_it("reboot", clients=cut, after=new); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"]), ("ok", 0, 0, ""))
+        lost = lambda c: (cut(c), c["held"]["memory"].update(crc=["crc-ok"])); self.assertEqual(self.run_it("reboot", clients=lost, after=new)["result"], "ok")   # memory is lost in a reboot, that is no fault
         self.bad("stale", "reboot", clients=cut)   # after a reboot the API repeats the old status for a while
         self.bad("pods", "reboot", clients=cut, after=lambda a: (new(a), a["pods"][0].update(ready=False))); self.bad("pods", "reboot", clients=cut, after=lambda a: (new(a), a["pods"].pop()))
         self.assertEqual(self.run_it("reboot", clients=cut, after=lambda a: (new(a), a.update(kernel=GOOD["before"]["kernel"])))["result"], "ok"); self.bad("boot", "reboot", clients=cut, after=lambda a: (new(a), a.update(boot="b1")))
