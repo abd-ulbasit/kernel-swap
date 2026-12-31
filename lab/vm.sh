@@ -36,5 +36,11 @@ waitup) # wait for a boot id different from $1, at most $2 seconds
   e=$(( $(date +%s) + ${2:-60} )); while [ "$(date +%s)" -lt $e ]; do b=$("$0" ssh cat /proc/sys/kernel/random/boot_id 2>/dev/null || true); [ -n "$b" ] && [ "$b" != "${1:-}" ] && { echo "$b"; exit 0; }; sleep 0.5; done; echo "NOT BACK after ${2:-60} s" >&2; exit 1;;
 mon) exec "$PY" -I "$R/lab/mon.py" "$V/mon.sock" "$*";;
 state) kill -0 "$(cat "$V/pid" 2>/dev/null)" 2>/dev/null && ps -o pid,pcpu,rss,etime -p "$(cat "$V/pid")" || echo "not running";;
-stop) kill "$(cat "$V/pid")" 2>/dev/null || true; for i in $(seq 1 40); do kill -0 "$(cat "$V/pid" 2>/dev/null)" 2>/dev/null || break; sleep .25; done; rm -f "$V/pid"; echo stopped;;
+stop) # A stuck QEMU ignores the polite signal, so force it, and only say "stopped" once the process is really gone.
+  pid=$(cat "$V/pid" 2>/dev/null || true); [ -n "$pid" ] || { echo "no machine recorded"; exit 0; }
+  case $(ps -o command= -p "$pid" 2>/dev/null) in *"$V/mon.sock"*) ;; *) rm -f "$V/pid"; echo "already gone"; exit 0;; esac
+  kill "$pid" 2>/dev/null || true; for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep .25; done
+  if kill -0 "$pid" 2>/dev/null; then echo "ignored the stop signal, forcing" >&2; kill -9 "$pid"; for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep .25; done; fi
+  kill -0 "$pid" 2>/dev/null && { echo "STILL RUNNING: $pid" >&2; exit 1; }
+  rm -f "$V/pid"; echo stopped;;
 esac

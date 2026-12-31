@@ -9,7 +9,7 @@ PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
 for r in $(seq 1 "$RUNS"); do from=$(wc -l < "$R/vm/serial.log")
   before=$($vm ssh 'echo $(uname -r) online $(cat /sys/devices/system/cpu/online)')
   $vm ssh 'K=$(ls /lib/modules | grep -v "^$(uname -r)$" | head -1); kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-line="$(sed "s/BOOT_IMAGE=[^ ]* //" /proc/cmdline)" && sync && (setsid sh -c "sleep .5; kexec -e" >/dev/null 2>&1 &)' || { echo "load failed"; break; }
-  [ -n "$RS" ] && { "$PY" -I "$R/lab/resync.py" "$R/vm/mon.sock" 15 > "$O/resync-$r.txt" & }
+  [ -n "$RS" ] && { "$PY" -I "$R/lab/resync.py" "$R/vm/mon.sock" 30 > "$O/resync-$r.txt" & }
   t=$(date +%s); n=$($vm waitup "$b" "${BOOTWAIT:-90}" 2>/dev/null) && { b=$n; after=$($vm ssh 'echo $(uname -r) online $(cat /sys/devices/system/cpu/online)'); } || after="NOT BACK, qemu using $(ps -o pcpu= -p "$(cat "$R/vm/pid")")% cpu"
   wait; tail -n +"$((from+1))" "$R/vm/serial.log" > "$O/serial-$r.txt"; echo "$L run $r: $before -> $after ($(( $(date +%s)-t )) s)" | tee -a "$O/summary.txt"
   case $after in NOT*) break;; esac
