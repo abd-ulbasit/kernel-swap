@@ -9,7 +9,9 @@ dnf -y -q install criu kexec-tools nftables python3 jq bc tcpdump tar "kernel-co
 dnf -y -q upgrade --allowerasing criu   # one mirror still offered 4.2.1 next to 4.3.1
 touch /etc/cloud/cloud-init.disabled    # its work is done, and it only adds boot time that a real node would not have on every start
 grubby --set-default "/boot/vmlinuz-$OLD"
-case $A in aarch64) con='console=ttyAMA0 earlycon=pl011,0x9000000';; *) con='console=ttyS0 earlyprintk=serial,ttyS0,115200';; esac
-grubby --update-kernel=ALL --remove-args="quiet rhgb" --args="$con ignore_loglevel audit=0"
+# Few messages: printing thousands of lines to a slow serial port would be counted as pause. To debug a jump, pass
+# EXTRA="ignore_loglevel earlycon=pl011,0x9000000" (ARM) or EXTRA="ignore_loglevel earlyprintk=serial,ttyS0,115200" (x86) to once.sh.
+case $A in aarch64) con='console=ttyAMA0';; *) con='console=ttyS0';; esac
+grubby --update-kernel=ALL --remove-args="quiet rhgb" --args="$con loglevel=4 audit=0"
 rpm -q kernel-core criu kexec-tools; ls /boot/vmlinuz-*; grep -E 'KEXEC_HANDOVER|LIVEUPDATE|MEM_SOFT_DIRTY|KEXEC_FILE' "/boot/config-$OLD" "/boot/config-$NEW"; df -h / | tail -1
 echo PROVISIONED

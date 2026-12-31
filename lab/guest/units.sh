@@ -20,10 +20,12 @@ ExecStart=/usr/sbin/nft -f /root/hold.nft
 [Install]
 WantedBy=sysinit.target
 U
+# Restore as soon as the disk is there. The network manager waits for it, so nobody else touches the address meanwhile.
 cat > /etc/systemd/system/swap-back.service <<'U'
 [Unit]
-Wants=network.target
-After=network.target NetworkManager.service
+DefaultDependencies=no
+After=local-fs.target systemd-tmpfiles-setup.service swap-hold.service systemd-udev-trigger.service
+Before=NetworkManager.service
 ConditionPathExists=/root/swap.pending
 [Service]
 Type=oneshot
@@ -31,6 +33,6 @@ KillMode=none
 TimeoutStartSec=600
 ExecStart=/bin/bash /root/back.sh
 [Install]
-WantedBy=multi-user.target
+WantedBy=sysinit.target
 U
-nft -c -f /root/hold.nft; systemctl daemon-reload; systemctl enable -q swap-hold swap-back; echo units-ok
+nft -c -f /root/hold.nft; systemctl daemon-reload; rm -f /etc/systemd/system/multi-user.target.wants/swap-back.service; systemctl enable -q swap-hold swap-back; echo units-ok
