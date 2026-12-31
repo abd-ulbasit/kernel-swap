@@ -1,0 +1,16 @@
+# The judge decides which runs count, so its own tests run on every push.
+name: check
+on: { push: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  judge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 -I lab/test_phases.py
+      - run: python3 -I lab/test_fit.py
+      - run: python3 -I lab/mutate_phases.py
+      - run: shellcheck -S error lab/*.sh lab/guest/*.sh
+      - name: The table says what the raw files say
+        run: cp results/runs.csv /tmp/kept.csv && lab/rejudge.sh >/dev/null && diff <(sort /tmp/kept.csv) <(sort results/runs.csv)

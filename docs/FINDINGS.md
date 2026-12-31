@@ -1,0 +1,42 @@
+# Findings
+
+Each one with its raw output. Dates are 2026.
+
+## QEMU on Apple's hypervisor starts a CPU at the wrong place
+
+**What happens:** with QEMU 11.1.3 and `-accel hvf`, a CPU that Linux switched off and on again goes on at the instruction where it was switched off. The guest crashes with `kernel BUG at arch/arm64/kernel/smp.c:385`.
+A jump to another kernel does the same thing: the old kernel switches the other CPUs off, the new one switches them on. That is why the new kernel could not start them.
+
+**It is not the swap:** it happens without `kexec` and without CRIU.
+
+**Cause, as far as we can tell:** `arm_set_cpu_on_async_work()` changes QEMU's copy of the registers, but nothing tells QEMU to write that copy back to the hypervisor. One added line, `cpu_synchronize_state()`, repairs it: [the patch](../patches/qemu-11.1.3-hvf-cpu-on.patch).
+
+| Test | QEMU 11.1.3 | With the added line |
+|---|---|---|
+| Three CPUs off and on again | crashed, 2 of 2 | worked, 3 rounds of 3 |
+| Jump to the other kernel, 4 CPUs | crashed while starting CPUs 1 and 2, 1 of 1 | all 4 CPUs, 3 of 3 |
+| Whole swap with a restored program, 4 CPUs | not run | good, 3 of 3 |
+
+Raw: [cpu-hotplug](../results/raw/cpu-hotplug), [jump-arm-4cpu-stock](../results/raw/jump-arm-4cpu-stock), [jump-arm-4cpu-fixed](../results/raw/jump-arm-4cpu-fixed). Repeat it with `lab/cpus.sh`.
+
+## A restored connection crawls if the client does not scale its TCP window
+
+**What happens:** CRIU brings the connection back and reports no error, but the client may then send only 4 or 5 bytes at a time. In our first whole swap one reply took 78 s ([trial](../results/raw/trial-arm-1cpu-200m-1)).
+Clients that scale their window, which is nearly all of them, are not affected. QEMU's own user network does not scale windows, so a test lab meets this easily.
+
+**Cause, as far as we can tell:** CRIU sets the window scale of the new socket only if the old one had one. Without that, the new socket keeps a scale it chose itself. Setting it always repairs it: [the patch](../patches/criu-4.3.1-window.patch).
+
+| CRIU 4.3.1, same source | Client scales | Client may send | Replies in 20 s | Longest wait |
+|---|---|---|---|---|
+| unpatched | no | 4 or 5 bytes | 51 to 64 | 42 to 53 s |
+| patched | no | 65,472 bytes | 346 to 356 | under 0.5 s |
+| unpatched | yes | 65,792 bytes | 344 to 370 | 0.7 s |
+| patched | yes | 65,792 bytes | 328 to 358 | 0.9 s |
+
+Three valid runs each. Raw: [criu-window](../results/raw/criu-window). Repeat it with `lab/guest/window.sh`. One extra run is marked NOT VALID there: the test did not wait for its own server, which is corrected.
+The measured swaps use a network that scales windows and an unchanged CRIU.
+
+## The client waits longer than the machine is away
+
+A client that sends while the machine is away tries again after a time that doubles with each try. So it can stay silent for up to about as long again after the machine is back. In one run the machine was ready and the client still waited 11.7 s.
+The table therefore has two numbers: `down_s`, how long the machine was away, and `pause_s`, how long the client waited.

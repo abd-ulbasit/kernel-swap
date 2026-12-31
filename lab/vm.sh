@@ -10,7 +10,7 @@ case $c in
 new) a=$1; d=$V/$a; mkdir -p "$d/seed"
   [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N '' -C lab -f "$KEY"
   [ -e "$d/disk.qcow2" ] && { echo "$d/disk.qcow2 exists, remove it by hand first" >&2; exit 1; }
-  qemu-img create -q -f qcow2 -F qcow2 -b "$V/dl/Fedora-Cloud-Base-Generic-45-1.4.$a.qcow2" "$d/disk.qcow2" 14G
+  qemu-img create -q -f qcow2 -F qcow2 -b "$V/dl/Fedora-Cloud-Base-Generic-45-1.4.$a.qcow2" "$d/disk.qcow2" "${DISK:-14G}"
   printf 'instance-id: lab-%s\nlocal-hostname: lab\n' "$a" > "$d/seed/meta-data"
   printf '#cloud-config\ndisable_root: false\nssh_pwauth: false\nusers:\n- name: root\n  lock_passwd: true\n  ssh_authorized_keys: ["%s"]\n' "$(cat "$KEY.pub")" > "$d/seed/user-data"
   if command -v hdiutil >/dev/null; then hdiutil makehybrid -quiet -ov -o "$d/seed.iso" -iso -joliet -default-volume-name cidata "$d/seed"
@@ -44,10 +44,11 @@ waitup) # wait for a boot id different from $1, at most $2 seconds
 mon) exec "$PY" -I "$R/lab/mon.py" "$V/mon.sock" "$*";;
 state) kill -0 "$(cat "$V/pid" 2>/dev/null)" 2>/dev/null && ps -o pid,pcpu,rss,etime -p "$(cat "$V/pid")" || echo "not running";;
 stop) # A stuck QEMU ignores the polite signal, so force it, and only say "stopped" once the process is really gone.
+  [ -f "$V/gv.pid" ] && { kill "$(cat "$V/gv.pid")" 2>/dev/null || true; rm -f "$V/gv.pid"; }
   pid=$(cat "$V/pid" 2>/dev/null || true); [ -n "$pid" ] || { echo "no machine recorded"; exit 0; }
   case $(ps -o command= -p "$pid" 2>/dev/null) in *"$V/mon.sock"*) ;; *) rm -f "$V/pid"; echo "already gone"; exit 0;; esac
   kill "$pid" 2>/dev/null || true; for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep .25; done
   if kill -0 "$pid" 2>/dev/null; then echo "ignored the stop signal, forcing" >&2; kill -9 "$pid"; for i in $(seq 1 40); do kill -0 "$pid" 2>/dev/null || break; sleep .25; done; fi
   kill -0 "$pid" 2>/dev/null && { echo "STILL RUNNING: $pid" >&2; exit 1; }
-  rm -f "$V/pid"; [ -f "$V/gv.pid" ] && { kill "$(cat "$V/gv.pid")" 2>/dev/null; rm -f "$V/gv.pid"; }; echo stopped;;
+  rm -f "$V/pid"; echo stopped;;
 esac
