@@ -132,6 +132,9 @@ func containerReasons(l node.Layout, c node.Container, sandbox int) ([]string, e
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", config, err)
 	}
+	if c.Kind == "container" && (c.Stdout == "" || c.Stderr == "") {
+		reasons = append(reasons, name+": the pipes for its output were not found, so its log would end")
+	}
 	mounts := l.Path(fmt.Sprintf("/proc/%d/mountinfo", c.Pid))
 	data, err = os.ReadFile(mounts)
 	if err != nil {
@@ -177,7 +180,10 @@ type device struct {
 }
 
 type spec struct {
-	Process     struct{ ApparmorProfile string }
+	Process struct {
+		ApparmorProfile string
+		Terminal        bool
+	}
 	Annotations map[string]string
 	Linux       struct {
 		Namespaces []struct{ Type, Path string }
@@ -195,6 +201,9 @@ func specReasons(name string, data []byte, apparmor bool, sandbox int) ([]string
 	var out []string
 	if profile := s.Process.ApparmorProfile; apparmor && profile != "" && profile != "unconfined" {
 		out = append(out, name+" runs under the AppArmor profile "+profile+", which is not tested")
+	}
+	if s.Process.Terminal {
+		out = append(out, name+" has a terminal (tty: true), which is not tested")
 	}
 	for _, d := range s.Linux.Devices {
 		// A usual name with another number is another device.

@@ -40,6 +40,9 @@ func lost(c Change, all []Change, after Facts) bool {
 		if fact == "processes" {
 			return c.After == "0"
 		}
+		if strings.HasPrefix(fact, "output/") {
+			return c.After == "/dev/null" // a program may send its output elsewhere itself, but hardly there
+		}
 		return fact == "process/1" || !strings.HasPrefix(fact, "process/")
 	case "shm":
 		return strings.HasPrefix(c.After, "size=0 ") || emptied(pod+"shm/", after)

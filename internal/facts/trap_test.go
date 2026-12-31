@@ -52,6 +52,9 @@ func TestPlantedFaults(t *testing.T) {
 		}, plant: func(w *world, t *testing.T) {
 			w.outputs[nsenter(w.pod(t, "svclb").NetNS, "conntrack -L -o save")] = ""
 		}, want: []string{"/nat/tcp/10.42.0.9:1000>1.2.3.4:443"}},
+		{name: "output to nowhere", setup: func(w *world, t *testing.T) { w.prints(t, "pipe:[17450]") },
+			plant: func(w *world, t *testing.T) { w.prints(t, "/dev/null") },
+			want:  []string{pgKey + "container/postgres/output/stdout"}},
 		{name: "setting of the machine", setup: func(w *world, t *testing.T) { w.write(t, "proc/sys/vm/max_map_count", "262144\n") },
 			plant: func(w *world, t *testing.T) { w.write(t, "proc/sys/vm/max_map_count", "65530\n") },
 			want:  []string{"host/sysctl/vm.max_map_count"}},

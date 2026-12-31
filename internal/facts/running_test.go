@@ -2,6 +2,7 @@ package facts
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -133,5 +134,27 @@ func TestConnectionsOfTheMachineItselfDoNotCount(t *testing.T) {
 		if _, err := addresses([]byte(bad)); err == nil {
 			t.Errorf("%q is accepted", bad)
 		}
+	}
+}
+
+// prints links the standard output of postgres to what it writes to.
+func (w *world) prints(t *testing.T, target string) {
+	t.Helper()
+	fd := w.l.Path(fmt.Sprintf("/proc/%d/fd/1", w.pod(t, "postgres").Containers[1].Pid))
+	os.MkdirAll(filepath.Dir(fd), 0o755)
+	os.Remove(fd)
+	if err := os.Symlink(target, fd); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// After a restore the pipe has another number.
+func TestOutputIsOnlyItsKind(t *testing.T) {
+	w := newWorld(t)
+	w.prints(t, "pipe:[1]")
+	before := w.take(t)
+	w.prints(t, "pipe:[2]")
+	if changes := Compare(before, w.take(t)); len(changes) > 0 || before[pgKey+"container/postgres/output/stdout"] != "pipe" {
+		t.Errorf("%v, %q", changes, before[pgKey+"container/postgres/output/stdout"])
 	}
 }

@@ -152,17 +152,30 @@ func TestBindOrderAndSubPathOfTmpfs(t *testing.T) {
 }
 
 func TestPipesFromNewestFolder(t *testing.T) {
+	for _, names := range [][2]string{{"999", "111"}, {"111", "999"}} { // the order of the names says nothing
+		pipesFromNewest(t, names[0], names[1])
+	}
+}
+
+func pipesFromNewest(t *testing.T, oldName, newName string) {
+	t.Helper()
 	l := tree(t)
 	dir := filepath.Join(l.Root, pgIO)
-	old, newest := filepath.Join(dir, "999"), filepath.Join(dir, "111")
+	old, newest := filepath.Join(dir, oldName), filepath.Join(dir, newName)
 	for _, d := range []string{old, newest} {
 		fifo(t, filepath.Join(d, pg+"-stdout"))
 		fifo(t, filepath.Join(d, pg+"-stderr"))
 	}
 	past := time.Now().Add(-time.Hour)
-	if err := os.Chtimes(old, past, past); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"-stdout", "-stderr"} {
+		if err := os.Chtimes(filepath.Join(old, pg+name), past, past); err != nil {
+			t.Fatal(err)
+		}
 	}
+	// A health check that runs right now. Seen on real nodes: podinfo and postgres lost their log.
+	time.Sleep(20 * time.Millisecond)
+	fifo(t, filepath.Join(dir, "555", "62a293c26252-stdout"))
+	write(t, l, pgIO+"/just-a-file", "")
 	c := read(t, l).Pods[1].Containers[1]
 	if c.Stdout != filepath.Join(newest, pg+"-stdout") || c.Stderr != filepath.Join(newest, pg+"-stderr") {
 		t.Errorf("pipes: %q %q", c.Stdout, c.Stderr)

@@ -20,6 +20,8 @@ func TestLosses(t *testing.T) {
 		"so did a server on the last such port":     {Facts{p + "udp/*:32767": "UNCONN"}, Facts{}, true},
 		"it now has two of them":                    {Facts{p + "udp/*:53": "UNCONN"}, Facts{p + "udp/*:53": "UNCONN x2"}, false},
 		"a DNS client got its answer":               {Facts{p + "udp/10.42.0.4:5353>10.43.0.10:53": "ESTAB"}, Facts{}, false},
+		"the output goes nowhere now":               {Facts{p + "container/a/output/stdout": "pipe"}, Facts{p + "container/a/output/stdout": "/dev/null"}, true},
+		"a program opened its own log":              {Facts{p + "container/a/output/stdout": "pipe"}, Facts{p + "container/a/output/stdout": "/var/log/x"}, false},
 		"no process is left":                        {Facts{p + "container/a/processes": "1"}, Facts{p + "container/a/processes": "0"}, true},
 		"shared memory came back empty":             {Facts{p + "shm/x": "size=10 crc=1"}, Facts{p + "shm/x": "size=0 crc=0"}, true},
 		"load balancer pod lost its translation":    {Facts{podNAT: podReply}, Facts{}, true},

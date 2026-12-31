@@ -38,6 +38,25 @@ func (t taker) processes(out Facts, base, cgroup string) error {
 	return add(out, base+"processes", strconv.Itoa(count))
 }
 
+// output says what the container's first process prints to: "pipe" goes to the pod's log, "/dev/null"
+// goes nowhere, and nothing else about the pod would show that.
+func (t taker) output(out Facts, base string, pid int) error {
+	for fd, name := range map[int]string{1: "stdout", 2: "stderr"} {
+		target, err := os.Readlink(t.l.Path(fmt.Sprintf("/proc/%d/fd/%d", pid, fd)))
+		if errors.Is(err, fs.ErrNotExist) {
+			target, err = "closed", nil
+		}
+		if err != nil {
+			return err
+		}
+		kind, _, _ := strings.Cut(target, ":[") // the number after it is another one after a restore
+		if err := add(out, base+"output/"+name, kind); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (t taker) process(pid string) (inPod, command string, err error) {
 	dir := t.l.Path("/proc/" + pid)
 	status, err := os.ReadFile(filepath.Join(dir, "status"))

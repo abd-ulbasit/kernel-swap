@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 )
 
 // Read lists the pods and their mounts. It fails on anything it cannot read: a pod left out would be lost.
@@ -134,47 +136,44 @@ func readProcess(l Layout, c *Container) error {
 	return nil
 }
 
-// pipes finds the named pipes of the newest folder below the container's io folder. "" if none.
+// pipes finds the named pipes the container writes its output to: the newest pair below its io
+// folder that carries its ID. "" if there is none.
+//
+// Every "kubectl exec" and every health check by exec makes a folder of its own beside it, with
+// another ID in the names. The newest folder is often one of those. A pod restored with such a
+// folder's empty answer writes its log to nowhere, and looks fine.
 func pipes(l Layout, id string) (stdout, stderr string, err error) {
 	dir := l.Path(filepath.Join(containersDir, id, "io"))
-	newest, err := newestDir(dir)
-	if err != nil || newest == "" {
-		return "", "", err
+	if stdout, err = newestPipe(dir, id+"-stdout"); err == nil {
+		stderr, err = newestPipe(dir, id+"-stderr")
 	}
-	find := func(path string) string {
-		if info, e := os.Lstat(path); e == nil && info.Mode()&fs.ModeNamedPipe != 0 {
-			return path
-		} else if e != nil && !errors.Is(e, fs.ErrNotExist) {
-			err = e
-		}
-		return ""
-	}
-	stdout = find(filepath.Join(newest, id+"-stdout"))
-	stderr = find(filepath.Join(newest, id+"-stderr"))
 	return stdout, stderr, err
 }
 
-// newestDir is the folder in dir that was changed last, or "" if dir has none or is not there.
-func newestDir(dir string) (string, error) {
-	entries, err := os.ReadDir(dir)
+// newestPipe is the named pipe that was made last among <dir>/*/<name>. A folder of a health check
+// may vanish while this looks.
+func newestPipe(dir, name string) (string, error) {
+	folders, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}
 	if err != nil {
 		return "", err
 	}
-	var newest fs.FileInfo
-	for _, e := range entries {
-		info, err := e.Info()
+	var path string
+	var made time.Time
+	for _, f := range folders {
+		at := filepath.Join(dir, f.Name(), name)
+		info, err := os.Lstat(at)
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+			continue
+		}
 		if err != nil {
 			return "", err
 		}
-		if info.IsDir() && (newest == nil || info.ModTime().After(newest.ModTime())) {
-			newest = info
+		if info.Mode()&fs.ModeNamedPipe != 0 && (path == "" || info.ModTime().After(made)) {
+			path, made = at, info.ModTime()
 		}
 	}
-	if newest == nil {
-		return "", nil
-	}
-	return filepath.Join(dir, newest.Name()), nil
+	return path, nil
 }

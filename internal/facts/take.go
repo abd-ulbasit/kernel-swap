@@ -107,6 +107,9 @@ func (t taker) container(out Facts, prefix string, c node.Container) error {
 	if err := t.processes(out, base, c.Cgroup); err != nil {
 		return err
 	}
+	if err := t.output(out, base, c.Pid); err != nil {
+		return err
+	}
 	return t.mounts(out, base, c.Pid)
 }
 

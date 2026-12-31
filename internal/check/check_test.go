@@ -89,6 +89,11 @@ func newWorld(t *testing.T) *world {
 	}
 	w.f.Answer("nft ", []byte(noTables), nil)
 	for _, p := range n.Pods {
+		for i, c := range p.Containers {
+			if c.Kind == "container" { // git keeps no named pipes, so node.Read found none
+				p.Containers[i].Stdout, p.Containers[i].Stderr = "out", "err"
+			}
+		}
 		w.f.Answer("nsenter --net=/run/netns/"+filepath.Base(p.NetNS)+" nft ", []byte(noTables), nil)
 		data, err := os.ReadFile(testdata + "/cmd/ss-mptcp." + filepath.Base(p.NetNS) + ".txt")
 		if err != nil {
@@ -240,6 +245,9 @@ func TestPodReasons(t *testing.T) {
 		{"IPv6", addr(`{"ifname":"lo","addr_info":[{"local":"127.0.0.1"},{"local":"::1"}]},{"ifname":"eth0","addr_info":[{"local":"10.42.0.5"},{"local":"fe80::1"},{"local":"fd42::5"}]}`), []string{"eth0", "fd42::5"}},
 		{"another address on loopback", addr(`{"ifname":"lo","addr_info":[{"local":"127.0.0.1"},{"local":"10.0.0.1"}]},{"ifname":"eth0"}`), []string{"lo", "10.0.0.1"}},
 		{"link-local on loopback", addr(`{"ifname":"lo","addr_info":[{"local":"fe80::1"}]},{"ifname":"eth0"}`), []string{"lo", "fe80::1"}},
+		{"terminal", config(`"process":{`, `"process":{"terminal":true,`), []string{"tty: true", "postgres"}},
+		{"no pipe for its output", func(t *testing.T, w *world) { w.n.Pods[1].Containers[1].Stdout = "" }, []string{"container postgres", "log would end"}},
+		{"no pipe for its errors", func(t *testing.T, w *world) { w.n.Pods[1].Containers[1].Stderr = "" }, []string{"container postgres", "log would end"}},
 		{"kubectl exec", func(t *testing.T, w *world) { w.process(t, 12000, 1951, "sh\x00-i\x00") }, []string{"12000", "sh -i", "close", "postgres"}},
 		{"a child of the container", func(t *testing.T, w *world) { w.process(t, 12000, 9014, "sh") }, nil},
 		{"a child of the pod's sandbox", func(t *testing.T, w *world) { w.process(t, 12000, 6307, "sh") }, nil},
