@@ -1,0 +1,22 @@
+# Does a table show every run, also a bad one, and does the check see a number that somebody changed by hand?
+import csv, importlib.util, os, tempfile, unittest
+H = os.path.dirname(os.path.abspath(__file__)); spec = importlib.util.spec_from_file_location("table", os.path.join(H, "table.py")); table = importlib.util.module_from_spec(spec); spec.loader.exec_module(table)
+K3S = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
+class Test(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.addCleanup(setattr, table, "R", table.R); table.R = t.name
+        self.write("k3s.csv", K3S, ["x86_64-swap-1 swap ok a>b 0-3 9 5 3 2 21", "x86_64-swap-2 swap ok a>b 0-3 9 5 4  23.44", "x86_64-swap-3 swap lost|pod a>b 0-3 8 5 99 99 99", "x86_64-kill-save-1-1 killed ok a>a 0-3 9 5 1 1 7", "x86_64-reboot-1 reboot ok a>a 0-3 0 0   88", "aarch64-busy-1 swap ok a>b 0-3 9 5 1 1 9"])
+        self.write("cuts.csv", "run step delay_s result kernels commits ready_s".split(), ["x-seal-0-1 seal 0 ok a>a 30 9", "x-seal-0-2 seal 0 ok a>a 20 8", "x-seal-0-3 seal 0 rows_lost a>a 5 7", "x-killed-mounts-0-1 killed-mounts 0 ok a>a 6 7"])
+    def write(self, name, columns, rows):
+        with open(os.path.join(table.R, name), "w", newline="") as h: w = csv.writer(h); w.writerow(columns); w.writerows(r.split(" ") for r in rows)
+    def test_every_run_counts_and_only_good_ones_give_numbers(self):
+        lines = table.k3s().splitlines()[2:]; self.assertEqual([l.split(" | ")[1] for l in lines], [table.WAYS[w] for w in ("reboot", "swap", "kill", "busy")])
+        self.assertEqual(lines[1], "| x86_64 | **swap** | 2 of 3 | 9 of 9 | 5 of 5 | 2.0 | 3.0 to 4.0 | 21.0 to 23.4 |"); self.assertIn("| 0 of 9 | 0 of 5 |  |  | 88.0 |", lines[0])
+        self.assertEqual(table.cuts().splitlines()[2:], ["| `seal` | 0 | 2 of 3 | 20 to 30 | 8.0 to 9.0 |", "| none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 6 | 7.0 |"])
+    def test_bad_runs_are_named(self):
+        text = table.bad(); self.assertEqual(len(text.splitlines()), 4); self.assertIn("lost/pod", text); self.assertIn("raw-cuts/x-seal-0-3) | rows_lost", text)
+    def test_a_changed_number_is_seen(self):
+        doc = table.fill("a\n<!-- k3s -->\n\n<!-- end -->\nb <!-- other -->\n<!-- cuts -->\nold\n<!-- end -->\n"); self.assertEqual(table.fill(doc), doc); self.assertNotIn("old", doc)
+        wrong = doc.replace("2 of 3", "3 of 3", 1); self.assertNotEqual(table.fill(wrong), wrong)
+        with self.assertRaises(SystemExit): table.fill("no mark")
+if __name__ == "__main__": unittest.main()

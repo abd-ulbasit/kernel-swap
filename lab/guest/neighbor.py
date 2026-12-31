@@ -7,7 +7,8 @@
 # own after a swap, there would be nothing to take. It is not attached to the other's shared memory: CRIU cannot do that for two containers.
 # It also prints one numbered line a second. In the pod's log none may be missing.
 # usage: neighbor.py <port> [more]
-import ctypes, os, socket, struct, sys, threading, time
+import ctypes, os, signal, socket, struct, sys, threading, time
+signal.signal(signal.SIGTERM, lambda *_: os._exit(0))            # see holder.py
 def connect():
     while True:                                      # the first container fills its memory before it listens
         try: s = socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=60); return s, s.makefile("rb")

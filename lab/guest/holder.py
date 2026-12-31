@@ -6,7 +6,9 @@
 # With "more" it does three things that Postgres does too. It keeps 1 MiB in System V shared memory and a deleted file of 2 MiB open:
 # "crc" reads both. And it shares a System V semaphore with the pod's second container: it goes up by one before each answer to "hi sem".
 # usage: holder.py <port> <MiB> [private|shared] [more]
-import ctypes, itertools, mmap, os, socketserver, struct, sys, tempfile, time, zlib
+import ctypes, itertools, mmap, os, signal, socketserver, struct, sys, tempfile, time, zlib
+# The first process of a container does not end at SIGTERM by itself. A normal reboot then waits 45 s for it, and looked twice as slow as it is.
+signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
 port, mb = int(sys.argv[1]), int(sys.argv[2]); kind = sys.argv[3] if len(sys.argv) > 3 else "private"
 B = mmap.mmap(-1, max(mb, 1) << 20, flags=(mmap.MAP_SHARED if kind == "shared" else mmap.MAP_PRIVATE) | mmap.MAP_ANONYMOUS)
 for i in range(mb): B[i << 20:(i + 1) << 20] = os.urandom(1 << 20)

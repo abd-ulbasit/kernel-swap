@@ -80,6 +80,13 @@ class Test(unittest.TestCase):
                 port, _ = self.more(code); clients.PORTS["memory"] = port; ask = clients.memory("127.0.0.1", 5); self.assertEqual(ask.check(), "crc-ok")
                 if what == "memory": import ctypes; C = ctypes.CDLL(None); C.shmat.restype = ctypes.c_void_p; C.shmat.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int]; m = (ctypes.c_char * (1 << 20)).from_address(C.shmat(C.shmget(port, 0, 0), None, 0)); m[-1] = bytes([m[-1][0] ^ 1])
                 time.sleep(2); self.assertEqual(ask.check(), "crc-ok" if what == "nothing" else "CRC-BAD")
+    def test_both_end_when_they_are_told_to(self):
+        "By themselves and not by the default action: the first process of a container has none."
+        port, start = self.more(); n = start("neighbor.py"); time.sleep(1.5)
+        h = subprocess.Popen([sys.executable, "-I", "-c", START, os.path.join(H, "../guest/holder.py"), "0", "1"], stdout=subprocess.PIPE); h.stdout.readline()
+        self.addCleanup(h.kill)
+        for p in (n, h): p.terminate(); self.assertEqual(p.wait(5), 0)
+        h.stdout.close()
     def test_neighbor_ends_when_the_semaphore_is_not_shared(self):
         port, start = self.more(); n = start("neighbor.py"); time.sleep(2); self.assertIsNone(n.poll())
         import ctypes, struct; C = ctypes.CDLL(None); i = C.semget(port, 1, 0)

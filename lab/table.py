@@ -1,22 +1,54 @@
-# Writes the results table into a document, between "<!-- table -->" and "<!-- end -->", from the CSV files. So no number is typed by hand.
-# usage: table.py <document> [check]   check: fail if the document is not up to date
-import collections, csv, os, re, statistics, sys
+# Writes the result tables into a document from the CSV files, each between "<!-- NAME -->" and "<!-- end -->". So no number is typed by hand.
+# NAME: table (one program), k3s and bad (the whole command on a k3s node), cuts (power cuts).   usage: table.py <document> [check]
+# check: fail if the document is not up to date
+import collections, csv, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
-WAYS = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
-def span(rows, col): v = sorted(float(r[col]) for r in rows if r[col] != ""); return "" if not v else f"{v[0]:.1f}" if f"{v[0]:.1f}" == f"{v[-1]:.1f}" else f"{v[0]:.1f} to {v[-1]:.1f}"
+MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
+WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", busy="swap while eight programs write to the disk", kill="tool killed with `kill -9` before the jump")
+def rows(name):
+    with open(os.path.join(R, name), newline="") as h: return list(csv.DictReader(h))
+def grouped(rs, key):
+    g = collections.OrderedDict()
+    for r in rs: g.setdefault(key(r), []).append(r)
+    return g.items()
+def span(rs, col):
+    v = sorted(float(r[col]) for r in rs if r[col] != ""); lo, hi = (f"{v[0]:.1f}", f"{v[-1]:.1f}") if v else ("", "")
+    return lo if lo == hi else f"{lo} to {hi}"
+def good(rs): return [r for r in rs if r["result"] == "ok"]
 def table():
     out = ["| Processor | CPUs | Pod memory | Images | Good runs | Away (s) | Client waited (s) | Save (s) | Restore (s) | Raw |", "|---|---|---|---|---|---|---|---|---|---|"]
     for name, raw, disk in (("runs.csv", "raw", "own disk"), ("runs-1gb.csv", "raw-1gb", "disk held at 1 GB/s")):
-        g = collections.OrderedDict()
-        with open(f"{R}/{name}") as h: rows = list(csv.DictReader(h))
-        for r in sorted(rows, key=lambda r: (r["arch"], list(WAYS).index(r["mode"]), int(r["cpus"]), int(r["pod_mib"]))): g.setdefault((r["arch"], r["cpus"], r["pod_mib"], r["mode"], r["memory"]), []).append(r)
-        for (arch, cpus, mb, mode, mem), rs in g.items():
-            ok = [r for r in rs if r["result"] == "ok"]
-            out.append(f"| {arch} | {cpus} | {int(mb):,} MiB | {disk}, {WAYS[mode]} | {len(ok)} of {len(rs)} | {span(ok, 'down_s')} | {span(ok, 'pause_s')} | {span(ok, 'save_s')} | {span(ok, 'restore_s')} | [{raw}](../results/{raw}) |")
+        rs = sorted(rows(name), key=lambda r: (r["arch"], list(MODES).index(r["mode"]), int(r["cpus"]), int(r["pod_mib"])))
+        for (arch, cpus, mb, mode, mem), rs in grouped(rs, lambda r: (r["arch"], r["cpus"], r["pod_mib"], r["mode"], r["memory"])):
+            ok = good(rs)
+            out.append(f"| {arch} | {cpus} | {int(mb):,} MiB | {disk}, {MODES[mode]} | {len(ok)} of {len(rs)} | {span(ok, 'down_s')} | {span(ok, 'pause_s')} | {span(ok, 'save_s')} | {span(ok, 'restore_s')} | [{raw}](../results/{raw}) |")
     return "\n".join(out)
+def way(r): return r["run"].split("-")[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
+def k3s():
+    out = ["| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |", "|---|---|---|---|---|---|---|---|"]
+    rs = sorted(rows("k3s.csv"), key=lambda r: (r["run"].split("-")[0] != "x86_64", list(WAYS).index(way(r))))
+    for (arch, w), rs in grouped(rs, lambda r: (r["run"].split("-")[0], way(r))):
+        ok = good(rs); pods = {r["pods_same"] for r in ok}; held = {r["held_same"] for r in ok}
+        out.append(f"| {arch} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(sorted(pods))} of 9 | {' or '.join(sorted(held))} of 5 | {span(ok, 'outage_s')} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
+    return "\n".join(out)
+def bad():
+    out = ["| Run | What the judge said |", "|---|---|"]
+    for table, raw in (("k3s.csv", "raw-k3s"), ("cuts.csv", "raw-cuts")):
+        for r in rows(table):
+            if r["result"] != "ok": out.append(f"| [{r['run']}](../results/{raw}/{r['run']}) | {r['result'].replace('|', '/')[:300]} |")
+    return "\n".join(out)
+def cuts():
+    out = ["| The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |", "|---|---|---|---|---|"]
+    for (step, delay), rs in grouped(rows("cuts.csv"), lambda r: (r["step"], r["delay_s"])):
+        ok = good(rs); step = f"none: `kill -9` of the tool at `{step[7:]}`" if step.startswith("killed-") else "`after`: a finished swap" if step == "after" else f"`{step}`"; n = sorted(int(r["commits"]) for r in ok)
+        out.append(f"| {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
+    return "\n".join(out)
+def fill(old):
+    new, n = re.subn(r"(?s)(<!-- (table|k3s|bad|cuts) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)
+    if n == 0: sys.exit("the document has no table mark")
+    return new
 if __name__ == "__main__":
     with open(sys.argv[1]) as h: old = h.read()
-    new, n = re.subn(r"(?s)(<!-- table -->\n).*?(\n<!-- end -->)", lambda m: m[1] + table() + m[2], old)
-    if n != 1: sys.exit("the document needs exactly one table mark")
-    if "check" in sys.argv[2:]: sys.exit("the table is out of date, run lab/table.py" if new != old else 0)
+    new = fill(old)
+    if "check" in sys.argv[2:]: sys.exit("a table is out of date, run lab/table.py" if new != old else 0)
     with open(sys.argv[1], "w") as h: h.write(new)
