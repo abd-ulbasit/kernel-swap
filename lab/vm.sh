@@ -34,7 +34,7 @@ put) exec scp "${SSHO[@]}" -P $P "$@" root@127.0.0.1:/root/;;
 get) exec scp "${SSHO[@]}" -P $P "root@127.0.0.1:$1" "$2";;
 waitup) # wait for a boot id different from $1, at most $2 seconds
   e=$(( $(date +%s) + ${2:-60} )); while [ "$(date +%s)" -lt $e ]; do b=$("$0" ssh cat /proc/sys/kernel/random/boot_id 2>/dev/null || true); [ -n "$b" ] && [ "$b" != "${1:-}" ] && { echo "$b"; exit 0; }; sleep 0.5; done; echo "NOT BACK after ${2:-60} s" >&2; exit 1;;
-mon) printf '%s\n' "$*" | nc -w 1 -U "$V/mon.sock" | tr -d '\r' | tail -n +2;;
+mon) exec "$PY" -I "$R/lab/mon.py" "$V/mon.sock" "$*";;
 state) kill -0 "$(cat "$V/pid" 2>/dev/null)" 2>/dev/null && ps -o pid,pcpu,rss,etime -p "$(cat "$V/pid")" || echo "not running";;
 stop) kill "$(cat "$V/pid")" 2>/dev/null || true; for i in $(seq 1 40); do kill -0 "$(cat "$V/pid" 2>/dev/null)" 2>/dev/null || break; sleep .25; done; rm -f "$V/pid"; echo stopped;;
 esac
