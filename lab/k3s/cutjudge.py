@@ -1,10 +1,10 @@
-# Decides if the node came back well from a power cut in the middle of a swap, and adds one row to a table.
+# Decides if the node came back well from a power cut in the middle of a swap, or from a restore that was killed, and adds one row to a table.
 # Good means: a normal boot, every pod started anew and ready, nothing of the swap left, and a database that lost no confirmed commit.
 # The danger it looks for is an old image that is restored after the disk moved on. Then a database would go back in time.
 # usage: cutjudge.py <raw folder> <run name> <step> <delay s> <table.csv>
 import csv, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from judge import WANT, kind
+from judge import WANT, kind, left_behind
 COLS = "run step delay_s result kernels commits ready_s".split()
 def judge(folder):
     d = {}
@@ -21,7 +21,7 @@ def judge(folder):
     ids = lambda f: {c[0] for p in f["pods"] for c in p["containers"]}
     if ids(b) & ids(a): why.append(f"{len(ids(b) & ids(a))} containers from before the cut")
     if l["id"]: why.append("this was not a normal boot")
-    why += [f"left behind: {k} {l[k]}" for k in ("images", "hold", "criu_tables", "paused", "failed_units", "plan") if l[k]]
+    why += left_behind(l)
     if db["result"] != "ok": why.append(f"database: {db['result']}")
     return dict(result="; ".join(why) or "ok", kernels=f"{b['kernel'].split('-')[0]}>{a['kernel'].split('-')[0]}", commits=db.get("confirmed", ""), ready_s=round(m["ready"] - m["start"], 1))
 if __name__ == "__main__":

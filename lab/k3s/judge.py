@@ -1,45 +1,51 @@
 # Decides if a run on the k3s node was good, and adds one row to a table. "The pod is Running" is not enough:
 # same pod, same container, no added restart, same address, same firewall rules inside the pods, and a client whose one connection went on in the same process without a hole.
-# usage: judge.py <raw folder> <run name> <way: swap|reboot|kexec> <table.csv>
+# killed: the tool was killed before the jump, so the same kernel must go on with the same pods, and nothing of the swap may be left.
+# usage: judge.py <raw folder> <run name> <way: swap|killed|reboot|kexec> <table.csv>
 import csv, json, os, sys
 WANT = ("coredns", "local-path-provisioner", "memory", "metrics-server", "podinfo", "postgres", "svclb-traefik", "traefik", "valkey")   # fixed here, so a lost pod cannot leave the list
 APPS = ("memory", "podinfo", "valkey", "postgres"); HELD = (*APPS, "push"); LONGEST = 90   # s a client may wait at most: a normal reboot takes the apps away for 41 to 46 s
 COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
 def kind(name): return next((w for w in WANT if name.startswith(w + "-")), name)   # no name in WANT is the start of another
+def left_behind(l): return [f"left behind: {k} {l[k]}" for k in ("images", "hold", "criu_tables", "paused", "failed_units", "plan") if l[k]]
 def judge(folder, way):
-    if way not in ("swap", "reboot", "kexec"): raise SystemExit(f"unknown way {way}")
+    if way not in ("swap", "killed", "reboot", "kexec"): raise SystemExit(f"unknown way {way}")
     d, why = {}, []
-    for k in ("before", "after", "clients", "marks"):
+    for k in ("before", "after", "clients", "marks") + (("left",) if way == "killed" else ()):
         try:
             with open(f"{folder}/{k}.json") as h: d[k] = json.load(h)
         except (OSError, ValueError): return dict(way=way, result=f"no {k}")
     b, a, c, m = d["before"], d["after"], d["clients"], d["marks"]; t = m["trigger"] - c["start"]
     if sorted(kind(p["name"]) for p in b["pods"]) != sorted(WANT) or not all(p["ready"] for p in b["pods"]): why.append("not the expected pods before")
-    if a["boot"] == b["boot"]: why.append("same boot")
-    if way != "reboot" and a["kernel"] == b["kernel"]: why.append("same kernel")
-    if way != "reboot" and a["kernel"] != m["to"]: why.append(f"kernel {a['kernel']}, wanted {m['to']}")
+    keeps = way in ("swap", "killed")       # the pods live on
+    if way == "killed":
+        if a["boot"] != b["boot"]: why.append("another boot")
+        why += left_behind(d["left"])
+    elif a["boot"] == b["boot"]: why.append("same boot")
+    if way in ("swap", "kexec") and a["kernel"] == b["kernel"]: why.append("same kernel")
+    if way in ("swap", "kexec") and a["kernel"] != m["to"]: why.append(f"kernel {a['kernel']}, wanted {m['to']}")
     for when, f in (("before", b), ("after", a)):
         if f["cpus"] != m["cpus"]: why.append(f"cpus {f['cpus']} {when}, the machine has {m['cpus']}")
         if f["dns"] != "10.43.0.1" or f["web"] != "404": why.append(f"{when}: coredns says {f['dns']}, traefik {f['web']}")      # 404: Traefik answers, and has no page for us
         if len(f["output"]) != sum(len(p["containers"]) for p in f["pods"]) or not all(o.endswith(" pipe pipe") for o in f["output"]): why.append(f"{when}: output of containers {[o[-20:] for o in f['output'] if not o.endswith(' pipe pipe')]}, {len(f['output'])} looked at")
         if not f["rules"]: why.append(f"{when}: no firewall rules inside the load balancer pod")
     key = lambda p: json.dumps([p[x] for x in ("ns", "name", "uid", "ip", "ready", "containers")]); same = len({key(p) for p in b["pods"]} & {key(p) for p in a["pods"]})
-    if way == "swap":
+    if keeps:
         if a["rules"] != b["rules"]: why.append(f"firewall rules inside pods: {len(b['rules'])} became {len(a['rules'])}, or changed")
         if a["log"] != [1, a["log"][1], a["log"][1]] or a["log"][1] < b["log"][1] + 60: why.append(f"log lines [first, last, how many] {b['log']} became {a['log']}")
-        if m["verify"].get("result") != "ok": why.append(f"the tool itself says: {str(m['verify'])[:200]}")
+        if way == "swap" and m["verify"].get("result") != "ok": why.append(f"the tool itself says: {str(m['verify'])[:200]}")
         if same != len(WANT) or len(a["pods"]) != len(WANT): why.append(f"pods unchanged {same} of {len(WANT)}, now {len(a['pods'])}")
     elif sorted(kind(p["name"]) for p in a["pods"]) != sorted(WANT) or not all(p["ready"] for p in a["pods"]): why.append("pods not all ready after")
-    if way != "swap" and same: why.append(f"stale status, {same} pods look untouched")
+    if not keeps and same: why.append(f"stale status, {same} pods look untouched")
     held = [x for x in HELD if (h := c["held"].get(x)) and not h["error"] and not h["holes"] and h["ids"] == 1 and h["good"] > 50 and h["last_at"] > c["seconds"] - 5]; waits = []
-    for x in held if way == "swap" else ():   # the gap of the swap begins between the command and the moment all pods are ready
+    for x in held if keeps else ():   # the gap of the swap begins between the command and the moment all pods are ready
         gap = [s for s in c["held"][x]["slow"] if s[0] + s[1] > t and s[0] < m["ready"] - c["start"]]; other = len(c["held"][x]["slow"]) - len(gap[:1])
         if not gap: why.append(f"{x}: no gap at the swap")
         if other: why.append(f"{x}: slow {other} more times")
         waits += [s[1] for s in gap[:1]]
         if gap and gap[0][1] > LONGEST: why.append(f"{x}: waited {gap[0][1]} s")
-    if way == "swap" and c["held"].get("memory", {}).get("crc") != ["crc-ok", "crc-ok"]: why.append("memory checksum not good before and after")
-    if way == "swap" and len(held) != len(HELD): why.append(f"held connections {held}")
+    if keeps and c["held"].get("memory", {}).get("crc") != ["crc-ok", "crc-ok"]: why.append("memory checksum not good before and after")
+    if keeps and len(held) != len(HELD): why.append(f"held connections {held}")
     outs = []
     for x in APPS:
         ch = [s for s in c["new"].get(x, dict(changes=[]))["changes"] if s[0] > t]

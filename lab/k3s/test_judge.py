@@ -8,7 +8,8 @@ def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slo
 GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"c{i} pipe pipe" for i in range(9)], log=[1, 40, 40], pods=[pod(n, i) for i, n in enumerate(PODS)]),
             after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"c{i} pipe pipe" for i in range(9)], log=[1, 100, 100], pods=[pod(n, i) for i, n in enumerate(PODS)]),
             clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres", "push")}}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
-            marks=dict(trigger=1008.0, ready=1025.0, to="7.3.11-300.fc45.x86_64", cpus="0-3", verify=dict(result="ok", changes=[])))
+            marks=dict(trigger=1008.0, ready=1025.0, to="7.3.11-300.fc45.x86_64", cpus="0-3", verify=dict(result="ok", changes=[])),
+            left=dict(images=0, hold=0, criu_tables=0, paused=0, failed_units=[], plan=[], id="kernelswap.id=ab"))
 class T(unittest.TestCase):
     def run_it(self, way="swap", drop=(), **change):
         d = copy.deepcopy(GOOD)
@@ -22,6 +23,18 @@ class T(unittest.TestCase):
         r = self.run_it(way, **k); self.assertNotEqual(r["result"], "ok", word); self.assertIn(word, r["result"])
     def test_good(self):
         r = self.run_it(); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"], r["ready_s"]), ("ok", 9, 5, 12.5, 11.9, 17.0))
+    def killed(self, after=None, **k):
+        def a(x): x.update(boot="b1", kernel="7.2.11-300.fc45.x86_64"); after and after(x)
+        return dict(way="killed", after=a, marks=lambda m: m.update(verify=dict(result="failed")), **k)
+    def test_killed(self):
+        r = self.run_it(**self.killed()); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"]), ("ok", 9, 5, 12.5))
+        self.bad("another boot", **self.killed(after=lambda a: a.update(boot="b2")))
+        self.bad("pods unchanged 8", **self.killed(after=lambda a: a["pods"][3].update(uid="new"))); self.bad("log lines", **self.killed(after=lambda a: a.update(log=[1, 100, 99])))
+        self.bad("held connections", **self.killed(clients=lambda c: c["held"]["valkey"].update(error="reset"))); self.bad("no gap", **self.killed(clients=lambda c: c["held"]["valkey"].update(slow=[])))
+        self.bad("checksum", **self.killed(clients=lambda c: c["held"]["memory"].update(crc=["crc-ok", "crc-bad"])))
+        for k, v in dict(images=3, hold=1, criu_tables=2, paused=1, failed_units=["k3s.service"], plan=["used"]).items():
+            with self.subTest(k): self.bad("left behind: " + k, **self.killed(left=lambda l: l.update({k: v})))
+        self.assertIn("no left", self.run_it(drop=("left",), **self.killed())["result"]); self.assertEqual(self.run_it(drop=("left",))["result"], "ok")
     def test_missing_file(self):
         for f in ("before", "after", "clients", "marks"):
             with self.subTest(f): self.assertIn("no " + f, self.run_it(drop=(f,))["result"])
