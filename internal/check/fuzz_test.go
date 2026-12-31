@@ -25,6 +25,18 @@ func FuzzMultipath(f *testing.F) {
 	f.Fuzz(func(t *testing.T, data []byte) { socketReasons(data) })
 }
 
+func FuzzUnixSockets(f *testing.F) {
+	f.Add([]byte("u_str ESTAB 0 0 /run/a b.sock 501 * 601\nu_str LISTEN 0 9 @x 5 * 0\n"))
+	f.Fuzz(func(t *testing.T, data []byte) {
+		pairs, err := unixPairs(data)
+		for _, p := range pairs {
+			if err != nil || p.own == "" || p.peer == "" || p.peer == "0" {
+				t.Errorf("%q: %v %v", data, pairs, err)
+			}
+		}
+	})
+}
+
 func FuzzVersion(f *testing.F) {
 	f.Add("Version: 4.3\nGitID: v4.3\n")
 	f.Fuzz(func(t *testing.T, s string) { criuVersion(s) })

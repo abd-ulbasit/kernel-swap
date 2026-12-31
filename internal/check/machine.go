@@ -52,7 +52,9 @@ func Machine(ctx context.Context, r run.Runner, l node.Layout, n node.Node, kern
 		out = kernelReasons(l, kernel)
 	}
 	out = append(out, toolReasons(ctx, r)...)
+	out = append(out, ownTools(l)...)
 	out = append(out, hostReasons(l)...)
+	out = append(out, limitReasons(ctx, r)...)
 	out = append(out, firewallReasons(ctx, r)...)
 	if _, err := save.Binds(l, n); err != nil {
 		out = append(out, err.Error())
@@ -66,7 +68,7 @@ func kernelReasons(l node.Layout, kernel string) []string {
 		return []string{fmt.Sprintf("%q is not a kernel release", kernel)}
 	}
 	var out []string
-	if !atLeast(kernel, 5, 14) { // no cgroup.kill, with which a failed restore is taken down
+	if !node.AtLeast(kernel, 5, 14) { // no cgroup.kill, with which a failed restore is taken down
 		out = append(out, "kernel "+kernel+" is older than 5.14")
 	}
 	// The same names boot.Load looks for.
@@ -91,15 +93,6 @@ func kernelReasons(l node.Layout, kernel string) []string {
 		}
 	}
 	return out
-}
-
-// atLeast reads the start of a release such as "7.2.11-300.fc45.aarch64".
-func atLeast(kernel string, major, minor int) bool {
-	var a, b int
-	if n, err := fmt.Sscanf(kernel, "%d.%d", &a, &b); n != 2 || err != nil {
-		return false
-	}
-	return a > major || a == major && b >= minor
 }
 
 func anyFile(dir string, names []string) bool {
@@ -150,22 +143,6 @@ func criuVersion(text string) (major, minor int, ok bool) {
 		return major, minor, err1 == nil && err2 == nil
 	}
 	return 0, 0, false
-}
-
-func hostReasons(l node.Layout) []string {
-	var out []string
-	enforce, err := os.ReadFile(l.Path("/sys/fs/selinux/enforce"))
-	switch {
-	case errors.Is(err, fs.ErrNotExist): // no SELinux on this machine
-	case err != nil:
-		out = append(out, fmt.Sprintf("cannot tell whether SELinux is enforcing: %v", err))
-	case strings.TrimSpace(string(enforce)) == "1":
-		out = append(out, "SELinux is in enforcing mode")
-	}
-	if _, err := os.Stat(l.Path("/sys/fs/cgroup/cgroup.controllers")); err != nil {
-		out = append(out, fmt.Sprintf("the machine uses cgroup v1, or cgroup v2 cannot be seen: %v", err))
-	}
-	return out
 }
 
 func diskReasons(l node.Layout, n node.Node, dir string) []string {

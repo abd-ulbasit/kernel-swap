@@ -1,10 +1,14 @@
 package check
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
 const (
@@ -33,6 +37,29 @@ func TestPodReasons(t *testing.T) {
 		return func(t *testing.T, w *world) {
 			p, _ := w.postgres()
 			w.f.Answer(addrCommand(p), []byte("["+links+"]"), nil)
+		}
+	}
+	// unix: the first process has socket 501 open, the second 601.
+	unix := func(ss string, first, second int) func(*testing.T, *world) {
+		return func(t *testing.T, w *world) {
+			p, _ := w.postgres()
+			w.f.Answer("nsenter --net="+p.NetNS+" ss -H -O -x -a -n", []byte(ss), nil)
+			w.open(t, first, "7", "socket:[501]")
+			w.open(t, second, "7", "socket:[601]")
+		}
+	}
+	// shared: the pod has a second container with process 13000. Two processes are attached.
+	shared := func(first, second int) func(*testing.T, *world) {
+		return func(t *testing.T, w *world) {
+			_, c := w.postgres()
+			w.process(t, 13000, 9014, "helper")
+			w.write(t, "sys/fs/cgroup/"+c.Cgroup+"/cgroup.procs", "9014\n9176\n")
+			w.write(t, "sys/fs/cgroup/helper/cgroup.procs", "13000\n")
+			c.Name, c.Cgroup = "helper", "helper"
+			w.n.Pods[1].Containers = append(w.n.Pods[1].Containers, c)
+			for _, pid := range []int{first, second} {
+				w.write(t, fmt.Sprintf("proc/%d/maps", pid), "7f10-7f11 rw-s 00000000 00:01 32768 /SYSV00001c84 (deleted)\n")
+			}
 		}
 	}
 	cases := []struct {
@@ -84,7 +111,36 @@ func TestPodReasons(t *testing.T) {
 			p, _ := w.postgres()
 			w.f.Answer("nsenter --net=/run/netns/"+filepath.Base(p.NetNS)+" iptables-legacy-save", []byte("*filter\n-A X -m set --match-set S src -j DROP\nCOMMIT\n"), nil)
 		}, []string{"IP sets", "NetworkPolicy"}},
-		{"kubectl debug --target", config(`"namespaces":[`, `"namespaces":[{"type":"pid","path":"/proc/9014/ns/pid"},`), []string{"pid namespace of another container", "postgres"}},
+		{"kubectl debug --target", config(`{"type":"mount"}`, `{"type":"mount","path":"/proc/9014/ns/mnt"}`), []string{"mount namespace of another container", "postgres"}},
+		{"shared process namespace", config(`{"type":"pid"}`, `{"type":"pid","path":"/proc/6307/ns/pid"}`), []string{"shareProcessNamespace", "postgres", "not tested"}},
+		{"hostPID", config(`{"type":"pid"},`, ``), []string{"hostPID", "postgres"}},
+		{"hostIPC", config(`{"type":"ipc",`, `{"type":"uts",`), []string{"hostIPC", "postgres"}},
+		{"a folder of the machine in memory", mount("9 1 0:30 /promtail /run/promtail rw shared:2 - tmpfs tmpfs rw,mode=755"), []string{"/run/promtail", "in memory", "postgres"}},
+		{"a volume of the pod in memory", func(t *testing.T, w *world) {
+			target := "/var/lib/kubelet/pods/u/volumes/kubernetes.io~empty-dir/c"
+			line := "9 1 0:999 / " + target + " rw - tmpfs tmpfs rw\n"
+			data, err := os.ReadFile(w.l.Path("/proc/self/mountinfo"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			w.write(t, "proc/self/mountinfo", string(data)+line)
+			w.n.Tmpfs = append(w.n.Tmpfs, node.Mount{Target: target, Device: "0:999"})
+			mount("9 1 0:999 / /cache rw - tmpfs tmpfs rw")(t, w)
+		}, nil},
+		{"another snapshotter", func(_ *testing.T, w *world) {
+			_, c := w.postgres()
+			w.n.Overlays = slices.DeleteFunc(slices.Clone(w.n.Overlays), func(m node.Mount) bool { return strings.Contains(m.Target, c.ID) })
+		}, []string{"root file system", "postgres"}},
+		{"the kubelet has another folder", func(t *testing.T, w *world) {
+			p, _ := w.postgres()
+			w.config(t, `"mounts":[`, `"mounts":[{"destination":"/x","source":"/data/kubelet/pods/`+p.UID+`/volumes/kubernetes.io~empty-dir/x"},`)
+		}, []string{"/data/kubelet/pods/", "/var/lib/kubelet/pods/"}},
+		{"two containers with System V memory", shared(9014, 13000), []string{"postgres and helper", "System V shared memory"}},
+		{"one container with System V memory", shared(13000, 13000), nil},
+		{"a unix socket to another container", unix("u_str ESTAB 0 0 /run/a b.sock 501 * 601\nu_str ESTAB 0 0 * 601 * 501\n", 9014, 6307), []string{"the sandbox", "container postgres", "unix socket"}},
+		{"a unix socket to the machine", unix("u_dgr ESTAB 0 0 * 501 * 777\nu_dgr ESTAB 0 0 * 777 * 501\n", 9014, 6307), []string{"container postgres", "outside the pod", "unix socket"}},
+		{"unix sockets inside one container", unix("u_str ESTAB 0 0 * 501 * 601\nu_str ESTAB 0 0 * 601 * 501\nu_str LISTEN 0 9 /s 700 * 0\n", 9014, 9176), nil},
+		{"a unix socket nobody of the pod has open", unix("u_str ESTAB 0 0 * 801 * 802\n", 9014, 9176), nil},
 		{"a namespace with a name", config(`"namespaces":[`, `"namespaces":[{"type":"network","path":"/var/run/netns/x"},`), nil},
 		{"second interface", addr(`{"ifname":"lo","addr_info":[]},{"ifname":"eth0","addr_info":[]},{"ifname":"wg0","addr_info":[]}`), []string{"wg0"}},
 		{"a tunnel the kernel made", addr(`{"ifname":"lo"},{"ifname":"tunl0"},{"ifname":"eth0"}`), []string{"tunl0"}},

@@ -210,8 +210,15 @@ func TestPodsFailsWhenItCannotLook(t *testing.T) {
 		},
 		"no eth0":     func(_ *testing.T, w *world) { w.f.Answer(addrCommand(w.n.Pods[1]), []byte(`[{"ifname":"lo"}]`), nil) },
 		"no loopback": func(_ *testing.T, w *world) { w.f.Answer(addrCommand(w.n.Pods[1]), []byte(`[{"ifname":"eth0"}]`), nil) },
-		"config":      func(t *testing.T, w *world) { w.config(t, "{", "[") },
-		"mounts":      func(_ *testing.T, w *world) { os.Remove(w.l.Path("/proc/9014/mountinfo")) },
+		"unix sockets": func(_ *testing.T, w *world) {
+			w.f.Answer("nsenter --net="+w.n.Pods[1].NetNS+" ss -H -O -x", nil, errors.New("no ss"))
+		},
+		"unix socket output": func(_ *testing.T, w *world) {
+			w.f.Answer("nsenter --net="+w.n.Pods[1].NetNS+" ss -H -O -x", []byte("u_str ESTAB 0 0 * 5 * x\n"), nil)
+		},
+		"machine's mounts": func(_ *testing.T, w *world) { os.Remove(w.l.Path("/proc/self/mountinfo")) },
+		"config":           func(t *testing.T, w *world) { w.config(t, "{", "[") },
+		"mounts":           func(_ *testing.T, w *world) { os.Remove(w.l.Path("/proc/9014/mountinfo")) },
 	} {
 		w := newWorld(t)
 		noWait(t, nil)

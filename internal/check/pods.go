@@ -30,7 +30,7 @@ func Pods(ctx context.Context, r run.Runner, l node.Layout, n node.Node) ([]Verd
 	var out []Verdict
 	for _, p := range n.Pods {
 		v := Verdict{Pod: p.Namespace + "/" + p.Name}
-		reasons, err := podReasons(ctx, r, l, p)
+		reasons, err := podReasons(ctx, r, l, n, p)
 		if err != nil {
 			return nil, fmt.Errorf("check pod %s: %w", v.Pod, err)
 		}
@@ -40,7 +40,7 @@ func Pods(ctx context.Context, r run.Runner, l node.Layout, n node.Node) ([]Verd
 	return out, nil
 }
 
-func podReasons(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) ([]string, error) {
+func podReasons(ctx context.Context, r run.Runner, l node.Layout, n node.Node, p node.Pod) ([]string, error) {
 	var reasons []string
 	if p.HostNetwork {
 		reasons = append(reasons, "it shares the host's network")
@@ -50,15 +50,24 @@ func podReasons(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) ([
 			return nil, err
 		}
 		reasons = append(reasons, more...)
+		if more, err = unixReasons(ctx, r, l, p); err != nil {
+			return nil, err
+		}
+		reasons = append(reasons, more...)
 	}
 	for _, c := range p.Containers {
-		more, err := containerReasons(l, c, p.Containers[0].Pid)
+		more, err := containerReasons(l, n, p, c)
 		if err != nil {
 			return nil, fmt.Errorf("container %s: %w", c.ID, err)
 		}
 		reasons = append(reasons, more...)
 	}
-	more, err := processReasons(ctx, l, p)
+	more, err := memoryReasons(l, p)
+	if err != nil {
+		return nil, err
+	}
+	reasons = append(reasons, more...)
+	more, err = processReasons(ctx, l, p)
 	return append(reasons, more...), err
 }
 
@@ -87,34 +96,8 @@ func networkReasons(ctx context.Context, r run.Runner, netns string) ([]string, 
 	return reasons, err
 }
 
-// socketReasons reads "ss -t -M" output: netid, state, queues, local, peer, details.
-func socketReasons(data []byte) ([]string, error) {
-	var out []string
-	for _, line := range strings.Split(string(data), "\n") {
-		f := strings.Fields(line)
-		if len(f) == 0 {
-			continue
-		}
-		// Anything else means ss printed another shape, and a socket could be missed.
-		if len(f) < 6 || f[0] != "tcp" && f[0] != "mptcp" {
-			return nil, fmt.Errorf("not a socket line of ss -t -M: %q", line)
-		}
-		scaled := slices.ContainsFunc(f[6:], func(d string) bool { return strings.HasPrefix(d, "wscale:") })
-		switch {
-		// CRIU 4.3.1 refuses every multipath socket, not only a listening one.
-		case f[0] == "mptcp":
-			out = append(out, "a multipath TCP socket ("+f[1]+" "+f[4]+") cannot be saved"+
-				" (a Go program needs one restart with GODEBUG=multipathtcp=0)")
-		case f[1] == "ESTAB" && !scaled:
-			out = append(out, "the connection "+f[4]+" > "+f[5]+" has no window scale, and could come back crawling")
-		}
-	}
-	return out, nil
-}
-
 // containerReasons looks at one container's config.json and at what it has mounted.
-// sandbox is the process whose namespaces the pod shares.
-func containerReasons(l node.Layout, c node.Container, sandbox int) ([]string, error) {
+func containerReasons(l node.Layout, n node.Node, p node.Pod, c node.Container) ([]string, error) {
 	name := "container " + c.Name
 	if c.Kind == "sandbox" {
 		name = "the sandbox"
@@ -128,31 +111,19 @@ func containerReasons(l node.Layout, c node.Container, sandbox int) ([]string, e
 	if err != nil {
 		return nil, err
 	}
-	reasons, err := specReasons(name, data, apparmor, sandbox)
+	reasons, err := specReasons(name, data, apparmor, p.Containers[0].Pid)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", config, err)
 	}
 	if c.Kind == "container" && (c.Stdout == "" || c.Stderr == "") {
 		reasons = append(reasons, name+": the pipes for its output were not found, so its log would end")
 	}
-	mounts := l.Path(fmt.Sprintf("/proc/%d/mountinfo", c.Pid))
-	data, err = os.ReadFile(mounts)
+	more, err := volumeReasons(l, n, p, c)
+	for _, why := range more {
+		reasons = append(reasons, name+": "+why)
+	}
 	if err != nil {
 		return nil, err
-	}
-	list, err := node.ParseMountinfo(data)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", mounts, err)
-	}
-	for _, m := range list {
-		switch {
-		case remote(m.Type):
-			reasons = append(reasons, name+" mounts a "+m.Type+" volume at "+m.Target)
-		case strings.HasPrefix(m.Source, "/dev/rbd"):
-			reasons = append(reasons, name+" mounts the network disk "+m.Source+" at "+m.Target)
-		case strings.HasSuffix(m.Source, "//deleted") || strings.HasSuffix(m.Root, "//deleted"):
-			reasons = append(reasons, name+" mounts a deleted file at "+m.Target+", which cannot be mounted again")
-		}
 	}
 	return reasons, nil
 }
@@ -164,12 +135,6 @@ func apparmorActive(l node.Layout) (bool, error) {
 		return false, nil
 	}
 	return strings.TrimSpace(string(data)) == "Y", err
-}
-
-// remote reports whether a file system is served over a network or by a program.
-func remote(kind string) bool {
-	return slices.Contains([]string{"nfs", "nfs4", "cifs", "smb3", "ceph", "9p", "fuse", "fuseblk"}, kind) ||
-		strings.HasPrefix(kind, "fuse.")
 }
 
 type device struct {
@@ -217,13 +182,25 @@ func specReasons(name string, data []byte, apparmor bool, sandbox int) ([]string
 			out = append(out, name+" may use "+ruleName(d))
 		}
 	}
+	own := map[string]bool{}
 	for _, ns := range s.Linux.Namespaces {
+		own[ns.Type] = true
+		if ns.Type == "pid" && ns.Path != "" {
+			out = append(out, name+" shares its processes with other containers (shareProcessNamespace or hostPID), which is not tested")
+			continue
+		}
 		if ns.Type == "user" {
 			out = append(out, name+" has its own user namespace, which is not tested")
 		}
 		// "kubectl debug --target" does this. Only the sandbox's namespaces are there again in time.
 		if strings.HasPrefix(ns.Path, "/proc/") && !strings.HasPrefix(ns.Path, fmt.Sprintf("/proc/%d/ns/", sandbox)) {
 			out = append(out, name+" uses the "+ns.Type+" namespace of another container")
+		}
+	}
+	// A program there sees the machine's own processes, and those are not saved.
+	for kind, field := range map[string]string{"pid": "hostPID", "ipc": "hostIPC"} {
+		if !own[kind] {
+			out = append(out, name+" uses the "+kind+" namespace of the machine ("+field+")")
 		}
 	}
 	for key := range s.Annotations {

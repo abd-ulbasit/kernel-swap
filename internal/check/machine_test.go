@@ -65,8 +65,15 @@ func ready(t *testing.T) *world {
 		}
 	}
 	w.f.Answer("criu --version", []byte("Version: 4.3\nGitID: v4.3\n"), nil)
+	w.write(t, "proc/cmdline", "BOOT_IMAGE=/vmlinuz root=/dev/vda1 ro\n")
+	for _, name := range []string{"runc", "containerd-shim-runc-v2"} {
+		w.write(t, "var/lib/rancher/k3s/data/current/bin/"+name, "")
+	}
+	w.f.Answer(linkCommand, []byte(`[{"ifname":"eth0","qdisc":"fq_codel"},{"ifname":"veth1","master":"cni0","qdisc":"noqueue"}]`), nil)
 	return w
 }
+
+const linkCommand = "ip -j -d link show"
 
 // need is 24 processes of 103 kB, 20 kB of shared memory in each of 17 containers, a file of 1000 bytes in one /dev/shm, and 512 MiB.
 const need = 24*103<<10 + 17*20480 + 1000 + 512<<20
@@ -154,6 +161,19 @@ func TestMachineReasons(t *testing.T) {
 		{"nft cannot be asked", tool("nft -j"), []string{"nft"}},
 		{"odd criu", criu("hello"), []string{"criu", "version"}},
 		{"selinux", write("sys/fs/selinux/enforce", "1"), []string{"SELinux", "enforcing"}},
+		{"selinux at the next boot", write("etc/selinux/config", "# SELINUX=disabled\nSELINUX = Enforcing\nSELINUXTYPE=targeted\n"), []string{"/etc/selinux/config", "next boot"}},
+		{"selinux by the command line", write("proc/cmdline", "ro enforcing=1\n"), []string{"enforcing=1", "next boot"}},
+		{"no command line", remove("/proc/cmdline"), []string{"SELinux", "cannot tell"}},
+		{"another runtime", remove("/var/lib/rancher/k3s/data/current/bin/runc"), []string{"/runc", "comes with k3s"}},
+		{"another shim", remove("/var/lib/rancher/k3s/data/current/bin/containerd-shim-runc-v2"), []string{"containerd-shim-runc-v2"}},
+		{"a limit on what a pod sends", func(_ *testing.T, w *world) {
+			w.f.Answer(linkCommand, []byte(`[{"ifname":"eth0","qdisc":"mq"},{"ifname":"veth1","master":"cni0","qdisc":"tbf"}]`), nil)
+		}, []string{"veth1", "tbf", "limits"}},
+		{"a limit on what a pod gets", func(_ *testing.T, w *world) {
+			w.f.Answer(linkCommand, []byte(`[{"ifname":"bwp5c2f","qdisc":"tbf"}]`), nil)
+		}, []string{"bwp5c2f", "limits"}},
+		{"the interfaces cannot be listed", tool(linkCommand), []string{"not found"}},
+		{"nor read", func(_ *testing.T, w *world) { w.f.Answer(linkCommand, []byte("{"), nil) }, []string{"ip link"}},
 		{"cgroup v1", remove("/sys/fs/cgroup/cgroup.controllers"), []string{"cgroup v1"}},
 	}
 	for _, name := range []string{"criu", "conntrack", "nft", "kexec", "tar"} {
@@ -181,6 +201,24 @@ func TestMachineReasons(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The command line comes before the file, also for the next boot.
+func TestSELinuxThatStaysOff(t *testing.T) {
+	for name, files := range map[string][2]string{
+		"off in the kernel":      {"ro selinux=0", "SELINUX=enforcing\n"},
+		"permissive by the line": {"ro enforcing=0", "SELINUX=enforcing\n"},
+		"permissive by the file": {"ro", "SELINUX=permissive\n#SELINUX=enforcing\n"},
+		"on by default":          {"ro selinux=1", "SELINUX=disabled\n"},
+	} {
+		w := ready(t)
+		freeIs(t, need)
+		w.write(t, "proc/cmdline", files[0])
+		w.write(t, "etc/selinux/config", files[1])
+		if got := w.machine(kernel); len(got) != 0 {
+			t.Errorf("%s: %q", name, got)
+		}
 	}
 }
 
@@ -279,7 +317,7 @@ func TestOldKernel(t *testing.T) {
 func TestBadKernelName(t *testing.T) {
 	w := ready(t)
 	freeIs(t, need)
-	for _, k := range []string{"", "../x", "a/b"} {
+	for _, k := range []string{"../x", "a/b", ".."} {
 		if got := w.machine(k); len(got) != 1 || !strings.Contains(got[0], "not a kernel release") {
 			t.Errorf("%q: %q", k, got)
 		}

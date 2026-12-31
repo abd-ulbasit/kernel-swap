@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,6 +29,28 @@ var pause = func(ctx context.Context, d time.Duration) error {
 	case <-time.After(d):
 		return nil
 	}
+}
+
+// memoryReasons: System V shared memory can come back with one container only. See save.ipcOnce.
+func memoryReasons(l node.Layout, p node.Pod) ([]string, error) {
+	programs := p.Programs()
+	if len(programs) < 2 {
+		return nil, nil
+	}
+	var with []string
+	for _, c := range programs {
+		yes, err := node.HasSharedMemory(l, c)
+		if err != nil {
+			return nil, err
+		}
+		if yes {
+			with = append(with, c.Name)
+		}
+	}
+	if len(with) < 2 {
+		return nil, nil
+	}
+	return []string{"containers " + strings.Join(with, " and ") + " are attached to System V shared memory, and only one container of a pod can bring that back"}, nil
 }
 
 func processReasons(ctx context.Context, l node.Layout, p node.Pod) ([]string, error) {
@@ -74,37 +95,16 @@ func ringReasons(l node.Layout, p node.Pod) ([]string, error) {
 	}
 	var out []string
 	for pid, name := range pids {
-		uses, err := usesRing(l, pid)
+		files, err := openFiles(l, pid)
 		if err != nil && !gone(l, pid, err) {
 			return nil, err
 		}
-		if uses {
+		if slices.Contains(files, "anon_inode:[io_uring]") {
 			out = append(out, fmt.Sprintf("%s: process %d uses io_uring, which cannot be saved", name, pid))
 		}
 	}
 	slices.Sort(out)
 	return out, nil
-}
-
-func usesRing(l node.Layout, pid int) (bool, error) {
-	dir := l.Path(fmt.Sprintf("/proc/%d/fd", pid))
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return false, err
-	}
-	for _, e := range entries {
-		target, err := os.Readlink(filepath.Join(dir, e.Name()))
-		if errors.Is(err, fs.ErrNotExist) {
-			continue // closed since the list was read
-		}
-		if err != nil {
-			return false, err
-		}
-		if target == "anon_inode:[io_uring]" {
-			return true, nil
-		}
-	}
-	return false, nil
 }
 
 // execReasons refuses a process that was started in the pod from outside and stays, as by
