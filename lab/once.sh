@@ -14,6 +14,6 @@ K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib
 from=$(wc -l < "$R/vm/serial.log"); "$PY" -I "$R/lab/client.py" 7300 5 "$MAX" "${GUEST:-127.0.0.1}" > "$O/client.txt" 2> "$O/client.err" & C=$!
 for i2 in $(seq 1 300); do grep -q connected "$O/client.err" && break; kill -0 $C 2>/dev/null || break; sleep .2; done; sleep 1
 $vm ssh "EXTRA='${EXTRA:-}' NUDGE='${NUDGE:-}' IMGDIR='${IMGDIR:-}' setsid bash /root/swap.sh $MODE $K </dev/null >/root/swap.out 2>&1 &"
-wait $C; { q=${QEMU:-qemu-system-$A}; echo "qemu ${q##*/} accel ${ACCEL:-default} net ${NET:-user}"; echo "images ${IMGDIR:-on the machine's own disk} ${VMARGS:-} run ${GITHUB_RUN_ID:-local}"; uptime; sysctl vm.swapusage 2>/dev/null; } > "$O/host.txt"; $vm waitup "$B" 20 > "$O/bootid.txt" 2>&1; tail -n +"$((from+1))" "$R/vm/serial.log" > "$O/serial.txt"
+wait $C; { q=${QEMU:-qemu-system-$A}; echo "qemu ${q##*/} accel ${ACCEL:-default} net ${NET:-user}"; echo "images ${IMGDIR:-own-disk} ${VMARGS:-} run ${GITHUB_RUN_ID:-local}"; uptime; sysctl vm.swapusage 2>/dev/null; } > "$O/host.txt"; $vm waitup "$B" 20 > "$O/bootid.txt" 2>&1; tail -n +"$((from+1))" "$R/vm/serial.log" > "$O/serial.txt"
 $vm ssh 'cat /root/swap.out /root/swap.log; D=$(cat /root/swap.dir); echo "-- criu stats"; crit show $D/full/stats-dump 2>/dev/null | tr -d " \n"; crit show $D/full/stats-restore 2>/dev/null | tr -d " \n"; echo; echo "-- kernel $(uname -r) online $(cat /sys/devices/system/cpu/online)"; grep -h -E "Error|Warn" $D/full/*.log | head -20' > "$O/guest.txt" 2>&1
 row

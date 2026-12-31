@@ -12,6 +12,7 @@ jobs:
       - run: python3 -I lab/test_fit.py
       - run: python3 -I lab/test_groups.py
       - run: python3 -I lab/mutate_phases.py
+      - run: for f in lab/*.sh lab/guest/*.sh; do bash -n "$f" || exit 1; done
       - run: shellcheck -S error lab/*.sh lab/guest/*.sh
       - name: The table says what the raw files say
         run: |
