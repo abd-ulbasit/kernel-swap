@@ -55,3 +55,14 @@ Only Linux clients were tested. A client behind something that drops ICMP waits 
 ## After a plain reboot, Kubernetes forgets the CPU weight of pods
 
 Not our finding: [Kubernetes issue 144927](https://github.com/kubernetes/kubernetes/issues/144927), opened on 14 December 2026. It matters here because a swap would save the wrong value and keep it. After a normal reboot every pod group had a CPU weight of 100, whatever the pod asks for. At the next start of k3s the node counted that as 2,537 thousandths of a CPU per pod and threw podinfo out with `OutOfcpu`, on a node that was nearly idle. The tool corrects the weights before it saves anything.
+
+## A pod can lose its own firewall rules and still look untouched
+
+1 January 2027. A swap done by hand on a real k3s node looked perfect: every pod had the same container, no restart and was ready, and the held connections went on. But the load balancer pod of k3s (`svclb-traefik`) had lost all firewall rules inside its own network: [after](../results/raw/pod-firewall/after-hand-swap.txt), and for comparison [a fresh one](../results/raw/pod-firewall/fresh.txt).
+
+- The pod sets these rules once, when it starts. A restored pod does not start again, so nobody puts them back.
+- runc gives CRIU the pod's network as something from outside, so CRIU does not save what is in it. The tool has to.
+- There are two kinds of rules that cannot see each other, `nft` and `legacy`. The `iptables-save` that k3s brings shows only `legacy`, so it says there are none.
+- Port 80 still answered, by another road on the node. So "it answers" was no proof.
+
+A second agent found this by reading the comparison and asking what it does not look at. The tool now saves and compares both kinds, for IPv4 and IPv6, on the node and in every pod network, and the judge of the test runs looks at them without asking the tool.

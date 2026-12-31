@@ -1,0 +1,26 @@
+$ nft list ruleset, inside the network of a fresh svclb-traefik pod, k3s v1.37.4
+table ip filter {
+	chain FORWARD {
+		type filter hook forward priority filter; policy accept;
+		tcp dport 443 counter packets 0 bytes 0 accept
+		tcp dport 80 counter packets 0 bytes 0 accept
+		ip daddr 10.43.222.33 tcp dport 80 counter packets 0 bytes 0 drop
+		ip daddr 10.43.222.33 tcp dport 443 counter packets 0 bytes 0 drop
+	}
+}
+table ip nat {
+	chain PREROUTING {
+		type nat hook prerouting priority dstnat; policy accept;
+		tcp dport 443 counter packets 0 bytes 0 dnat to 10.43.222.33:443
+		tcp dport 80 counter packets 0 bytes 0 dnat to 10.43.222.33:80
+	}
+
+	chain POSTROUTING {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip daddr 10.43.222.33 ip protocol tcp counter packets 0 bytes 0 masquerade
+		ip daddr 10.43.222.33 ip protocol tcp counter packets 0 bytes 0 masquerade
+	}
+}
+
+$ k3s own iptables-save (legacy) in the same network, number of rules
+0
