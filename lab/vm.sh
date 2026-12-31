@@ -35,7 +35,7 @@ start) a=$1 n=$2 m=$3; shift 3; d=$V/$a
     NET=stream,id=n0,addr.type=unix,addr.path=$V/gv.sock; MAC=,mac=5a:94:ef:e4:0c:ee; fi
   "${M[@]}" -smp "$n" -m "$m" -display none -chardev "socket,id=s0,path=$V/serial.sock,server=on,wait=off,logfile=$V/serial.raw" -serial chardev:s0 -pidfile "$V/pid" -monitor "unix:$V/mon.sock,server,nowait" \
     -drive "if=virtio,file=$d/disk.qcow2,format=qcow2,cache=${CACHE:-none},discard=unmap" -drive "if=virtio,format=raw,readonly=on,file=$d/seed.iso" \
-    -netdev "${NET:-user,id=n0,$FWD}" -device "virtio-net-pci,netdev=n0,romfile=${MAC:-}" -D "$V/trace.log" "$@" -daemonize
+    -netdev "${NET:-user,id=n0,$FWD}" -device "virtio-net-pci,netdev=n0,romfile=${MAC:-}" -D "$V/trace.log" "$@" ${VMARGS:-} -daemonize
   nohup "$PY" -I "$R/lab/seriallog.py" "$V/serial.sock" "$V/serial.log" >/dev/null 2>&1 &
   echo "started $a cpus=$n mem=$m pid $(cat "$V/pid")";;
 ssh) if [ $# = 0 ]; then exec ssh "${SSHO[@]}" -p $P "root@$G" bash -s; else exec ssh "${SSHO[@]}" -p $P "root@$G" "$@"; fi;;

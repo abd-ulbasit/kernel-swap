@@ -26,6 +26,7 @@ cat > /etc/systemd/system/swap-back.service <<'U'
 DefaultDependencies=no
 After=local-fs.target systemd-tmpfiles-setup.service swap-hold.service systemd-udev-trigger.service
 Before=NetworkManager.service
+RequiresMountsFor=/img
 ConditionPathExists=/root/swap.pending
 [Service]
 Type=oneshot

@@ -4,10 +4,10 @@ name: x86 kernel swap
 on:
   workflow_dispatch:
     inputs:
-      groups: { description: 'groups to run, as a JSON list', default: '["cpus", "small", "middle", "big", "lazy"]' }
+      groups: { description: 'groups to run, as a JSON list', default: '["cpus", "small", "middle", "big", "lazy", "fast-disk", "fast-direct", "fast-lazy", "fast-lazydirect", "fast-prelazy"]' }
       runs: { description: 'runs per case', default: '3' }
 permissions: { contents: read }
-env: { RUNS: '${{ inputs.runs }}', ACCEL: kvm, CPU: host, NET: gv, DISK: 40G, BOOTWAIT: '180', MAXWAIT: '400' }
+env: { RUNS: '${{ inputs.runs }}', ACCEL: kvm, CPU: host, DISK: 40G, BOOTWAIT: '180', MAXWAIT: '400' }
 jobs:
   disk:
     runs-on: ubuntu-24.04
@@ -31,6 +31,7 @@ jobs:
         run: mkdir -p vm/tools/gv && GOBIN=$PWD/vm/tools/gv go install github.com/containers/gvisor-tap-vsock/cmd/gvproxy@v0.9.1
       - name: Prepare the machine
         if: steps.disk.outputs.cache-hit != 'true'
+        env: { NET: gv }
         run: lab/prepare.sh x86_64 4 4096
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -49,12 +50,19 @@ jobs:
           - { group: middle, mem: 8192, cases: "4:2000:disk:private 4:4000:disk:private" }
           - { group: big, mem: 13312, cases: "4:8192:disk:private" }
           - { group: lazy, mem: 13312, cases: "4:1000:lazy:private 4:4000:lazy:private 4:8192:lazy:private" }
+          - { group: fast-disk, mem: 7168, fast: '1000000000', cases: "4:250:disk:private 4:500:disk:private 4:1000:disk:private 4:5000:disk:private" }
+          - { group: fast-direct, mem: 7168, fast: '1000000000', cases: "4:250:direct:private 4:500:direct:private 4:1000:direct:private 4:5000:direct:private" }
+          - { group: fast-lazy, mem: 7168, fast: '1000000000', cases: "4:250:lazy:private 4:500:lazy:private 4:1000:lazy:private 4:5000:lazy:private" }
+          - { group: fast-lazydirect, mem: 7168, fast: '1000000000', cases: "4:250:lazydirect:private 4:500:lazydirect:private 4:1000:lazydirect:private 4:5000:lazydirect:private" }
+          - { group: fast-prelazy, mem: 7168, fast: '1000000000', cases: "4:250:prelazy:private 4:500:prelazy:private 4:1000:prelazy:private 4:5000:prelazy:private" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: { path: vm, key: "x86-disk-${{ hashFiles('lab/provision.sh', 'lab/prepare.sh') }}", fail-on-cache-miss: true }
       - run: lab/runner.sh
+        env: { FASTDISK: "${{ matrix.fast }}" }
       - name: Swap kernels
+        env: { NET: tap, GUEST: 192.168.127.2, SSHPORT: '22', NUDGE: 'yes' }
         run: lab/matrix.sh x86_64 ${{ matrix.mem }} "$RUNS" ${{ matrix.cases }}
       - name: Every case must have only good runs
         run: python3 -I lab/enough.py results/runs.csv "$RUNS" x86_64 ${{ matrix.cases }}
