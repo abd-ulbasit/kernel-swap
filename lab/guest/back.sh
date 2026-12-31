@@ -1,0 +1,13 @@
+#!/bin/bash
+# Early in the new boot: restore the frozen process, then let its network traffic through again.
+[ -e /root/swap.pending ] || exit 0
+MODE=$(cat /root/swap.mode); D=/root/img; CR=criu; [ "$MODE" = luo ] && CR=/root/criu-luo/criu/criu
+TTY=/dev/$(sed 's/.*console=\(tty[A-Z0-9]*\).*/\1/' /proc/cmdline)
+mark() { echo "@@ $*" > "$TTY"; echo "$(date +%s.%N) $*" >> /root/swap.log; }
+mark "back-start uptime $(cut -d' ' -f1 /proc/uptime) kernel $(uname -r) cpus $(nproc)"
+for i in $(seq 1 100); do ip -4 -br addr show scope global | grep -q . && break; sleep .1; done; mark net-up
+C="--tcp-established --shell-job --file-locks"; X=
+[ "$MODE" = luo ] && X=--memfd-images
+if [ "$MODE" = lazy ]; then $CR lazy-pages -D "$D/full" -o lp.log -d; X=--lazy-pages; for i in $(seq 1 50); do [ -S "$D/full/lazy-pages.socket" ] && break; sleep .02; done; fi
+if $CR restore -d -D "$D/full" $C $X -o r.log; then mark restore-ok; else mark "RESTORE-FAIL $(grep Error "$D/full/r.log" | head -3 | tr '\n' ' ')"; fi
+nft delete table inet hold; rm -f /root/swap.pending; mark released
