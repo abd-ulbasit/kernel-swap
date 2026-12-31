@@ -13,6 +13,8 @@ class Test(unittest.TestCase):
         lines = table.k3s().splitlines()[2:]; self.assertEqual([l.split(" | ")[1] for l in lines], [table.WAYS[w] for w in ("reboot", "swap", "kill", "busy")])
         self.assertEqual(lines[1], "| x86_64 | **swap** | 2 of 3 | 9 of 9 | 5 of 5 | 2.0 | 3.0 to 4.0 | 21.0 to 23.4 |"); self.assertIn("| 0 of 9 | 0 of 5 |  |  | 88.0 |", lines[0])
         self.assertEqual(table.cuts().splitlines()[2:], ["| `seal` | 0 | 2 of 3 | 20 to 30 | 8.0 to 9.0 |", "| none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 6 | 7.0 |"])
+    def test_the_short_one_leaves_out_ways_and_not_runs(self):
+        lines = table.short().splitlines()[2:]; self.assertEqual(len(lines), 2); self.assertIn("| 2 of 3 |", lines[1]); self.assertIn("normal reboot", lines[0])
     def test_bad_runs_are_named(self):
         text = table.bad(); self.assertEqual(len(text.splitlines()), 4); self.assertIn("lost/pod", text); self.assertIn("raw-cuts/x-seal-0-3) | rows_lost", text)
     def test_a_changed_number_is_seen(self):

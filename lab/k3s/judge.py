@@ -44,7 +44,8 @@ def judge(folder, way):
         if other: why.append(f"{x}: slow {other} more times")
         waits += [s[1] for s in gap[:1]]
         if gap and gap[0][1] > LONGEST: why.append(f"{x}: waited {gap[0][1]} s")
-    if keeps and c["held"].get("memory", {}).get("crc") != ["crc-ok", "crc-ok"]: why.append("memory checksum not good before and after")
+    crc = c["held"].get("memory", {}).get("crc")
+    if keeps and crc != ["crc-ok", "crc-ok"]: why.append("memory checksum not read before and after" if crc in (None, [], ["crc-ok"]) else "memory checksum not good before and after")
     if keeps and len(held) != len(HELD): why.append(f"held connections {held}")
     outs = []
     for x in APPS:

@@ -96,7 +96,8 @@ class T(unittest.TestCase):
     def test_memory_checksum(self):
         for c in (["crc-ok", "CRC-BAD"], ["CRC-BAD", "crc-ok"], ["crc-ok"], []):
             with self.subTest(c): self.bad("memory", clients=lambda x: x["held"]["memory"].update(crc=c))
-        self.bad("memory", clients=lambda x: x["held"]["memory"].pop("crc"))
+        self.bad("not good", clients=lambda x: x["held"]["memory"].update(crc=["crc-ok", "CRC-BAD"])); self.bad("not good", clients=lambda x: x["held"]["memory"].update(crc=["CRC-BAD"]))
+        self.bad("not read", clients=lambda x: x["held"]["memory"].pop("crc")); self.bad("not read", clients=lambda x: x["held"]["memory"].update(crc=["crc-ok"]))
     def test_missing_app(self): self.bad("held", clients=lambda x: x["held"].pop("postgres")); self.bad("held", clients=lambda x: x["held"].pop("push"))
     def test_slow_again_after_the_swap(self): self.bad("slow", clients=lambda x: x["held"]["podinfo"]["slow"].append([40.0, 4.9]))
     def test_no_gap_means_no_jump_was_seen(self): self.bad("gap", clients=lambda x: x["held"]["podinfo"].update(slow=[]))

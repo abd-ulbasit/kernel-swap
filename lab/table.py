@@ -1,5 +1,5 @@
 # Writes the result tables into a document from the CSV files, each between "<!-- NAME -->" and "<!-- end -->". So no number is typed by hand.
-# NAME: table (one program), k3s and bad (the whole command on a k3s node), cuts (power cuts).   usage: table.py <document> [check]
+# NAME: table (one program), k3s, short and bad (the whole command on a k3s node), cuts (power cuts).   usage: table.py <document> [check]
 # check: fail if the document is not up to date
 import collections, csv, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
@@ -24,9 +24,10 @@ def table():
             out.append(f"| {arch} | {cpus} | {int(mb):,} MiB | {disk}, {MODES[mode]} | {len(ok)} of {len(rs)} | {span(ok, 'down_s')} | {span(ok, 'pause_s')} | {span(ok, 'save_s')} | {span(ok, 'restore_s')} | [{raw}](../results/{raw}) |")
     return "\n".join(out)
 def way(r): return r["run"].split("-")[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
-def k3s():
+def short(): return k3s("x86_64", ("reboot", "kexec", "swap"))
+def k3s(archs="x86_64 aarch64", ways=WAYS):
     out = ["| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |", "|---|---|---|---|---|---|---|---|"]
-    rs = sorted(rows("k3s.csv"), key=lambda r: (r["run"].split("-")[0] != "x86_64", list(WAYS).index(way(r))))
+    rs = [r for r in rows("k3s.csv") if r["run"].split("-")[0] in archs.split() and way(r) in ways]; rs.sort(key=lambda r: (r["run"].split("-")[0] != "x86_64", list(WAYS).index(way(r))))
     for (arch, w), rs in grouped(rs, lambda r: (r["run"].split("-")[0], way(r))):
         ok = good(rs); pods = {r["pods_same"] for r in ok}; held = {r["held_same"] for r in ok}
         out.append(f"| {arch} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(sorted(pods))} of 9 | {' or '.join(sorted(held))} of 5 | {span(ok, 'outage_s')} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
@@ -44,7 +45,7 @@ def cuts():
         out.append(f"| {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def fill(old):
-    new, n = re.subn(r"(?s)(<!-- (table|k3s|bad|cuts) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)
+    new, n = re.subn(r"(?s)(<!-- (table|k3s|short|bad|cuts) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)
     if n == 0: sys.exit("the document has no table mark")
     return new
 if __name__ == "__main__":

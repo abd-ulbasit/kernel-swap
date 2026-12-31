@@ -46,6 +46,21 @@ class Test(unittest.TestCase):
             if want is None: self.assertRaises(RuntimeError, clients.push, "127.0.0.1", 5)
             else: ask = clients.push("127.0.0.1", 5); self.assertEqual([ask() for _ in want], want); self.assertRaises(EOFError, ask)
             t.join(); s.close()
+    def test_the_last_checksum_may_take_a_while(self):
+        s = socket.create_server(("127.0.0.1", 0)); slow = []; old = (clients.HELD, clients.APPS, clients.PORTS["memory"], clients.LAST)
+        def answer(c):
+            with contextlib.suppress(OSError):
+                for n, l in enumerate(c.makefile("rb"), 1):
+                    if l == b"crc\n" and n > 1: time.sleep(6); slow.append(1)
+                    c.sendall(b"%d 7 x k 4 crc-ok\n" % n)
+        def serve():
+            with contextlib.suppress(OSError):
+                while True: threading.Thread(target=answer, args=(s.accept()[0],), daemon=True).start()
+        threading.Thread(target=serve, daemon=True).start(); clients.HELD, clients.APPS, clients.PORTS["memory"] = dict(memory=clients.memory), {}, s.getsockname()[1]
+        try:
+            clients.T0 = time.time(); self.assertEqual(clients.main("127.0.0.1", "/none", 1)["held"]["memory"]["crc"], ["crc-ok", "crc-ok"])
+            clients.LAST = 1; clients.T0 = time.time(); r = clients.main("127.0.0.1", "/none", 1); self.assertEqual(r["held"]["memory"]["crc"], ["crc-ok"]); self.assertLess(r["seconds"], 1.5)
+        finally: clients.HELD, clients.APPS, clients.PORTS["memory"], clients.LAST = old; s.close()
     def test_an_outage_counts_from_the_first_attempt_that_failed(self):
         s = socket.create_server(("127.0.0.1", 0)); port = s.getsockname()[1]; quiet = []; stop = []; out = {}
         def answer(c):

@@ -7,7 +7,7 @@ x86_64-kexec-2,kexec,ok,7.3.11>7.2.11,0-3,0,0,,,43.1
 x86_64-kexec-3,kexec,ok,7.2.11>7.3.11,0-3,0,0,,,43.7
 x86_64-swap-1,swap,ok,7.2.11>7.3.11,0-3,9,4,15.558,,22.9
 x86_64-busy-1,swap,"same boot; same kernel; kernel 7.3.11-300.fc45.x86_64, wanted 7.2.11-300.fc45.x86_64; the tool itself says: {'result': 'the last swap did not end in mark-done: failed before the jump: save: save the pods into /var/lib/kernel-swap: save pod default/podinfo-67ffbb5f6b-n8874, container ""podinfo"" 71930f96cabe29",7.3.11>7.3.11,0-3,9,4,3.328,,558.9
-aarch64-swap-1,swap,"log lines [first, last, how many] [1, 67, 67] became [1, 275, 269]; push: slow 9 more times; memory checksum not good before and after; held connections ['push']",7.2.11>7.3.11,0-3,9,1,2.108,,177.9
+aarch64-swap-1,swap,"log lines [first, last, how many] [1, 67, 67] became [1, 275, 269]; push: slow 9 more times; memory checksum not read before and after; held connections ['push']",7.2.11>7.3.11,0-3,9,1,2.108,,177.9
 aarch64-swap-2,swap,"not the expected pods before; log lines [first, last, how many] [1, 633, 621] became [1, 191, 191]",7.2.11>7.3.11,0-3,9,5,51.26,,62.7
 aarch64-busy-1,swap,memory: waited 102.015 s; podinfo: waited 102.549 s; valkey: waited 103.544 s; postgres: waited 102.551 s; push: waited 101.111 s,7.3.11>7.2.11,0-3,9,5,103.544,,143.2
 aarch64-swap-3,swap,ok,7.2.11>7.3.11,0-3,9,5,51.313,,49.0
@@ -28,7 +28,7 @@ x86_64-swap-13,swap,ok,7.2.11>7.3.11,0-3,9,5,14.587,,21.8
 x86_64-swap-14,swap,ok,7.3.11>7.2.11,0-3,9,5,14.683,,21.1
 aarch64-kill-save-1,killed,ok,7.3.11>7.3.11,0-3,9,5,3.542,,26.8
 aarch64-kill-facts-1,killed,ok,7.3.11>7.3.11,0-3,9,5,3.459,,17.7
-aarch64-kill-seal-1,killed,memory: slow 3 more times; podinfo: slow 3 more times; valkey: slow 2 more times; postgres: slow 3 more times; push: slow 5 more times; memory checksum not good before and after,7.3.11>7.3.11,0-3,9,5,13.54,,47.8
+aarch64-kill-seal-1,killed,memory: slow 3 more times; podinfo: slow 3 more times; valkey: slow 2 more times; postgres: slow 3 more times; push: slow 5 more times; memory checksum not read before and after,7.3.11>7.3.11,0-3,9,5,13.54,,47.8
 x86_64-swap-15,swap,ok,7.2.11>7.3.11,0-3,9,5,18.045,15.6,21.6
 x86_64-kill-save-0.3-1,killed,ok,7.3.11>7.3.11,0-3,9,5,6.727,4.8,12.6
 x86_64-kill-save-1-1,killed,ok,7.3.11>7.3.11,0-3,9,5,6.757,4.8,12.7

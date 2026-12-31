@@ -79,6 +79,7 @@ def hello(host, app):
     # An open connection alone proves nothing: a relay on the way accepts it while the machine is down.
     ask = dict(memory=b"hi\n", podinfo=b"GET /healthz HTTP/1.0\r\n\r\n", valkey=b"PING\r\n")[app]
     with s: s.sendall(ask); assert need(f.readline()).split()[-1] in (b"OK", b"+PONG", b"-")
+LAST = 60    # seconds for the last answers. A busy computer needs over 5 s to read 500 MiB once more
 APPS = dict(memory=memory, podinfo=http, valkey=valkey, postgres=postgres); HELD = dict(APPS, push=push)
 def hold(host, app, stop, out):
     o = out[app] = dict(good=0, first=None, last=None, id=None, ids=0, holes=0, slow=[], error=""); before = None
@@ -103,9 +104,11 @@ def fresh(host, app, stop, out):
         except Exception: g = False
         if g != good: o["changes"].append([now() if g else t, g]); good = g
         time.sleep(.2)
-if __name__ == "__main__":
-    host, flag, limit = sys.argv[1], sys.argv[2], float(sys.argv[3]); stop = lambda: os.path.exists(flag) or time.time() - T0 > limit; held, new = {}, {}
+def main(host, flag, limit):
+    stop = lambda: os.path.exists(flag) or time.time() - T0 > limit; held, new = {}, {}
     ts = [threading.Thread(target=f, args=(host, a, stop, o), daemon=True) for f, o, which in ((hold, held, HELD), (fresh, new, APPS)) for a in which]; [t.start() for t in ts]
     while not stop(): time.sleep(.1)
-    end = now(); [t.join(5) for t in ts]                           # before the wait: one client that hangs must not make the others look old
-    print(json.dumps(dict(start=round(T0, 3), seconds=end, held=held, new=new)))
+    end = now()                                                    # before the wait: one client that hangs must not make the others look old
+    for t in ts: t.join(max(0, LAST - (now() - end)))
+    return dict(start=round(T0, 3), seconds=end, held=held, new=new)
+if __name__ == "__main__": print(json.dumps(main(sys.argv[1], sys.argv[2], float(sys.argv[3]))))
