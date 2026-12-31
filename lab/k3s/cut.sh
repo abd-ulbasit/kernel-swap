@@ -18,5 +18,5 @@ for n in $(seq 1 240); do sleep 1; facts > "$O/after.json" || continue      # an
   jq -e --arg b "$old" --argjson ids "$ids" '.boot != $b and (.pods | length == 9 and all(.ready)) and ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length)' "$O/after.json" >/dev/null && break; done
 echo "{\"cut\": ${cut:-null}, \"start\": $start, \"ready\": $(now)}" > "$O/marks.json"
 $vm ssh 'bash /root/left.sh' > "$O/left.json" 2> "$O/left.err"; "$PY" -I "$R/lab/k3s/commits.py" check "$H" "$O/confirmed.json" "$O/db.json" > "$O/db.txt" 2>&1
-$vm ssh 'cat /var/lib/kernel-swap-log/log.txt | tail -80; journalctl -b --no-pager -o short-monotonic -u kernel-swap -u kernel-swap-hold | tail -40' > "$O/guest.txt" 2>&1; echo "run ${GITHUB_RUN_ID:-local}" > "$O/host.txt"
+$vm ssh 'cat /var/lib/kernel-swap-log/log.txt | tail -80; journalctl -b --no-pager -o short-monotonic -u kernel-swap-boot -u kernel-swap-hold | tail -40' > "$O/guest.txt" 2>&1; echo "run ${GITHUB_RUN_ID:-local}" > "$O/host.txt"
 "$PY" -I "$R/lab/k3s/cutjudge.py" "$O" "$(basename "$O")" "$step" "$delay" "$CSV"
