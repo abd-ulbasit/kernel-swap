@@ -172,11 +172,12 @@ func (x restorer) removeRules() error {
 	if err := x.readJSON(save.NetFile, &net); err != nil {
 		return err
 	}
-	var errs []error
+	now, err := firewall.Save(x.ctx, x.r, "")
+	errs := []error{err}
 	for _, flavour := range slices.Sorted(maps.Keys(net.Host)) {
 		errs = append(errs, x.flush(flavour, net.Host[flavour]))
 	}
-	errs = append(errs, firewall.Load(x.ctx, x.r, "", own), x.command("conntrack", "-F"))
+	errs = append(errs, firewall.Load(x.ctx, x.r, "", firewall.Merge(own, net.Host, now)), x.command("conntrack", "-F"))
 	return errors.Join(errs...)
 }
 

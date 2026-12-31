@@ -53,7 +53,7 @@ func Save(ctx context.Context, r run.Runner, l node.Layout, n node.Node, dir str
 		return nil
 	}
 	// The way back must work even when the reason is that ctx was cancelled.
-	undo := errors.Join(Resume(context.WithoutCancel(ctx), r, l, n, dir), empty(dir))
+	undo := errors.Join(Resume(context.WithoutCancel(ctx), r, l, dir), empty(dir))
 	return errors.Join(fmt.Errorf("save the pods into %s: %w", dir, err), undo)
 }
 
@@ -86,7 +86,7 @@ func (s saver) all(parallel int) error {
 	if err := Each(atOnce, list, s.output); err != nil {
 		return err
 	}
-	for _, step := range []func() error{s.memoryMounts, s.folders, s.settings, s.conntrack, s.network, s.cgroups, s.binds} {
+	for _, step := range []func() error{s.ipcOnce, s.memoryMounts, s.folders, s.settings, s.conntrack, s.network, s.cgroups, s.binds} {
 		if err := step(); err != nil {
 			return err
 		}

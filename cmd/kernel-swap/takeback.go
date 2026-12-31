@@ -17,7 +17,8 @@ const (
 var errHalf = errors.New("the pods are half restored and could not be taken down: the machine has to restart, and then boots normally")
 
 // takeBack puts right what a killed swap or boot left behind. The caller holds the lock, so nobody
-// is at work on it any more. After an error neither may the traffic open nor k3s start.
+// is at work on it any more. Half restored pods end in a restart: neither may their traffic open nor
+// k3s start beside them.
 func takeBack(ctx context.Context, m machine, out io.Writer) error {
 	ctx = context.WithoutCancel(ctx)
 	switch work := m.Work(); work {
@@ -39,17 +40,10 @@ func wakePods(ctx context.Context, m machine, out io.Writer) error {
 	if errors.Is(unarmed, errStuck) {
 		return unarmed
 	}
-	err := try(m, out, "undo-save", func() error {
-		n, err := m.ReadNode()
-		if err != nil {
-			return err
-		}
-		return m.Resume(ctx, n)
-	})
-	if err == nil {
-		err = try(m, out, "undo-hold", func() error { return m.Unhold(ctx) })
-	}
-	if err == nil {
+	err := try(m, out, "undo-save", func() error { return m.Resume(ctx) })
+	// Also when one of them stays frozen: k3s starts in any case, and the others have clients.
+	err = errors.Join(err, try(m, out, "undo-hold", func() error { return m.Unhold(ctx) }))
+	if err == nil { // else the next start of k3s tries again
 		err = m.EndWork()
 	}
 	return errors.Join(unarmed, err)

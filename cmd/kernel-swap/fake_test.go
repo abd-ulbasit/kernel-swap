@@ -81,8 +81,9 @@ func (f *fake) has(name string) bool { return slices.Contains(f.events, name) }
 
 var oneNode = node.Node{Pods: []node.Pod{{Namespace: "default", Name: "db-0"}}}
 
-func (f *fake) ReadNode() (node.Node, error) { return oneNode, f.do(nil, "ReadNode") }
-func (f *fake) Kernel() (string, error)      { return "7.2-old", f.do(nil, "Kernel") }
+func (f *fake) ReadNode() (node.Node, error)     { return oneNode, f.do(nil, "ReadNode") }
+func (f *fake) ReadRestored() (node.Node, error) { return oneNode, f.do(nil, "ReadRestored") }
+func (f *fake) Kernel() (string, error)          { return "7.2-old", f.do(nil, "Kernel") }
 func (f *fake) MachineReasons(ctx context.Context, _ node.Node, _ string) ([]string, error) {
 	err := f.do(ctx, "MachineReasons")
 	if f.count["MachineReasons"] > 1 {
@@ -148,7 +149,7 @@ func (f *fake) Save(ctx context.Context, _ node.Node) error {
 	f.paused = true
 	return f.do(ctx, "Save")
 }
-func (f *fake) Resume(ctx context.Context, _ node.Node) error {
+func (f *fake) Resume(ctx context.Context) error {
 	err := f.do(ctx, "Resume")
 	if ctx.Err() == nil {
 		f.paused = false

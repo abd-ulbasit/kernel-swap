@@ -34,18 +34,12 @@ func (g growing) Save(ctx context.Context, n node.Node) error {
 	return g.fake.Save(ctx, n)
 }
 
-func (g growing) Resume(ctx context.Context, n node.Node) error {
-	g.used["Resume"] = len(n.Pods)
-	return g.fake.Resume(ctx, n)
-}
-
-// Only the look after k3s stopped is true. A pod that the plan or the way back does not know
-// would be lost at the jump, or stay frozen.
+// Only the look after k3s stopped is true. A pod that the plan does not know would be lost at the jump.
 func TestWhatIsReadAfterK3sStoppedCounts(t *testing.T) {
 	g := growing{newFake(), map[string]int{}}
 	g.fail = "Jump"
 	swap(t.Context(), g, "7.3", false, io.Discard)
-	for _, step := range []string{"Facts", "Save", "Resume"} {
+	for _, step := range []string{"Facts", "Save"} {
 		if g.used[step] != 2 {
 			t.Errorf("%s got %d pods, want 2", step, g.used[step])
 		}

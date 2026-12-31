@@ -58,6 +58,7 @@ func (m *real) readLine(path string) (string, error) {
 }
 
 func (m *real) ReadNode() (node.Node, error)     { return node.Read(m.l) }
+func (m *real) ReadRestored() (node.Node, error) { return node.ReadRestored(m.l) }
 func (m *real) Kernel() (string, error)          { return m.readLine("/proc/sys/kernel/osrelease") }
 func (m *real) DestroyImages() error             { return plan.Destroy(m.dir) }
 func (m *real) Seal(p *plan.Plan) error          { return plan.Seal(m.dir, p) }
@@ -192,9 +193,7 @@ func (m *real) Save(ctx context.Context, n node.Node) error {
 	return save.Save(ctx, m.r, m.l, n, m.dir, save.Options{LogDir: m.logDir})
 }
 
-func (m *real) Resume(ctx context.Context, n node.Node) error {
-	return save.Resume(ctx, m.r, m.l, n, m.dir)
-}
+func (m *real) Resume(ctx context.Context) error { return save.Resume(ctx, m.r, m.l, m.dir) }
 
 func (m *real) OpenPlan() (*plan.Plan, error) {
 	cmdline, err := m.readLine("/proc/cmdline")

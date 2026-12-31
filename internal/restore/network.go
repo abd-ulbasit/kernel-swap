@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/firewall"
+	"github.com/abd-ulbasit/kernel-swap/internal/netset"
 	"github.com/abd-ulbasit/kernel-swap/internal/save"
 )
 
@@ -37,6 +38,9 @@ func (x restorer) networks() error {
 	}
 	for _, p := range net.Pods {
 		if err := x.ip(podCommands(p)...); err != nil {
+			return err
+		}
+		if err := netset.Write(x.ctx, x.r, "/run/netns/"+p.NetNS, p.Settings); err != nil {
 			return err
 		}
 		// Rules inside a pod's network do not come back by themselves, and nothing else shows it.

@@ -143,7 +143,7 @@ func saveSteps(m machine, first node.Node, p *plan.Plan, out io.Writer) []step {
 		}},
 		{name: "save",
 			do:   func(ctx context.Context) error { return m.Save(ctx, p.Node) },
-			undo: func(ctx context.Context) error { return m.Resume(ctx, p.Node) }},
+			undo: m.Resume},
 		{name: "seal", do: without(func() error { return m.Seal(p) })},
 	}
 }
@@ -155,7 +155,7 @@ func dryRun(ctx context.Context, m machine, p *plan.Plan, steps []step, out io.W
 		if errors.Is(unarmed, errStuck) {
 			return unarmed
 		}
-		if err := m.Resume(ctx, p.Node); err != nil {
+		if err := m.Resume(ctx); err != nil {
 			return errors.Join(unarmed, err)
 		}
 		changes, lost, err := compare(ctx, m, p, out)

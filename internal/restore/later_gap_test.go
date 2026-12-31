@@ -16,7 +16,14 @@ func TestAPodAfterASingleContainerPodIsStillProtected(t *testing.T) {
 	p.Containers = append(p.Containers, node.Container{ID: "c3", Kind: "container", Pid: 202,
 		Bundle: filepath.Join(w.l.Tasks(), "c3"), Stdout: w.l.Path("/io/c3-out"), Stderr: w.l.Path("/io/c3-err")})
 	w.pids["c3"] = 600
+	// Its images hold what it shares with c2, so it must be there first: see save.ipcOnce.
+	for _, id := range []string{"c1", "c3"} {
+		put(t, filepath.Join(w.dir, "images", id, "ipcns-shm-9.img"), "")
+	}
 	must(t, w.restore())
+	if w.at("start c2 ") < w.at("start c3 ") || w.at("start c2 ") < w.at("start c1 ") {
+		t.Errorf("c2 did not wait for what it shares: %q", w.events)
+	}
 	if w.at("cni-b nft") < 0 {
 		t.Errorf("what pod b sends to itself was never blocked: %q", w.events)
 	}

@@ -22,14 +22,13 @@ func TestRestoreSteps(t *testing.T) {
 	l := w.l.Path
 	lines := []string{
 		"modprobe -a overlay br_netfilter veth nf_conntrack",
-		"sysctl -qw vm.max_map_count=262144",
 		"tar -C " + l("/run/k3s/containerd") + " -xpf " + w.dir + "/run.tar --numeric-owner",
 		"tar -C " + l("/run/flannel") + " -xpf " + w.dir + "/flannel.tar --numeric-owner",
 		"env --chdir=" + l(snapshots) + " mount -t overlay -o relatime,lowerdir=1/fs:2/fs overlay " + l(w.p.Node.Overlays[0].Target),
 		"mount -t tmpfs -o nosuid,size=65536k shm " + l(w.p.Node.Shm[0].Target),
-		"tar -C " + l(w.p.Node.Shm[0].Target) + " -xpf " + w.dir + "/shm.0.tar --numeric-owner",
+		"tar -C " + l(w.p.Node.Shm[0].Target) + " -xpvf " + w.dir + "/shm.0.tar --numeric-owner",
 		"mount -t tmpfs tmpfs " + l(w.p.Node.Tmpfs[0].Target),
-		"tar -C " + l(w.p.Node.Tmpfs[0].Target) + " -xpf " + w.dir + "/tmpfs.0.tar --numeric-owner",
+		"tar -C " + l(w.p.Node.Tmpfs[0].Target) + " -xpvf " + w.dir + "/tmpfs.0.tar --numeric-owner",
 		"mount --bind " + l("/var/lib/data") + " " + l(kubelet+"data"),
 		"mount --bind " + l(kubelet+"token/one") + " " + l(kubelet+"subpath"),
 		"mount -o remount,bind,ro " + l(kubelet+"subpath"),
@@ -45,6 +44,7 @@ func TestRestoreSteps(t *testing.T) {
 		"ip -n cni-a addr add 10.42.0.11/24 dev eth0",
 		"ip -n cni-a route replace 10.42.0.0/24 dev eth0 proto kernel scope link",
 		"ip -n cni-a route replace default via 10.42.0.1 dev eth0",
+		"nsenter --net=/run/netns/cni-a sysctl -qw net.core.somaxconn=1024",
 		"nsenter --net=/run/netns/cni-a iptables-legacy-restore",
 		"nsenter --net=/run/netns/cni-a iptables-nft-restore",
 		"sysctl -qw net.ipv4.ip_forward=1",
@@ -66,7 +66,7 @@ func TestRestoreSteps(t *testing.T) {
 		}
 		last = i
 	}
-	for _, e := range []string{"vm.swappiness", "vm.not_here", "cni-b conntrack", "kernel_swap_loopback", " nft "} {
+	for _, e := range []string{"vm.swappiness", "vm.not_here", "cni-b sysctl", "cni-b conntrack", "kernel_swap_loopback", " nft "} {
 		if w.at(e) >= 0 {
 			t.Errorf("%q is not needed here", e)
 		}
@@ -89,6 +89,9 @@ func TestRestoreSteps(t *testing.T) {
 		if exists(l("/run/k3s/containerd/" + sock)) {
 			t.Errorf("%s is left", sock)
 		}
+	}
+	if got := get(l("/proc/sys/vm/max_map_count")); got != "262144" {
+		t.Errorf("max_map_count %q", got)
 	}
 	if got := get(l("/sys/fs/cgroup/kubepods.slice/cpu.weight")); got != "157" {
 		t.Errorf("cpu.weight %q", got)
@@ -235,6 +238,10 @@ func TestAbortOrder(t *testing.T) {
 	}
 	if w.stdin["iptables-nft-restore"] != bootIPT {
 		t.Errorf("iptables got back %q", w.stdin["iptables-nft-restore"])
+	}
+	// The tables are flushed: loaded before that, the boot's own rules would be gone too.
+	if load := w.at("iptables-nft-restore"); load < w.at("iptables-nft -t filter -F") || load < w.at("iptables-nft -P OUTPUT") || w.at("iptables-nft-save") > w.at("iptables-nft -t nat -F") {
+		t.Errorf("save, flush, load: %q", w.events)
 	}
 }
 

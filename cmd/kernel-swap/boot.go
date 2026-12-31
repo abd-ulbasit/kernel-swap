@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/facts"
@@ -60,6 +61,7 @@ func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
 		r.Outcome = fmt.Sprintf("failed, %d losses, the pods start again", lost)
 	default:
 		r.Outcome = "ok"
+		tellEnded(m, changes, out)
 	}
 	m.Log("%s", r.Outcome)
 	fmt.Fprintln(out, r.Outcome)
@@ -70,6 +72,17 @@ func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
 	}
 	try(m, out, "close-pipes", m.CloseShims)
 	return report(out, err)
+}
+
+// tellEnded names the programs that came to their own end between the restore and now. k3s does with
+// each what its pod asks for: a new start, or nothing. The other pods do not depend on it.
+func tellEnded(m machine, changes []facts.Change, out io.Writer) {
+	for _, c := range changes {
+		if name, ok := strings.CutSuffix(c.Key, "/ended"); ok {
+			m.Log("%s ended by itself after it was restored", name)
+			fmt.Fprintf(out, "%s ended by itself after it was restored, and k3s decides whether it starts again\n", name)
+		}
+	}
 }
 
 func nothingToRestore(ctx context.Context, m machine, out io.Writer, why error) int {
@@ -150,7 +163,7 @@ func compare(ctx context.Context, m machine, p *plan.Plan, out io.Writer) (chang
 
 func lookAt(ctx context.Context, m machine, p *plan.Plan) (changes, lost []facts.Change, err error) {
 	// The restored processes have new numbers.
-	n, err := m.ReadNode()
+	n, err := m.ReadRestored()
 	if err != nil {
 		return nil, nil, err
 	}

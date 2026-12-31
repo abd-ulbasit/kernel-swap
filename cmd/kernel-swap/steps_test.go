@@ -68,7 +68,7 @@ Hold
 BeginWork
 Restore
 step compare
-ReadNode
+ReadRestored
 Facts
 step end-work
 EndWork

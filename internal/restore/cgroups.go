@@ -32,15 +32,25 @@ func (x restorer) cgroups() error {
 	}
 	for _, dir := range slices.Sorted(maps.Keys(groups)) {
 		if unit := filepath.Base(dir); strings.HasSuffix(unit, ".slice") || strings.HasSuffix(unit, ".scope") {
-			errs = append(errs, units.Set(x.ctx, x.r, unit, groups[dir]))
+			if err := units.Set(x.ctx, x.r, unit, groups[dir]); err != nil && !x.ended(dir) {
+				errs = append(errs, err)
+			}
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(values)) {
-		if err := setValue(x.l.Path("/sys/fs/cgroup/"+name), values[name]); err != nil {
+		if err := setValue(x.l.Path("/sys/fs/cgroup/"+name), values[name]); err != nil && !x.ended(name) {
 			errs = append(errs, fmt.Errorf("set %s to %q: %w", name, values[name], err))
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// ended: the group belongs to a container that is not there any more. Its program came to its end
+// after it was restored, as that of a Job does. If it was never restored, the comparison tells.
+func (x restorer) ended(name string) bool {
+	parts := strings.Split(name, "/")
+	i := slices.IndexFunc(parts, func(p string) bool { return strings.HasSuffix(p, ".scope") })
+	return i >= 0 && !there(x.l.Path("/sys/fs/cgroup/"+strings.Join(parts[:i+1], "/")))
 }
 
 // setValue writes into a file that must be there.

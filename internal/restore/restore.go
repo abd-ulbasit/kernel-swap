@@ -145,8 +145,8 @@ func (x restorer) settings() error {
 		if !ok || now == saved[name] {
 			continue
 		}
-		if err := x.command("sysctl", "-qw", name+"="+saved[name]); err != nil {
-			return err
+		if err := node.WriteSetting(x.l, name, saved[name]); err != nil {
+			return fmt.Errorf("set %s to %q: %w", name, saved[name], err)
 		}
 	}
 	return nil

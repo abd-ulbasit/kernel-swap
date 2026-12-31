@@ -74,8 +74,11 @@ func (x restorer) containers(pids map[int]int) error {
 	if err := x.loopback(true); err != nil {
 		return err
 	}
-	if err := x.restoreAll(pids); err != nil {
-		return err
+	first, others := x.byTurn()
+	for _, turn := range [][]started{first, others} {
+		if err := x.restoreAll(turn, pids); err != nil {
+			return err
+		}
 	}
 	return x.loopback(false)
 }
@@ -93,8 +96,21 @@ func (x restorer) loopback(block bool) error {
 	return nil
 }
 
-func (x restorer) restoreAll(pids map[int]int) error {
-	return save.Each(atOnce, x.kind(false), func(s started) error {
+// byTurn puts the container of each pod whose images hold what they share before the others, which
+// may use it. See save.ipcOnce.
+func (x restorer) byTurn() (first, others []started) {
+	for _, s := range x.kind(false) {
+		if save.SharedIPC(x.dir, s.c.ID) {
+			first = append(first, s)
+			continue
+		}
+		others = append(others, s)
+	}
+	return first, others
+}
+
+func (x restorer) restoreAll(turn []started, pids map[int]int) error {
+	return save.Each(atOnce, turn, func(s started) error {
 		err := rewriteConfig(s.c, pids)
 		if err == nil {
 			c := x.container(s.c)

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/facts"
 )
 
 // killed is the machine as a "swap" leaves it that was killed with kill -9 while the pods were paused.
@@ -26,20 +29,24 @@ func TestDiscardAfterAKilledSwap(t *testing.T) {
 	if f.paused || f.held || f.images || f.loaded || f.work != "" {
 		t.Errorf("paused %v, held %v, images %v, loaded %v, work %q: %v", f.paused, f.held, f.images, f.loaded, f.work, f.events)
 	}
-	want := []string{"UnloadKernel", "DiscardPlan", "ReadNode", "Resume", "Unhold", "EndWork"}
-	if len(f.events) < 6 || !slices.Equal(f.events[:6], want) {
+	want := []string{"UnloadKernel", "DiscardPlan", "Resume", "Unhold", "EndWork"}
+	if len(f.events) < 5 || !slices.Equal(f.events[:5], want) {
 		t.Errorf("the pods must not write before the kernel and the plan are gone: %v", f.events)
 	}
 }
 
 // Whatever cannot be taken back: the images folder holds runc's own state files, a person needs them.
 func TestDiscardKeepsTheImagesOfPodsItCannotWake(t *testing.T) {
-	for _, fail := range []string{"ReadNode", "Resume", "Unhold"} {
+	for _, fail := range []string{"Resume", "Unhold"} {
 		f := killed()
 		f.fail = fail
 		discard(t.Context(), f, true, io.Discard)
 		if !f.images || f.work == "" || f.loaded {
 			t.Errorf("%s: images %v, work %q, loaded %v", fail, f.images, f.work, f.loaded)
+		}
+		// k3s starts after this in any case, and the other pods have clients.
+		if !f.has("Unhold") {
+			t.Errorf("%s: the traffic of all pods stays blocked", fail)
 		}
 	}
 	f := killed()
@@ -269,5 +276,32 @@ func TestRestoreHasMoreTimeThanTheSave(t *testing.T) {
 	m, _ := newReal(t)
 	if m.shims.Timeout <= saveLimit {
 		t.Errorf("save %v, restore %v", saveLimit, m.shims.Timeout)
+	}
+}
+
+// The mark says that pods may run. If it went before the restart, and the restart failed, the next
+// start of k3s would find nothing to put right.
+func TestTheMarkOfHalfRestoredPodsStaysUntilTheRestart(t *testing.T) {
+	f := newFake()
+	f.held, f.images, f.work, f.fail = true, true, restoring, "Restart"
+	if err := takeBack(t.Context(), f, io.Discard); err == nil || f.work != restoring || f.has("EndWork") {
+		t.Errorf("error %v, work %q: %v", err, f.work, f.events)
+	}
+}
+
+func TestAMarkThatStaysIsAnError(t *testing.T) {
+	f := killed()
+	f.fail = "EndWork"
+	if err := takeBack(t.Context(), f, io.Discard); !errors.Is(err, boom) {
+		t.Errorf("the next start of k3s would take back a swap that is over, and the error is %v", err)
+	}
+}
+
+// A person has to hear of it: the program may have been in the middle of something.
+func TestProgramsThatEndedAreNamed(t *testing.T) {
+	f := newFake()
+	f.after = facts.Facts{"a": "1", "pod/default/job/container/work/ended": "77"}
+	if out := doBoot(t, f); !strings.Contains(out, "pod/default/job/container/work ended by itself") || f.results[0].Outcome != "ok" {
+		t.Errorf("%q, %+v", out, f.results[0])
 	}
 }

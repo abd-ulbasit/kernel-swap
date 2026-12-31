@@ -64,6 +64,33 @@ func TestVerify(t *testing.T) {
 	}
 }
 
+// A person must see at once whether it is well. Hundreds of lines about firewall rules hid it.
+func TestVerifyForAPerson(t *testing.T) {
+	f := newFake()
+	f.results = []result{{Done: true, Outcome: "ok", Facts: facts.Facts{"pod/d/db/container/app/id": "1"}}}
+	f.before = facts.Facts{"pod/d/db/container/app/id": "1", "pod/d/db/tcp/a": "x", "pod/d/db/tcp/b": "x", "pod/d/web/tcp/a": "x"}
+	for _, rule := range []string{"1", "2", "3"} {
+		f.before["host/firewall/iptables-nft filter/A "+rule] = "there"
+	}
+	var out bytes.Buffer
+	code := verify(t.Context(), f, false, &out)
+	want := `the last swap ended well, and the pods it brought back are still the same
+changed since then, as on every node that runs:
+host/firewall: 3 changes
+pod/d/db/tcp/a: (missing) -> x
+pod/d/db/tcp/b: (missing) -> x
+pod/d/web/tcp/a: (missing) -> x
+`
+	if code != 0 || out.String() != want {
+		t.Errorf("%d %q", code, &out)
+	}
+	f.before = facts.Facts{"pod/d/db/container/app/id": "2"}
+	out.Reset()
+	if code := verify(t.Context(), f, false, &out); code != 4 || out.String() != "the last swap ended well, but these pods are not the same any more:\npod/d/db/container/app/id: 1 -> 2\n" {
+		t.Errorf("%d %q", code, &out)
+	}
+}
+
 func TestStatus(t *testing.T) {
 	var out bytes.Buffer
 	m, _ := newReal(t)

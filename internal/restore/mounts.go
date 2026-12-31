@@ -1,7 +1,9 @@
 package restore
 
 import (
+	"bytes"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -18,6 +20,24 @@ func (x restorer) unpack(folder, archive string) error {
 		return err
 	}
 	return x.command("tar", "-C", x.l.Path(folder), "-xpf", x.image(archive), "--numeric-owner")
+}
+
+// fill unpacks into a new file system in memory, and counts. Now is the time: as soon as the pod runs
+// again nobody can tell files that it deleted from files that never came back.
+func (x restorer) fill(folder, archive string) error {
+	names, err := x.r.Run(x.ctx, nil, "tar", "-C", x.l.Path(folder), "-xpvf", x.image(archive), "--numeric-owner")
+	if err != nil {
+		return err
+	}
+	found := 0
+	err = filepath.WalkDir(x.l.Path(folder), func(_ string, _ fs.DirEntry, err error) error {
+		found++
+		return err
+	})
+	if want := bytes.Count(names, []byte("\n")); err == nil && found != want {
+		err = fmt.Errorf("%s holds %d files and folders, and %s has %d", folder, found, archive, want)
+	}
+	return err
 }
 
 func (x restorer) containerdFolder() error {
@@ -75,7 +95,7 @@ func (x restorer) containerMounts() error {
 		if err := x.mount(m, false); err != nil {
 			return err
 		}
-		if err := x.unpack(m.Target, save.ShmTar(i)); err != nil {
+		if err := x.fill(m.Target, save.ShmTar(i)); err != nil {
 			return err
 		}
 	}
@@ -87,7 +107,7 @@ func (x restorer) tmpfs() error {
 		if err := x.mount(m, false); err != nil {
 			return err
 		}
-		if err := x.unpack(m.Target, save.TmpfsTar(i)); err != nil {
+		if err := x.fill(m.Target, save.TmpfsTar(i)); err != nil {
 			return err
 		}
 	}

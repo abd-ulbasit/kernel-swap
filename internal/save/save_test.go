@@ -18,12 +18,14 @@ func (w *world) save(o Options) error {
 
 func TestSaveOrderAndFlags(t *testing.T) {
 	w := newWorld(t)
+	w.sharing(t, "c3")
+	put(t, w.statePath("c3"), state("/", "/data"))
 	must(t, w.save(Options{Parallel: 2}))
 	pauses, dumps := w.matching(" pause "), w.matching(" checkpoint ")
-	if len(pauses) != 4 || len(dumps) != 4 || pauses[3] > dumps[0] {
+	if len(pauses) != 5 || len(dumps) != 5 || pauses[4] > dumps[0] {
 		t.Fatalf("all must be paused before the first is saved: %q", w.calls)
 	}
-	if len(w.paused) != 4 || len(w.matching(" resume ")) != 0 {
+	if len(w.paused) != 5 || len(w.matching(" resume ")) != 0 {
 		t.Fatalf("containers must stay paused: %v", w.paused)
 	}
 	want := "runc --root " + w.l.Path("/run/containerd/runc/k8s.io") + " --systemd-cgroup checkpoint --leave-running" +
@@ -31,9 +33,12 @@ func TestSaveOrderAndFlags(t *testing.T) {
 	if !slices.Contains(w.calls, want) {
 		t.Errorf("no call %q in %q", want, w.calls)
 	}
+	if SharedIPC(w.dir, "c1") || !SharedIPC(w.dir, "c3") {
+		t.Error("what the containers of a pod share is not with the one that uses it")
+	}
 	// Tars and the rest come after the last dump.
 	for _, part := range []string{"tar ", "conntrack", "iptables-nft-save", "ip -j"} {
-		if at := w.matching(part); len(at) == 0 || at[0] < dumps[3] {
+		if at := w.matching(part); len(at) == 0 || at[0] < dumps[4] {
 			t.Errorf("%s before the dumps were done: %v %v", part, at, dumps)
 		}
 	}
@@ -52,25 +57,27 @@ func TestSaveOrderAndFlags(t *testing.T) {
 func TestSaveFixesLinkedMountNames(t *testing.T) {
 	w := newWorld(t)
 	before := get(t, w.statePath("c2"))
+	conf := `"org.criu.config=` + filepath.Join(w.dir, "criu.conf") + `"`
 	linked := get(t, w.statePath("c1"))
 	must(t, w.save(Options{}))
 	got := get(t, w.statePath("c1"))
-	for _, want := range []string{`"destination":"/run/secrets/token"`, "9223372036854775807", "<a&b>"} {
+	for _, want := range []string{`"destination":"/run/secrets/token"`, "9223372036854775807", "<a&b>", conf} {
 		if !strings.Contains(got, want) {
 			t.Errorf("state of c1 lacks %s: %s", want, got)
 		}
 	}
-	if get(t, w.statePath("c2")) != before {
-		t.Error("a container without the link was changed")
+	if got := get(t, w.statePath("c2")); !strings.Contains(got, `"destination":"/var/run/secrets/token"`) || !strings.Contains(got, conf) {
+		t.Errorf("state of c2, which has no such link: %s", got)
+	}
+	// Without it CRIU refuses a deleted file above 1 MiB that is still open.
+	if text := get(t, filepath.Join(w.dir, "criu.conf")); !strings.Contains(text, "ghost-limit 2G\n") {
+		t.Errorf("criu.conf: %q", text)
 	}
 	if get(t, filepath.Join(w.dir, "state", "c1.json")) != linked {
 		t.Error("no copy of the original")
 	}
-	if _, err := os.Stat(filepath.Join(w.dir, "state", "c2.json")); err == nil {
-		t.Error("copy of an unchanged file")
-	}
-	must(t, Resume(context.Background(), w, w.l, w.n, w.dir))
-	if get(t, w.statePath("c1")) != linked || len(w.paused) != 0 {
+	must(t, Resume(context.Background(), w, w.l, w.dir))
+	if get(t, w.statePath("c1")) != linked || get(t, w.statePath("c2")) != before || len(w.paused) != 0 {
 		t.Error("resume did not put things back")
 	}
 }
@@ -113,7 +120,8 @@ func TestSaveWritesTheRest(t *testing.T) {
 			NetNS: x.ns,
 			Eth:   Link{Name: "eth0", MAC: "bb:00:00:00:00:" + x.n, MTU: 1450, Addrs: []string{x.ip + "/24"}},
 			Host:  Link{Name: x.host, MAC: "aa:00:00:00:00:" + x.n, MTU: 1450}, Hairpin: i == 0,
-			Routes: []string{"default via 10.42.0.1 dev eth0", "10.42.0.0/24 dev eth0 proto kernel scope link src 10.42.0.5"},
+			Settings: map[string]string{"net.core.somaxconn": "4096"},
+			Routes:   []string{"default via 10.42.0.1 dev eth0", "10.42.0.0/24 dev eth0 proto kernel scope link src 10.42.0.5"},
 		})
 	}
 	if !reflect.DeepEqual(net, want) {
@@ -236,7 +244,7 @@ func TestResumeGoesOnAfterErrors(t *testing.T) {
 	w := newWorld(t)
 	must(t, w.save(Options{}))
 	w.fail = " resume s1"
-	err := Resume(context.Background(), w, w.l, w.n, w.dir)
+	err := Resume(context.Background(), w, w.l, w.dir)
 	if !errors.Is(err, boom) || len(w.paused) != 1 {
 		t.Fatalf("%v, paused %v", err, w.paused)
 	}
@@ -246,8 +254,8 @@ func TestResumeGoesOnAfterErrors(t *testing.T) {
 			tables = append(tables, c)
 		}
 	}
-	if len(tables) != 4 || tables[0] != "nsenter --net=/var/run/netns/cni-a nft delete table inet CRIU-123" ||
-		tables[1] != "nsenter --net=/var/run/netns/cni-a nft delete table ip CRIU" {
+	if len(tables) != 4 || tables[0] != "nsenter --net=/run/netns/cni-a nft delete table inet CRIU-123" ||
+		tables[1] != "nsenter --net=/run/netns/cni-a nft delete table ip CRIU" {
 		t.Errorf("tables: %q", tables)
 	}
 }
@@ -257,7 +265,7 @@ func TestResumeWithoutList(t *testing.T) {
 	w := newWorld(t)
 	must(t, w.save(Options{}))
 	w.fail = " list "
-	if err := Resume(context.Background(), w, w.l, w.n, w.dir); !errors.Is(err, boom) || len(w.paused) != 0 {
+	if err := Resume(context.Background(), w, w.l, w.dir); !errors.Is(err, boom) || len(w.paused) != 0 {
 		t.Fatalf("%v, paused %v", err, w.paused)
 	}
 }

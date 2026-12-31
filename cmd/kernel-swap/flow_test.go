@@ -200,7 +200,7 @@ func doBoot(t *testing.T, f *fake) string {
 func TestBootGood(t *testing.T) {
 	f := newFake()
 	doBoot(t, f)
-	want := []string{"OpenPlan", "MarkUsed", "Hold", "BeginWork", "Restore", "ReadNode", "Facts", "EndWork", "WaitAddress", "Unhold", "Nudge", "MarkDone", "DropImages", "Record", "CloseShims"}
+	want := []string{"OpenPlan", "MarkUsed", "Hold", "BeginWork", "Restore", "ReadRestored", "Facts", "EndWork", "WaitAddress", "Unhold", "Nudge", "MarkDone", "DropImages", "Record", "CloseShims"}
 	if !slices.Equal(f.events, want) {
 		t.Fatalf("%v", f.events)
 	}

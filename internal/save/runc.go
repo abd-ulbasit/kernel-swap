@@ -2,10 +2,7 @@ package save
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -103,96 +100,4 @@ func FirstError(log string) string {
 		}
 	}
 	return "no Error line in " + log
-}
-
-// Resume makes the containers run again and puts runc's state files back. It goes on after an
-// error and returns them all. It is fine to call it when nothing is paused.
-func Resume(ctx context.Context, r run.Runner, l node.Layout, n node.Node, dir string) error {
-	err := errors.Join(resumePaused(ctx, r, l, n), restoreStates(l, dir), cleanTables(ctx, r, n))
-	if err != nil {
-		return fmt.Errorf("resume the pods: %w", err)
-	}
-	return nil
-}
-
-func resumePaused(ctx context.Context, r run.Runner, l node.Layout, n node.Node) error {
-	list := targets(n)
-	paused, listErr := pausedIDs(ctx, r, l)
-	var errs []error
-	errs = append(errs, listErr)
-	// One at a time: each error must be kept, and resuming is fast.
-	for _, t := range list {
-		// Without the list, try every one: a container left paused is worse than a needless error.
-		if listErr == nil && !paused[t.c.ID] {
-			continue
-		}
-		_, err := runc(ctx, r, l, "resume", t.c.ID)
-		if err != nil && (listErr == nil || !strings.Contains(err.Error(), "not paused")) {
-			errs = append(errs, fmt.Errorf("pod %s, container %s: %w", t.pod, t.c.ID, err))
-		}
-	}
-	return errors.Join(errs...)
-}
-
-func pausedIDs(ctx context.Context, r run.Runner, l node.Layout) (map[string]bool, error) {
-	data, err := runc(ctx, r, l, "list", "-f", "json")
-	if err != nil {
-		return nil, err
-	}
-	var list []struct{ ID, Status string }
-	if err := json.Unmarshal(data, &list); err != nil {
-		return nil, fmt.Errorf("read the list of runc: %w", err)
-	}
-	out := map[string]bool{}
-	for _, c := range list {
-		if c.Status == "paused" {
-			out[c.ID] = true
-		}
-	}
-	return out, nil
-}
-
-// restoreStates writes the saved originals back. A state file that is gone has no container left.
-func restoreStates(l node.Layout, dir string) error {
-	entries, err := os.ReadDir(filepath.Join(dir, "state"))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	var errs []error
-	errs = append(errs, err)
-	for _, e := range entries {
-		data, err := os.ReadFile(filepath.Join(dir, "state", e.Name()))
-		if err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		id := strings.TrimSuffix(e.Name(), ".json")
-		errs = append(errs, Replace(l.Path(filepath.Join(RuncRoot, id, "state.json")), data))
-	}
-	return errors.Join(errs...)
-}
-
-// cleanTables removes the firewall tables CRIU can leave in a pod network (CRIU issue 2828).
-func cleanTables(ctx context.Context, r run.Runner, n node.Node) error {
-	var errs []error
-	for _, p := range n.Pods {
-		if p.HostNetwork {
-			continue
-		}
-		enter := "--net=" + p.NetNS
-		data, err := r.Run(ctx, nil, "nsenter", enter, "nft", "list", "tables")
-		if err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		for _, line := range strings.Split(string(data), "\n") {
-			// "table <family> <name>"
-			f := strings.Fields(line)
-			if len(f) == 3 && strings.HasPrefix(f[2], "CRIU") {
-				_, err := r.Run(ctx, nil, "nsenter", enter, "nft", "delete", "table", f[1], f[2])
-				errs = append(errs, err)
-			}
-		}
-	}
-	return errors.Join(errs...)
 }

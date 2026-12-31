@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -61,5 +62,21 @@ func TestOnlyNothingToKillIsNoError(t *testing.T) {
 		if err := cmd.Run(); (err == nil) != ok {
 			t.Errorf("pkill ends with %s: %v", code, err)
 		}
+	}
+}
+
+// Other programs start at the same time in a boot. fail2ban writes its rules once.
+func TestAbortKeepsTheRulesOfOthers(t *testing.T) {
+	w := newWorld(t)
+	must(t, w.restore())
+	w.since = "*filter\n-A INPUT -s 192.0.2.1/32 -j DROP\nCOMMIT\n"
+	must(t, w.abort())
+	want := strings.Replace(bootIPT, "COMMIT", "-A INPUT -s 192.0.2.1/32 -j DROP\nCOMMIT", 1)
+	if got := w.stdin["iptables-nft-restore"]; got != want {
+		t.Errorf("got %q", got)
+	}
+	w.fail = "iptables-legacy-save"
+	if err := w.abort(); !errors.Is(err, boom) {
+		t.Errorf("the rules could not be read, and no error: %v", err)
 	}
 }

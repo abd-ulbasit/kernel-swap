@@ -30,30 +30,6 @@ func TestAPodThatCameLateStopsTheSwap(t *testing.T) {
 	}
 }
 
-// resumes notes how many pods each resume was given.
-type resumes struct {
-	growing
-	got *[]int
-}
-
-func (r resumes) Resume(ctx context.Context, n node.Node) error {
-	*r.got = append(*r.got, len(n.Pods))
-	return r.growing.Resume(ctx, n)
-}
-
-// A dry run resumes the pods that were saved. A pod left out would stay frozen.
-func TestDryRunResumesEveryPodItSaved(t *testing.T) {
-	f := resumes{growing{newFake(), map[string]int{}}, new([]int)}
-	code, out := doSwapOn(t, f, true)
-	if code != 0 {
-		t.Fatalf("code %d, %q", code, out)
-	}
-	// The first resume is the one of the dry run itself, the next is the way back.
-	if len(*f.got) == 0 || (*f.got)[0] != 2 {
-		t.Errorf("resume got %v pods, want 2 from the start", *f.got)
-	}
-}
-
 func doSwapOn(t *testing.T, m machine, dry bool) (int, string) {
 	var out strings.Builder
 	code := swap(t.Context(), m, "7.3", dry, &out)

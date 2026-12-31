@@ -91,11 +91,51 @@ func verify(ctx context.Context, m machine, asJSON bool, out io.Writer) int {
 		fmt.Fprintf(out, "%s\n", line)
 		return code
 	}
-	printChanges(out, all)
-	if err != nil {
+	switch code {
+	case 0:
+		fmt.Fprintln(out, "the last swap ended well, and the pods it brought back are still the same")
+	case 4:
+		fmt.Fprintln(out, "the last swap ended well, but these pods are not the same any more:")
+	default:
 		fmt.Fprintln(out, strings.ReplaceAll(v.Result, "\n", " | "))
 	}
+	var usual []facts.Change
+	for _, c := range all {
+		if cannotChange(c.Key) {
+			printChanges(out, []facts.Change{c})
+		} else {
+			usual = append(usual, c)
+		}
+	}
+	if len(usual) > 0 {
+		fmt.Fprintln(out, "changed since then, as on every node that runs:")
+		inShort(out, usual)
+	}
 	return code
+}
+
+// inShort prints how many changes there are of one kind if there are more than two. k3s alone writes
+// hundreds of firewall rules anew at each start.
+func inShort(out io.Writer, changes []facts.Change) {
+	kind := func(c facts.Change) string {
+		parts := strings.Split(c.Key, "/")
+		if parts[0] == "pod" { // pod/<namespace>/<name>/<kind>/...
+			return strings.Join(parts[:min(4, len(parts))], "/")
+		}
+		return strings.Join(parts[:min(2, len(parts))], "/")
+	}
+	for len(changes) > 0 {
+		n := 1
+		for n < len(changes) && kind(changes[n]) == kind(changes[0]) {
+			n++
+		}
+		if n > 2 {
+			fmt.Fprintf(out, "%s: %d changes\n", kind(changes[0]), n)
+		} else {
+			printChanges(out, changes[:n])
+		}
+		changes = changes[n:]
+	}
 }
 
 // since compares the node now with the facts of the last swap, if that swap ended well.
@@ -107,7 +147,7 @@ func since(ctx context.Context, m machine) ([]facts.Change, error) {
 	if !last.Done || last.Facts == nil {
 		return nil, fmt.Errorf("the last swap did not end in mark-done: %s", last.Outcome)
 	}
-	n, err := m.ReadNode()
+	n, err := m.ReadRestored()
 	if err != nil {
 		return nil, err
 	}

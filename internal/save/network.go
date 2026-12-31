@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/firewall"
+	"github.com/abd-ulbasit/kernel-swap/internal/netset"
 )
 
 // Link is a network interface. Addrs are those given to it, not the ones the kernel makes itself.
@@ -23,6 +24,7 @@ type PodNet struct {
 	Hairpin   bool
 	Routes    []string // as "ip route show" prints them
 	Firewall  firewall.Rules
+	Settings  map[string]string // kernel settings inside it, see package netset
 }
 
 // Net is the content of net.json. NodeAddrs are those of the interface of the default route.
@@ -117,6 +119,9 @@ func (s saver) network() error {
 			return fmt.Errorf("network of pod %s/%s: %w", p.Namespace, p.Name, err)
 		}
 		if pod.Firewall, err = firewall.Save(s.ctx, s.r, pod.NetNS); err != nil {
+			return fmt.Errorf("network of pod %s/%s: %w", p.Namespace, p.Name, err)
+		}
+		if pod.Settings, err = netset.Read(s.ctx, s.r, p.NetNS); err != nil {
 			return fmt.Errorf("network of pod %s/%s: %w", p.Namespace, p.Name, err)
 		}
 		if err := s.podConntrack(pod.NetNS); err != nil {

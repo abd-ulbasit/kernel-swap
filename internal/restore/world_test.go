@@ -26,23 +26,25 @@ const (
 	rootMount = "1 0 8:1 / / rw - ext4 /dev/vda1 rw\n"
 	kubelet   = "/var/lib/kubelet/pods/u/"
 	savedIPT  = "*nat\n-A PREROUTING -j KUBE\nCOMMIT\n*filter\n:FORWARD DROP [0:0]\nCOMMIT\n"
-	bootIPT   = "*filter\n-A INPUT -j HOSTFIREWALL\nCOMMIT\n"
+	bootIPT   = "*filter\n:INPUT ACCEPT [0:0]\n-A INPUT -j HOSTFIREWALL\nCOMMIT\n"
 	podIPT    = "*nat\n-A PREROUTING -j SVCLB\nCOMMIT\n"
 )
 
 // world is a new kernel right after the jump: a test folder, a Runner that changes it the way
 // the real programs would, and a shim starter.
 type world struct {
-	before func(event string)
-	l      node.Layout
-	p      *plan.Plan
-	dir    string
-	mu     sync.Mutex
-	events []string // commands and starts, in order
-	stdin  map[string]string
-	failAt int
-	fail   string
-	pids   map[string]int
+	before   func(event string)
+	l        node.Layout
+	p        *plan.Plan
+	dir      string
+	mu       sync.Mutex
+	events   []string // commands and starts, in order
+	stdin    map[string]string
+	failAt   int
+	since    string // rules that another program wrote
+	unpacked string // more names that tar prints for a file system in memory
+	fail     string
+	pids     map[string]int
 }
 
 func must(t *testing.T, err error) {
@@ -120,9 +122,10 @@ func (w *world) images(t *testing.T) {
 	for i, name := range []string{"cni-a", "cni-b"} {
 		n := fmt.Sprint(11 + i)
 		net.Pods = append(net.Pods, save.PodNet{NetNS: name, Hairpin: i == 0,
-			Eth:    save.Link{Name: "eth0", MAC: "bb:00:00:00:00:" + n, MTU: 1400, Addrs: []string{"10.42.0." + n + "/24"}},
-			Host:   save.Link{Name: "veth" + n, MAC: "cc:00:00:00:00:" + n, MTU: 1400},
-			Routes: []string{"default via 10.42.0.1 dev eth0", "10.42.0.0/24 dev eth0 proto kernel scope link"}})
+			Settings: map[string]string{"net.core.somaxconn": []string{"1024", "4096"}[i], "net.ipv4.ip_forward": "1", "net.ipv4.old": "5"},
+			Eth:      save.Link{Name: "eth0", MAC: "bb:00:00:00:00:" + n, MTU: 1400, Addrs: []string{"10.42.0." + n + "/24"}},
+			Host:     save.Link{Name: "veth" + n, MAC: "cc:00:00:00:00:" + n, MTU: 1400},
+			Routes:   []string{"default via 10.42.0.1 dev eth0", "10.42.0.0/24 dev eth0 proto kernel scope link"}})
 	}
 	net.Host = firewall.Rules{"iptables-nft": savedIPT}
 	net.Pods[0].Firewall = firewall.Rules{"iptables-nft": podIPT, "iptables-legacy": podIPT}
@@ -183,6 +186,10 @@ func (w *world) Run(_ context.Context, stdin []byte, name string, args ...string
 	switch {
 	case name == "tar" && strings.Contains(line, save.RunTar):
 		w.bundles()
+	case strings.Contains(line, " find /proc/sys/net/core "):
+		return []byte("/proc/sys/net/core/somaxconn:4096\n/proc/sys/net/ipv4/ip_forward:1\n"), nil
+	case strings.Contains(line, " -xpvf "): // prints what it unpacks: here only the folder itself
+		return []byte("./\n" + w.unpacked), nil
 	case name == "mount" || name == "env":
 		if !slices.Contains(args, "-o") || !strings.Contains(line, "remount") {
 			f, _ := os.OpenFile(info, os.O_APPEND|os.O_WRONLY, 0)
@@ -203,7 +210,7 @@ func (w *world) Run(_ context.Context, stdin []byte, name string, args ...string
 	case line == "ip link delete cni0":
 		os.Remove(w.l.Path("/sys/class/net/cni0"))
 	case line == "iptables-nft-save":
-		return []byte(bootIPT), nil
+		return []byte(bootIPT + w.since), nil
 	}
 	return nil, nil
 }

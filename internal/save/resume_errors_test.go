@@ -15,7 +15,7 @@ func TestResumeLeavesContainersThatAreNotPaused(t *testing.T) {
 	w := newWorld(t)
 	w.output[" list "] = `[{"id":"s1","status":"stopped"},{"id":"c1","status":"paused"}]`
 	w.paused["c1"] = true
-	must(t, Resume(context.Background(), w, w.l, w.n, w.dir))
+	must(t, Resume(context.Background(), w, w.l, w.dir))
 	if at := w.matching(" resume "); len(at) != 1 || len(w.paused) != 0 {
 		t.Errorf("%q", w.calls)
 	}
@@ -31,11 +31,23 @@ func (n noList) Run(ctx context.Context, stdin []byte, name string, args ...stri
 	return n.world.Run(ctx, stdin, name, args...)
 }
 
+// A swap was killed, and since then one container ended and k3s removed it. The others must run again.
+func TestResumeWithoutOneContainer(t *testing.T) {
+	w := newWorld(t)
+	must(t, w.save(Options{}))
+	delete(w.paused, "c1")
+	must(t, os.RemoveAll(filepath.Dir(w.statePath("c1"))))
+	must(t, Resume(context.Background(), w, w.l, w.dir))
+	if len(w.paused) != 0 {
+		t.Errorf("stay frozen: %v", w.paused)
+	}
+}
+
 // The container that stayed paused must be named, also when the list failed as well.
 func TestResumeWithoutListNamesWhatStayedPaused(t *testing.T) {
 	w := newWorld(t)
 	w.paused["c2"] = true
-	err := Resume(context.Background(), noList{w}, w.l, w.n, w.dir)
+	err := Resume(context.Background(), noList{w}, w.l, w.dir)
 	if err == nil || !strings.Contains(err.Error(), "container c2") {
 		t.Fatalf("%v", err)
 	}
@@ -53,7 +65,7 @@ func TestResumeReportsCopiesItCannotRead(t *testing.T) {
 	} {
 		w := newWorld(t)
 		spoil(w.dir)
-		err := Resume(context.Background(), w, w.l, w.n, w.dir)
+		err := Resume(context.Background(), w, w.l, w.dir)
 		if err == nil || errors.Is(err, boom) || !strings.Contains(err.Error(), "state") {
 			t.Errorf("%s: %v", name, err)
 		}

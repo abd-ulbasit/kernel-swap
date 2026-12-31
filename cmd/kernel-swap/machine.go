@@ -24,6 +24,7 @@ type result struct {
 // steps and every way back can be tested with each step failing in turn.
 type machine interface {
 	ReadNode() (node.Node, error)
+	ReadRestored() (node.Node, error) // also when a program has ended since
 	Kernel() (string, error)
 	MachineReasons(context.Context, node.Node, string) ([]string, error)
 	Verdicts(context.Context, node.Node) ([]check.Verdict, error)
@@ -41,7 +42,7 @@ type machine interface {
 	Unhold(context.Context) error
 	Facts(context.Context, node.Node) (facts.Facts, error)
 	Save(context.Context, node.Node) error
-	Resume(context.Context, node.Node) error
+	Resume(context.Context) error
 	Seal(*plan.Plan) error
 	Jump(context.Context) error
 	DiscardPlan() error

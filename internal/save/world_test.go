@@ -95,6 +95,8 @@ func newWorld(t *testing.T) *world {
 	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/p.slice/memory.max"), "max\n")
 	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/p.slice/cpu.stat"), "not saved\n")
 	must(t, os.MkdirAll(l.Path("/run/flannel"), 0o755))
+	put(t, l.Path("/run/netns/cni-a"), "")
+	put(t, l.Path("/run/netns/cni-b"), "")
 	w.mounts(t)
 	return w
 }
@@ -184,6 +186,8 @@ func (w *world) answer(line string, args []string) ([]byte, error) {
 		}
 	}
 	switch {
+	case strings.Contains(line, " find /proc/sys/net/core "):
+		return []byte("/proc/sys/net/core/somaxconn:4096\n"), nil
 	case strings.HasPrefix(line, "runc ") && slices.Contains(args, "pause"):
 		w.paused[last] = true
 	case strings.HasPrefix(line, "runc ") && slices.Contains(args, "resume"):
