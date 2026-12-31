@@ -14,9 +14,9 @@ SERIAL = """100.000 @@ loaded cpus 4 rss_kb 1 avail_mb 1 kernel 7.2.11
 """
 CLIENT = "replies 90 | first: 1 pid 50 kernel 7.2.11-300.fc45 cpus 4 - | last: 90 pid 50 kernel 7.3.11-300.fc45 cpus 4 crc-ok | gaps (from, to, seconds): [(100.12, 107.7, 7.58)] | error: None"
 class T(unittest.TestCase):
-    def row(self, client=CLIENT, serial=SERIAL):
+    def row(self, client=CLIENT, serial=SERIAL, host="18:00 up 1 day, load averages: 12.50 9.00 8.00\n"):
         with tempfile.TemporaryDirectory() as d:
-            for name, text in (("client.txt", client), ("serial.txt", serial)):
+            for name, text in (("client.txt", client), ("serial.txt", serial), ("host.txt", host)):
                 with open(d + "/" + name, "w") as h: h.write(text)
             subprocess.run([sys.executable, "-I", HERE + "/phases.py", d, "x-1", "aarch64", "4", "10", "disk", "private", d + "/o.csv"], check=True, stdout=subprocess.DEVNULL)
             with open(d + "/o.csv") as h: return next(csv.DictReader(h))
@@ -34,4 +34,6 @@ class T(unittest.TestCase):
     def test_aborted_before_the_jump(self): self.bad("ABORT", serial=SERIAL + "100.2 @@ ABORT dump Error y\n")
     def test_longest_gap_is_the_pause(self):
         r = self.row(client=CLIENT.replace("[(100.12", "[(90.0, 90.6, 0.6), (100.12")); self.assertEqual((r["pause_s"], r["reconnect_s"]), ("7.58", "0.2"))
+    def test_host_load_is_kept(self):
+        self.assertEqual(self.row()["host_load"], "12.50"); self.assertEqual(self.row(host="18:00:01 up 1 day, load average: 3.10, 2, 1\n")["host_load"], "3.10")
 unittest.main()

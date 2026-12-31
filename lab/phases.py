@@ -27,7 +27,7 @@ sz = re.search(r"img_kb (\d+)", marks.get("sync-end", (0, ""))[1])
 row = dict(run=name, arch=arch, cpus=cpus, pod_mib=mb, mode=mode, memory=kind, result="ok" if not bad else "FAIL: " + "; ".join(bad),
   pause_s=gap[2], save_s=d(t("freeze-start"), t("dump-end")), sync_s=d(t("dump-end"), t("sync-end")), jump_s=d(t("sync-end"), ks), boot_s=d(ks, t("back-start")),
   net_wait_s=d(t("back-start"), t("net-up")), restore_s=d(t("net-up"), t("restore-ok")), reconnect_s=d(t("released"), gap[1]), image_mib=int(sz[1]) // 1024 if sz else "",
-  kernels=f"{f[2].split('-')[0]}>{z[2].split('-')[0]}" if f and z else "")
+  host_load=(re.search(r"load averages?: ([\d.]+)", rd("host.txt")) or [0, ""])[1], kernels=f"{f[2].split('-')[0]}>{z[2].split('-')[0]}" if f and z else "")
 new = not os.path.exists(out)
 with open(out, "a", newline="") as h:
     w = csv.DictWriter(h, row.keys()); new and w.writeheader(); w.writerow(row)

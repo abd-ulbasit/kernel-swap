@@ -10,7 +10,7 @@ $vm ssh "pkill -9 -f holder.py; for i in \$(seq 1 40); do ss -ltn | grep -q :730
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 from=$(wc -l < "$R/vm/serial.log"); "$PY" -I "$R/lab/client.py" 7300 5 "$MAX" > "$O/client.txt" 2>&1 & C=$!; sleep 2
 $vm ssh "EXTRA='${EXTRA:-}' setsid bash /root/swap.sh $MODE $K </dev/null >/root/swap.out 2>&1 &"
-wait $C; tail -n +"$((from+1))" "$R/vm/serial.log" > "$O/serial.txt"
+wait $C; { uptime; sysctl vm.swapusage 2>/dev/null; } > "$O/host.txt"; tail -n +"$((from+1))" "$R/vm/serial.log" > "$O/serial.txt"
 $vm waitup "$B" 20 > "$O/bootid.txt" 2>&1
 $vm ssh 'cat /root/swap.out /root/swap.log; echo "-- criu stats"; crit show /root/img/full/stats-dump 2>/dev/null | tr -d " \n"; crit show /root/img/full/stats-restore 2>/dev/null | tr -d " \n"; echo; echo "-- kernel $(uname -r) online $(cat /sys/devices/system/cpu/online)"; grep -h -E "Error|Warn" /root/img/full/*.log | head -20' > "$O/guest.txt" 2>&1
 "$PY" -I "$R/lab/phases.py" "$O" "$L-$i" "$A" "$N" "$MB" "$MODE" "$KIND" "$R/results/runs.csv"
