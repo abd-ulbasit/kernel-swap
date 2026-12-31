@@ -1,8 +1,8 @@
-# Three clients outside the machine. Each keeps ONE connection open and asks for a number that must grow by exactly one per answer,
+# Four clients outside the machine. Each keeps ONE connection open and asks for a number that must grow by exactly one per answer,
 # plus an identity that a restarted program cannot repeat. A second set opens a new connection every 0.2 s, to time the outage a restart causes.
 # usage: clients.py <host> <stop file> <max seconds>   prints one JSON object. The outside clock is used: the machine's own clock jumps.
 import base64, hashlib, hmac, json, os, re, socket, struct, sys, threading, time
-PORTS = dict(podinfo=31198, valkey=31379, postgres=31432); T0 = time.time(); now = lambda: round(time.time() - T0, 3)
+PORTS = dict(memory=31300, podinfo=31198, valkey=31379, postgres=31432); T0 = time.time(); now = lambda: round(time.time() - T0, 3)
 def connect(host, port, wait): s = socket.create_connection((host, port), timeout=10); s.settimeout(wait); s.setsockopt(6, 1, 1); return s, s.makefile("rb")
 def need(b):
     if not b: raise EOFError("connection closed")
@@ -51,22 +51,31 @@ def postgres(host, wait=150):
     q("begin"); q("create temp table lab(i int)")                  # an open transaction: it exists only in this one server process
     def ask(): q("insert into lab values (1)"); n, i = q("select count(*)||' '||pg_backend_pid()||'@'||pg_postmaster_start_time()::text from lab")[0].split(" ", 1); return int(n), i
     return ask
+def memory(host, wait=150):
+    s, f = connect(host, PORTS["memory"], wait)
+    def line(m): s.sendall(m); return need(f.readline()).decode().split()
+    def ask(): r = line(b"x\n"); return int(r[0]), r[1] + "@" + r[2]
+    ask.check = lambda: line(b"crc\n")[5]                         # reads all of the pod's memory and compares its checksum
+    return ask
 def hello(host, app):
     "One new connection, one answer. It must not move the counters that the held connections watch."
     if app == "postgres": return postgres(host, 2)()                # its table belongs to this one connection
     s, f = connect(host, PORTS[app], 2)
+    if app == "memory": return s.close()                           # its counter belongs to the held connection
     with s: s.sendall(b"GET /healthz HTTP/1.0\r\n\r\n" if app == "podinfo" else b"PING\r\n"); assert need(f.readline()).split()[-1] in (b"OK", b"+PONG")
-APPS = dict(podinfo=http, valkey=valkey, postgres=postgres)
+APPS = dict(memory=memory, podinfo=http, valkey=valkey, postgres=postgres)
 def hold(host, app, stop, out):
     o = out[app] = dict(good=0, first=None, last=None, id=None, ids=0, holes=0, slow=[], error=""); before = None
     try:
-        ask = APPS[app](host); o["at"] = now()
+        ask = APPS[app](host); check = getattr(ask, "check", None); o["at"] = now()
+        if check: o["crc"] = [check()]
         while not stop():
             a = time.time(); n, i = ask(); d = time.time() - a
             if before is not None and n != before + 1: o["holes"] += 1
             if i != o["id"]: o["id"] = i; o["ids"] += 1
             if d > 1: o["slow"].append([round(a - T0, 3), round(d, 3)])
             before = o["last"] = n; o["first"] = n if o["first"] is None else o["first"]; o["good"] += 1; o["last_at"] = now(); time.sleep(.05)
+        if check: o["crc"].append(check())
     except Exception as e: o["error"] = f"{type(e).__name__}: {e}"[:200]; o["error_at"] = now()
 def fresh(host, app, stop, out):
     "When did a new connection stop working, and when did it work again? Every change is kept."

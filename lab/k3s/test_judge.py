@@ -2,12 +2,12 @@
 import copy, json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import judge
-PODS = "coredns local-path-provisioner metrics-server podinfo postgres svclb-traefik traefik valkey".split()
+PODS = "coredns local-path-provisioner memory metrics-server podinfo postgres svclb-traefik traefik valkey".split()
 def pod(name, i): return dict(ns="x", name=f"{name}-{i}", uid=f"u{i}", phase="Running", ready=True, ip=f"10.42.0.{i}", containers=[[f"c{i}", 0]])
 def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slow=[[8.0, 12.5]], error="", at=.1, last_at=60)
 GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
             after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
-            clients=dict(start=1000.0, seconds=60, held={a: held() for a in ("podinfo", "valkey", "postgres")}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("podinfo", "valkey", "postgres")}),
+            clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres")}}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
             marks=dict(trigger=1008.0, ready=1025.0))
 class T(unittest.TestCase):
     def run_it(self, way="swap", drop=(), **change):
@@ -21,7 +21,7 @@ class T(unittest.TestCase):
     def bad(self, word, way="swap", **k):
         r = self.run_it(way, **k); self.assertNotEqual(r["result"], "ok", word); self.assertIn(word, r["result"])
     def test_good(self):
-        r = self.run_it(); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"], r["ready_s"]), ("ok", 8, 3, 12.5, 11.9, 17.0))
+        r = self.run_it(); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"], r["ready_s"]), ("ok", 9, 4, 12.5, 11.9, 17.0))
     def test_missing_file(self):
         for f in ("before", "after", "clients", "marks"):
             with self.subTest(f): self.assertIn("no " + f, self.run_it(drop=(f,))["result"])
@@ -37,6 +37,10 @@ class T(unittest.TestCase):
     def test_connection(self):
         for name, c in dict(cut=dict(error="EOFError"), hole=dict(holes=1), other_process=dict(ids=2), stopped_early=dict(last_at=30), few=dict(good=3), never=dict(good=0, slow=[], first=None)).items():
             with self.subTest(name): self.bad("held", clients=lambda x: x["held"]["valkey"].update(c))
+    def test_memory_checksum(self):
+        for c in (["crc-ok", "CRC-BAD"], ["CRC-BAD", "crc-ok"], ["crc-ok"], []):
+            with self.subTest(c): self.bad("memory", clients=lambda x: x["held"]["memory"].update(crc=c))
+        self.bad("memory", clients=lambda x: x["held"]["memory"].pop("crc"))
     def test_missing_app(self): self.bad("held", clients=lambda x: x["held"].pop("postgres"))
     def test_slow_again_after_the_swap(self): self.bad("slow", clients=lambda x: x["held"]["podinfo"]["slow"].append([40.0, 4.9]))
     def test_no_gap_means_no_jump_was_seen(self): self.bad("gap", clients=lambda x: x["held"]["podinfo"].update(slow=[]))

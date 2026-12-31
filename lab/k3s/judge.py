@@ -2,8 +2,8 @@
 # same pod, same container, no added restart, same address, and a client whose one connection went on in the same process without a hole.
 # usage: judge.py <raw folder> <run name> <way: swap|reboot|kexec> <table.csv>
 import csv, json, os, sys
-WANT = ("coredns", "local-path-provisioner", "metrics-server", "podinfo", "postgres", "svclb-traefik", "traefik", "valkey")   # fixed here, so a lost pod cannot leave the list
-APPS = ("podinfo", "valkey", "postgres"); COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
+WANT = ("coredns", "local-path-provisioner", "memory", "metrics-server", "podinfo", "postgres", "svclb-traefik", "traefik", "valkey")   # fixed here, so a lost pod cannot leave the list
+APPS = ("memory", "podinfo", "valkey", "postgres"); COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
 def kind(name): return max((w for w in WANT if name.startswith(w + "-")), key=len, default=name)
 def judge(folder, way):
     if way not in ("swap", "reboot", "kexec"): raise SystemExit(f"unknown way {way}")
@@ -28,6 +28,7 @@ def judge(folder, way):
         if not gap: why.append(f"{x}: no gap at the swap")
         if other: why.append(f"{x}: slow {other} more times")
         waits += [s[1] for s in gap[:1]]
+    if way == "swap" and c["held"].get("memory", {}).get("crc") != ["crc-ok", "crc-ok"]: why.append("memory checksum not good before and after")
     if way == "swap" and len(held) != len(APPS): why.append(f"held connections {held}")
     outs = []
     for x in APPS:

@@ -5,6 +5,7 @@ on:
     inputs:
       ways: { description: 'ways to measure, separated by spaces: reboot kexec swap', default: 'reboot kexec' }
       runs: { description: 'runs per way', default: '3' }
+      mib: { description: 'MiB of random memory in the memory pod', default: '500' }
 permissions: { contents: read }
 env: { ACCEL: kvm, CPU: host, NET: tap, GUEST: 192.168.127.2, SSHPORT: '22', BOOTWAIT: '180' }
 jobs:
@@ -17,11 +18,17 @@ jobs:
         with: { path: vm, key: "x86-disk-${{ hashFiles('lab/provision.sh', 'lab/prepare.sh') }}", fail-on-cache-miss: true }
       - run: lab/runner.sh
       - name: Start the machine and set up k3s with three Helm charts
+        env: { MIB: "${{ inputs.mib }}" }
         run: |
-          lab/vm.sh start x86_64 4 8192 && lab/vm.sh waitup "" "$BOOTWAIT" && lab/vm.sh put lab/k3s/node.sh lab/k3s/facts.sh
-          lab/vm.sh ssh 'systemd-run -q --unit=node --collect sh -c "bash /root/node.sh > /root/node.log 2>&1; echo EXIT \$? >> /root/node.log"'
+          [[ $MIB =~ ^[0-9]+$ ]] || exit 1
+          lab/vm.sh start x86_64 4 8192 && lab/vm.sh waitup "" "$BOOTWAIT" && lab/vm.sh put lab/k3s/node.sh lab/k3s/facts.sh lab/guest/holder.py
+          lab/vm.sh ssh 'systemd-run -q --unit=node --collect sh -c "MIB='"$MIB"' bash /root/node.sh > /root/node.log 2>&1; echo EXIT \$? >> /root/node.log"'
           for i in $(seq 1 180); do lab/vm.sh ssh 'grep -q "^EXIT " /root/node.log' && break; sleep 5; done
           mkdir -p out && lab/vm.sh get /root/node.log out/node.log; tail -30 out/node.log; grep -q '^EXIT 0$' out/node.log
+      - name: Build the tool, put it on the node and prepare it
+        run: |
+          CGO_ENABLED=0 go build -trimpath -o out/kernel-swap ./cmd/kernel-swap && lab/vm.sh put out/kernel-swap && rm out/kernel-swap
+          lab/vm.sh ssh 'install -m 755 /root/kernel-swap /usr/local/bin/ && kernel-swap prepare && kernel-swap check' | tee out/check.txt
       - name: Measure
         env: { WAYS: "${{ inputs.ways }}", RUNS: "${{ inputs.runs }}" }
         run: |

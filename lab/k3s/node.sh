@@ -1,5 +1,6 @@
 #!/bin/bash
-# Runs inside the throwaway machine: an ordinary single-node k3s with its own services and three public Helm charts.
+# Runs inside the throwaway machine: an ordinary single-node k3s with its own services and three public Helm charts,
+# plus one pod that holds MIB megabytes of random memory and can check it (lab/guest/holder.py, put beside this file).
 # Everything is pinned. Go programs get GODEBUG=multipathtcp=0, because CRIU cannot save a multipath TCP listener (CRIU issue 2655).
 set -eux
 V=v1.37.4+k3s1; B=https://github.com/k3s-io/k3s/releases/download/${V/+/%2B}
@@ -9,6 +10,7 @@ aarch64) F=k3s-arm64 I=k3s-airgap-images-arm64.tar.zst S=01b36617b995c4f796072a7
 mkdir -p /var/lib/rancher/k3s/agent/images /etc/rancher/k3s /var/lib/rancher/k3s/server/manifests; cd /root
 get() { [ -s "$2" ] || curl -sSfL --retry 5 -o "$2" "$1"; echo "$3  $2" | sha256sum -c -; }
 get "$B/$F" /usr/local/bin/k3s "$S"; chmod +x /usr/local/bin/k3s; get "$B/$I" "/var/lib/rancher/k3s/agent/images/$I" "$T"
+command -v conntrack >/dev/null || dnf -y -q install conntrack-tools jq
 curl -sSfL --retry 5 -o install.sh "https://raw.githubusercontent.com/k3s-io/k3s/${V/+/%2B}/install.sh"
 printf 'node-ip: %s\nwrite-kubeconfig-mode: "644"\n' "$(ip -4 route get 1.1.1.1 | grep -o 'src [0-9.]*' | cut -d' ' -f2)" > /etc/rancher/k3s/config.yaml
 chart() { printf 'apiVersion: helm.cattle.io/v1\nkind: HelmChart\nmetadata: { name: %s, namespace: kube-system }\nspec:\n  repo: %s\n  chart: %s\n  version: "%s"\n  targetNamespace: default\n  valuesContent: |\n%s\n---\n' "$1" "$2" "$1" "$3" "$(sed 's/^/    /')"; }
@@ -16,14 +18,41 @@ chart() { printf 'apiVersion: helm.cattle.io/v1\nkind: HelmChart\nmetadata: { na
   chart valkey https://valkey.io/valkey-helm/ 1.1.1 <<< 'service: { type: NodePort, nodePort: 31379 }'
   chart postgres https://groundhog2k.github.io/helm-charts/ 1.6.10 <<< 'service: { type: NodePort, nodePort: 31432 }
 settings: { superuserPassword: { value: x } }
-storage: { requestedSize: 1Gi, className: local-path }'; } > /var/lib/rancher/k3s/server/manifests/apps.yaml   # password x: a test machine that lives for minutes
+storage: { requestedSize: 1Gi, className: local-path }'
+  cat <<Y
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: memory, namespace: default }
+data:
+  holder.py: |
+$(sed 's/^/    /' /root/holder.py)
+---
+apiVersion: v1
+kind: Service
+metadata: { name: memory, namespace: default }
+spec: { type: NodePort, selector: { app: memory }, ports: [ { port: 7300, nodePort: 31300 } ] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: memory, namespace: default }
+spec:
+  selector: { matchLabels: { app: memory } }
+  template:
+    metadata: { labels: { app: memory } }
+    spec:
+      volumes: [ { name: code, configMap: { name: memory } } ]
+      containers:
+      - { name: holder, image: "docker.io/library/python:3.14-alpine", command: [ python3, -u, /code/holder.py, "7300", "${MIB:-500}" ], ports: [ { containerPort: 7300 } ],
+          readinessProbe: { tcpSocket: { port: 7300 } }, volumeMounts: [ { name: code, mountPath: /code } ] }
+Y
+} > /var/lib/rancher/k3s/server/manifests/apps.yaml   # password x: a test machine that lives for minutes
 INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_SKIP_SELINUX_RPM=true INSTALL_K3S_SKIP_START=true sh install.sh; systemctl start k3s
 k() { k3s kubectl "$@"; }
 until_ok() { for i in $(seq 1 150); do "$@" >/dev/null 2>&1 && return; sleep 2; done; k get pods -A; echo "gave up on: $*"; exit 1; }
 for d in kube-system/coredns kube-system/local-path-provisioner kube-system/metrics-server kube-system/traefik default/podinfo; do
   until_ok k -n "${d%/*}" get deploy "${d#*/}"; k -n "${d%/*}" set env "deploy/${d#*/}" GODEBUG=multipathtcp=0; done
-until_ok k get deploy valkey; until_ok k get statefulset postgres
-for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres; do
+until_ok k get deploy valkey; until_ok k get deploy memory; until_ok k get statefulset postgres
+for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/memory default/deploy/valkey default/statefulset/postgres; do
   k -n "${d%%/*}" rollout status "${d#*/}" --timeout=300s; done
-until_ok sh -c '[ "$(k3s kubectl get pods -A --no-headers | grep -vc Completed)" = 8 ]'   # old copies of the changed pods are gone
+until_ok sh -c '[ "$(k3s kubectl get pods -A --no-headers | grep -vc Completed)" = 9 ]'   # old copies of the changed pods are gone
 k get pods -A -o wide; ss -tlnp | grep -c MPTCP || true; free -m; df -h / | tail -1; echo K3S-READY

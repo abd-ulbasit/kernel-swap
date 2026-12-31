@@ -20,7 +20,7 @@ kexec) $vm ssh "$load && nohup systemctl kexec >/dev/null 2>&1 &";;
 swap) $vm ssh "nohup kernel-swap swap --to $K >/root/swap.out 2>&1 </dev/null &";;
 esac || row
 old=$(jq -r .boot "$O/before.json"); ids=$(jq -c '[.pods[].containers[][0]]' "$O/before.json")
-# Done when all 8 pods are ready on the new boot. After a restart the API repeats the old status at first, so there every container must also be a new one.
+# Done when all 9 pods are ready on the new boot. After a restart the API repeats the old status at first, so there every container must also be a new one.
 for n in $(seq 1 300); do sleep 1; facts > "$O/now.json" || continue
-  jq -e --arg b "$old" --argjson ids "$ids" --arg w "$way" '.boot != $b and (.pods | length == 8 and all(.ready)) and ($w == "swap" or ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length))' "$O/now.json" >/dev/null && break; done
+  jq -e --arg b "$old" --argjson ids "$ids" --arg w "$way" '.boot != $b and (.pods | length == 9 and all(.ready)) and ($w == "swap" or ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length))' "$O/now.json" >/dev/null && break; done
 echo "{\"trigger\": $trigger, \"ready\": $(now)}" > "$O/marks.json"; rm -f "$O/now.json"; sleep "${SETTLE:-30}"; facts > "$O/after.json"; row
