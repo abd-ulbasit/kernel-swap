@@ -51,6 +51,11 @@ def postgres(host, wait=150):
     q("begin"); q("create temp table lab(i int)")                  # an open transaction: it exists only in this one server process
     def ask(): q("insert into lab values (1)"); n, i = q("select count(*)||' '||pg_backend_pid()||'@'||pg_postmaster_start_time()::text from lab")[0].split(" ", 1); return int(n), i
     return ask
+def hello(host, app):
+    "One new connection, one answer. It must not move the counters that the held connections watch."
+    if app == "postgres": return postgres(host, 2)()                # its table belongs to this one connection
+    s, f = connect(host, PORTS[app], 2)
+    with s: s.sendall(b"GET /healthz HTTP/1.0\r\n\r\n" if app == "podinfo" else b"PING\r\n"); assert need(f.readline()).split()[-1] in (b"OK", b"+PONG")
 APPS = dict(podinfo=http, valkey=valkey, postgres=postgres)
 def hold(host, app, stop, out):
     o = out[app] = dict(good=0, first=None, last=None, id=None, ids=0, holes=0, slow=[], error=""); before = None
@@ -67,7 +72,7 @@ def fresh(host, app, stop, out):
     "When did a new connection stop working, and when did it work again? Every change is kept."
     o = out[app] = dict(changes=[]); good = None
     while not stop():
-        try: APPS[app](host, 2)(); g = True
+        try: hello(host, app); g = True
         except Exception: g = False
         if g != good: o["changes"].append([now(), g]); good = g
         time.sleep(.2)

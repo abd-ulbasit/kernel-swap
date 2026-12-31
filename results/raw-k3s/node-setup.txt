@@ -1,0 +1,226 @@
++ V=v1.37.4+k3s1
++ B=https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1
++ case $(uname -m) in
+++ uname -m
++ F=k3s
++ I=k3s-airgap-images-amd64.tar.zst
++ S=ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107
++ T=9bd1081c012605c23abab108706f6b6e6a21901018c7525ae189893dbfe7dc08
++ mkdir -p /var/lib/rancher/k3s/agent/images /etc/rancher/k3s /var/lib/rancher/k3s/server/manifests
++ cd /root
++ get https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1/k3s /usr/local/bin/k3s ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107
++ '[' -s /usr/local/bin/k3s ']'
++ curl -sSfL --retry 5 -o /usr/local/bin/k3s https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1/k3s
++ echo 'ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107  /usr/local/bin/k3s'
++ sha256sum -c -
+/usr/local/bin/k3s: OK
++ chmod +x /usr/local/bin/k3s
++ get https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1/k3s-airgap-images-amd64.tar.zst /var/lib/rancher/k3s/agent/images/k3s-airgap-images-amd64.tar.zst 9bd1081c012605c23abab108706f6b6e6a21901018c7525ae189893dbfe7dc08
++ '[' -s /var/lib/rancher/k3s/agent/images/k3s-airgap-images-amd64.tar.zst ']'
++ curl -sSfL --retry 5 -o /var/lib/rancher/k3s/agent/images/k3s-airgap-images-amd64.tar.zst https://github.com/k3s-io/k3s/releases/download/v1.37.4%2Bk3s1/k3s-airgap-images-amd64.tar.zst
++ echo '9bd1081c012605c23abab108706f6b6e6a21901018c7525ae189893dbfe7dc08  /var/lib/rancher/k3s/agent/images/k3s-airgap-images-amd64.tar.zst'
++ sha256sum -c -
+/var/lib/rancher/k3s/agent/images/k3s-airgap-images-amd64.tar.zst: OK
++ curl -sSfL --retry 5 -o install.sh https://raw.githubusercontent.com/k3s-io/k3s/v1.37.4%2Bk3s1/install.sh
+++ ip -4 route get 1.1.1.1
+++ grep -o 'src [0-9.]*'
+++ cut '-d ' -f2
++ printf 'node-ip: %s\nwrite-kubeconfig-mode: "644"\n' 192.168.127.2
++ chart podinfo https://stefanprodan.github.io/podinfo 7.1.0
+++ sed 's/^/    /'
++ printf 'apiVersion: helm.cattle.io/v1\nkind: HelmChart\nmetadata: { name: %s, namespace: kube-system }\nspec:\n  repo: %s\n  chart: %s\n  version: "%s"\n  targetNamespace: default\n  valuesContent: |\n%s\n---\n' podinfo https://stefanprodan.github.io/podinfo podinfo 7.1.0 '    service: { type: NodePort, nodePort: 31198 }'
++ chart valkey https://valkey.io/valkey-helm/ 1.1.1
+++ sed 's/^/    /'
++ printf 'apiVersion: helm.cattle.io/v1\nkind: HelmChart\nmetadata: { name: %s, namespace: kube-system }\nspec:\n  repo: %s\n  chart: %s\n  version: "%s"\n  targetNamespace: default\n  valuesContent: |\n%s\n---\n' valkey https://valkey.io/valkey-helm/ valkey 1.1.1 '    service: { type: NodePort, nodePort: 31379 }'
++ chart postgres https://groundhog2k.github.io/helm-charts/ 1.6.10
+++ sed 's/^/    /'
++ printf 'apiVersion: helm.cattle.io/v1\nkind: HelmChart\nmetadata: { name: %s, namespace: kube-system }\nspec:\n  repo: %s\n  chart: %s\n  version: "%s"\n  targetNamespace: default\n  valuesContent: |\n%s\n---\n' postgres https://groundhog2k.github.io/helm-charts/ postgres 1.6.10 $'    service: { type: NodePort, nodePort: 31432 }\n    settings: { superuserPassword: { value: x } }\n    storage: { requestedSize: 1Gi, className: local-path }'
++ INSTALL_K3S_SKIP_DOWNLOAD=true
++ INSTALL_K3S_SKIP_SELINUX_RPM=true
++ INSTALL_K3S_SKIP_START=true
++ sh install.sh
+[INFO]  Skipping k3s download and verify
+[INFO]  Skipping installation of SELinux RPM
+[INFO]  Creating /usr/local/bin/kubectl symlink to k3s
+[INFO]  Creating /usr/local/bin/crictl symlink to k3s
+[INFO]  Creating /usr/local/bin/ctr symlink to k3s
+[INFO]  Creating killall script /usr/local/bin/k3s-killall.sh
+[INFO]  Creating uninstall script /usr/local/bin/k3s-uninstall.sh
+[INFO]  env: Creating environment file /etc/systemd/system/k3s.service.env
+[INFO]  systemd: Creating service file /etc/systemd/system/k3s.service
+[INFO]  systemd: Enabling k3s unit
+Created symlink '/etc/systemd/system/multi-user.target.wants/k3s.service' → '/etc/systemd/system/k3s.service'.
++ systemctl start k3s
++ for d in kube-system/coredns kube-system/local-path-provisioner kube-system/metrics-server kube-system/traefik default/podinfo
++ until_ok k -n kube-system get deploy coredns
+++ seq 1 150
++ for i in $(seq 1 150)
++ k -n kube-system get deploy coredns
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy coredns
++ return
++ k -n kube-system set env deploy/coredns GODEBUG=multipathtcp=0
++ k3s kubectl -n kube-system set env deploy/coredns GODEBUG=multipathtcp=0
+deployment.apps/coredns env updated
++ for d in kube-system/coredns kube-system/local-path-provisioner kube-system/metrics-server kube-system/traefik default/podinfo
++ until_ok k -n kube-system get deploy local-path-provisioner
+++ seq 1 150
++ for i in $(seq 1 150)
++ k -n kube-system get deploy local-path-provisioner
++ return
++ k -n kube-system set env deploy/local-path-provisioner GODEBUG=multipathtcp=0
++ k3s kubectl -n kube-system set env deploy/local-path-provisioner GODEBUG=multipathtcp=0
+deployment.apps/local-path-provisioner env updated
++ for d in kube-system/coredns kube-system/local-path-provisioner kube-system/metrics-server kube-system/traefik default/podinfo
++ until_ok k -n kube-system get deploy metrics-server
+++ seq 1 150
++ for i in $(seq 1 150)
++ k -n kube-system get deploy metrics-server
++ return
++ k -n kube-system set env deploy/metrics-server GODEBUG=multipathtcp=0
++ k3s kubectl -n kube-system set env deploy/metrics-server GODEBUG=multipathtcp=0
+deployment.apps/metrics-server env updated
++ for d in kube-system/coredns kube-system/local-path-provisioner kube-system/metrics-server kube-system/traefik default/podinfo
++ until_ok k -n kube-system get deploy traefik
+++ seq 1 150
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ sleep 2
++ for i in $(seq 1 150)
++ k -n kube-system get deploy traefik
++ return
++ k -n kube-system set env deploy/traefik GODEBUG=multipathtcp=0
++ k3s kubectl -n kube-system set env deploy/traefik GODEBUG=multipathtcp=0
+deployment.apps/traefik env updated
++ for d in kube-system/coredns kube-system/local-path-provisioner kube-system/metrics-server kube-system/traefik default/podinfo
++ until_ok k -n default get deploy podinfo
+++ seq 1 150
++ for i in $(seq 1 150)
++ k -n default get deploy podinfo
++ return
++ k -n default set env deploy/podinfo GODEBUG=multipathtcp=0
++ k3s kubectl -n default set env deploy/podinfo GODEBUG=multipathtcp=0
+deployment.apps/podinfo env updated
++ until_ok k get deploy valkey
+++ seq 1 150
++ for i in $(seq 1 150)
++ k get deploy valkey
++ return
++ until_ok k get statefulset postgres
+++ seq 1 150
++ for i in $(seq 1 150)
++ k get statefulset postgres
++ return
++ for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres
++ k -n kube-system rollout status deploy/coredns --timeout=300s
++ k3s kubectl -n kube-system rollout status deploy/coredns --timeout=300s
+deployment "coredns" successfully rolled out
++ for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres
++ k -n kube-system rollout status deploy/local-path-provisioner --timeout=300s
++ k3s kubectl -n kube-system rollout status deploy/local-path-provisioner --timeout=300s
+deployment "local-path-provisioner" successfully rolled out
++ for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres
++ k -n kube-system rollout status deploy/metrics-server --timeout=300s
++ k3s kubectl -n kube-system rollout status deploy/metrics-server --timeout=300s
+deployment "metrics-server" successfully rolled out
++ for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres
++ k -n kube-system rollout status deploy/traefik --timeout=300s
++ k3s kubectl -n kube-system rollout status deploy/traefik --timeout=300s
+Waiting for deployment "traefik" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "traefik" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "traefik" rollout to finish: 1 old replicas are pending termination...
+deployment "traefik" successfully rolled out
++ for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres
++ k -n default rollout status deploy/podinfo --timeout=300s
++ k3s kubectl -n default rollout status deploy/podinfo --timeout=300s
+deployment "podinfo" successfully rolled out
++ for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres
++ k -n default rollout status deploy/valkey --timeout=300s
++ k3s kubectl -n default rollout status deploy/valkey --timeout=300s
+deployment "valkey" successfully rolled out
++ for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres
++ k -n default rollout status statefulset/postgres --timeout=300s
++ k3s kubectl -n default rollout status statefulset/postgres --timeout=300s
+statefulset rolling update complete 1 pods at revision postgres-77b6b4cd86...
++ until_ok sh -c '[ "$(k3s kubectl get pods -A --no-headers | grep -vc Completed)" = 8 ]'
+++ seq 1 150
++ for i in $(seq 1 150)
++ sh -c '[ "$(k3s kubectl get pods -A --no-headers | grep -vc Completed)" = 8 ]'
++ sleep 2
++ for i in $(seq 1 150)
++ sh -c '[ "$(k3s kubectl get pods -A --no-headers | grep -vc Completed)" = 8 ]'
++ sleep 2
++ for i in $(seq 1 150)
++ sh -c '[ "$(k3s kubectl get pods -A --no-headers | grep -vc Completed)" = 8 ]'
++ sleep 2
++ for i in $(seq 1 150)
++ sh -c '[ "$(k3s kubectl get pods -A --no-headers | grep -vc Completed)" = 8 ]'
++ return
++ k get pods -A -o wide
++ k3s kubectl get pods -A -o wide
+NAMESPACE     NAME                                      READY   STATUS      RESTARTS      AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+default       podinfo-67ffbb5f6b-jsqw5                  1/1     Running     0             21s   10.42.0.18   lab    <none>           <none>
+default       postgres-0                                1/1     Running     0             32s   10.42.0.14   lab    <none>           <none>
+default       valkey-6b9bb94d47-mhgkb                   1/1     Running     0             32s   10.42.0.13   lab    <none>           <none>
+kube-system   coredns-7bdb69d5b6-cmdc6                  1/1     Running     0             46s   10.42.0.10   lab    <none>           <none>
+kube-system   helm-install-gateway-api-crd-tz2sx        0/1     Completed   0             47s   10.42.0.2    lab    <none>           <none>
+kube-system   helm-install-podinfo-7dbdb                0/1     Completed   0             47s   10.42.0.4    lab    <none>           <none>
+kube-system   helm-install-postgres-nhzsm               0/1     Completed   0             47s   10.42.0.3    lab    <none>           <none>
+kube-system   helm-install-traefik-crd-9445n            0/1     Completed   0             47s   10.42.0.6    lab    <none>           <none>
+kube-system   helm-install-traefik-s8dtt                0/1     Completed   2 (38s ago)   47s   10.42.0.5    lab    <none>           <none>
+kube-system   helm-install-valkey-d44m2                 0/1     Completed   0             46s   10.42.0.7    lab    <none>           <none>
+kube-system   local-path-provisioner-664f797bc8-6ss58   1/1     Running     0             46s   10.42.0.9    lab    <none>           <none>
+kube-system   metrics-server-fdd869fcd-j8jjm            1/1     Running     0             46s   10.42.0.8    lab    <none>           <none>
+kube-system   svclb-traefik-c3f4b443-2nbl9              2/2     Running     0             23s   10.42.0.15   lab    <none>           <none>
+kube-system   traefik-64f5b59bf6-fthjw                  1/1     Running     0             22s   10.42.0.17   lab    <none>           <none>
++ ss -tlnp
++ grep -c MPTCP
+0
++ true
++ free -m
+               total        used        free      shared  buff/cache   available
+Mem:            7927        1421        4127          33        2751        6505
+Swap:           7926           0        7926
++ df -h /
++ tail -1
+/dev/vda3        40G  2.3G   38G   6% /
++ echo K3S-READY
+K3S-READY
+EXIT 0
