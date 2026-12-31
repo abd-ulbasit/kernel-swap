@@ -4,7 +4,7 @@
 import collections, csv, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
-WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", busy="swap while eight programs write to the disk", kill="tool killed with `kill -9` before the jump")
+WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", busy="swap while eight programs write to the disk", kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed")
 def rows(name):
     with open(os.path.join(R, name), newline="") as h: return list(csv.DictReader(h))
 def grouped(rs, key):
@@ -41,7 +41,7 @@ def bad():
 def cuts():
     out = ["| The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |", "|---|---|---|---|---|"]
     for (step, delay), rs in grouped(rows("cuts.csv"), lambda r: (r["step"], r["delay_s"])):
-        ok = good(rs); step = f"none: `kill -9` of the tool at `{step[7:]}`" if step.startswith("killed-") else "`after`: a finished swap" if step == "after" else f"`{step}`"; n = sorted(int(r["commits"]) for r in ok)
+        ok = good(rs); kind, _, at = step.partition("-"); step = f"none: `kill -9` of the tool at `{at}`" if kind == "killed" else f"none: CRIU is killed at `{at}`, so one pod cannot be restored" if kind == "failed" else "`after`: a finished swap" if step == "after" else f"`{step}`"; n = sorted(int(r["commits"]) for r in ok)
         out.append(f"| {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def fill(old):

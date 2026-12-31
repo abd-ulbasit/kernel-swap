@@ -1,16 +1,17 @@
 #!/bin/bash
 # Runs a series on one node, in order, and goes on after a bad run. Exit 1 if one was bad.
-# usage: series.sh <run>...   a run is: reboot | kexec | swap | swap*10 | busy | use | plain | kill:<step> | kill:<step>:<delay s> | cut:<step> | cut:<step>:<delay s>
+# usage: series.sh <run>...   a run is: reboot | kexec | swap | swap*10 | busy | use | plain | kill:<step> | kill:<step>:<delay s> | fail:<step> | cut:<step> | cut:<step>:<delay s>
 # busy: a swap while other programs keep the disk of the node busy. plain: a bare "kexec -e" on a busy disk, see plain.sh.
 # use: no swap, but people use the pods that the swap before restored, see lab/guest/use.sh. It restarts two of them.
 # kill: the program is killed before the jump, see run.sh. cut: the power goes, or with cut:killed-<step> the program is killed after the jump, see cut.sh.
+# fail:<step> and cut:failed-<step>: CRIU is killed in that step, so one pod cannot be saved or restored.
 # Rows go to out/k3s.csv and out/cuts.csv, raw files to out/raw-k3s and out/raw-cuts. For cuts see ARGS in cut.sh.
 set -u; H=$(cd "$(dirname "$0")" && pwd); O=${OUT:-$PWD/out}; mkdir -p "$O"; bad=0; todo=()
 for x in "$@"; do
   case $x in
     reboot|kexec|swap|busy|use|plain) todo+=("$x");;
     swap\*[1-9]|swap\*[1-9][0-9]) for ((n=${x#*\*}; n>0; n--)); do todo+=(swap); done;;
-    kill:[a-z]*|cut:[a-z]*) todo+=("$x");;
+    kill:[a-z]*|fail:[a-z]*|cut:[a-z]*) todo+=("$x");;
     *) echo "unknown run '$x'" >&2; exit 2;;
   esac
 done

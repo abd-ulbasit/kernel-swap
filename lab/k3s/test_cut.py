@@ -30,6 +30,10 @@ class Judge(unittest.TestCase):
         self.bad("ready after", after=lambda a: a["pods"].pop()); self.bad("ready after", after=lambda a: a["pods"][2].update(ready=False))
     def test_old_memory_came_back(self): self.bad("1 containers from before", after=lambda a: a["pods"][3].update(containers=[["old3", 0]]))
     def test_restored_boot(self): self.bad("normal boot", left=lambda l: l.update(id="kernelswap.id=ab"))
+    def test_a_failed_restore_stays_in_its_boot(self):
+        good = dict(marks=lambda m: m.update(stays=True), left=lambda l: l.update(id="kernelswap.id=ab"), after=lambda a: a.update(kernel="7.2.11-300.fc45"))
+        with tempfile.TemporaryDirectory() as t: self.assertEqual(cutjudge.judge(self.folder(t, **good))["result"], "ok")
+        self.bad("not the boot of the swap", **{**good, "left": lambda l: None}); self.bad("not the boot of the swap", **{**good, "after": lambda a: None}); self.bad("normal boot", **{**good, "marks": lambda m: None})
     def test_left_behind(self):
         for k, v in dict(images=3, hold=1, criu_tables=2, paused=1, failed_units=["k3s.service"], plan=["used"]).items():
             with self.subTest(k): self.bad("left behind: " + k, left=lambda l: l.update({k: v}))

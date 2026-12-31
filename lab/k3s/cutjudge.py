@@ -20,7 +20,9 @@ def judge(folder):
     if sorted(kind(p["name"]) for p in a["pods"]) != sorted(WANT) or not all(p["ready"] for p in a["pods"]): why.append("pods not all ready after")
     ids = lambda f: {c[0] for p in f["pods"] for c in p["containers"]}
     if ids(b) & ids(a): why.append(f"{len(ids(b) & ids(a))} containers from before the cut")
-    if l["id"]: why.append("this was not a normal boot")
+    if m.get("stays"):                               # a restore that failed: still the boot of the swap, and so the new kernel
+        if not l["id"] or a["kernel"] == b["kernel"]: why.append("this is not the boot of the swap")
+    elif l["id"]: why.append("this was not a normal boot")
     why += left_behind(l)
     if db["result"] != "ok": why.append(f"database: {db['result']}")
     return dict(result="; ".join(why) or "ok", kernels=f"{b['kernel'].split('-')[0]}>{a['kernel'].split('-')[0]}", commits=db.get("confirmed", ""), ready_s=round(m["ready"] - m["start"], 1))
