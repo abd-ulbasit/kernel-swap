@@ -8,7 +8,7 @@ PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
 A=$($vm ssh uname -m); i=1; while [ -e "$RAW/$A-$way-$i" ]; do i=$((i+1)); done; O=$RAW/$A-$way-$i; mkdir -p "$O"; now() { "$PY" -c 'import time; print(time.time())'; }
 facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null; }
 row() { touch "$O/stop"; wait; uptime > "$O/host.txt"; echo "run ${GITHUB_RUN_ID:-local}" >> "$O/host.txt"; rm -f "$O/stop"
-  $vm ssh 'journalctl -b -o short-monotonic --no-pager -u k3s | tail -60; ls /var/lib/kernel-swap 2>/dev/null; cat /var/lib/kernel-swap/log.txt 2>/dev/null' > "$O/guest.txt" 2>&1
+  $vm ssh 'journalctl -b -o short-monotonic --no-pager -u k3s | tail -60; ls /var/lib/kernel-swap 2>/dev/null; cat /var/lib/kernel-swap-log/log.txt 2>/dev/null' > "$O/guest.txt" 2>&1
   "$PY" -I "$R/lab/k3s/judge.py" "$O" "$A-$way-$i" "$way" "$CSV"; exit; }
 facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/clients.py" "$H" "$O/stop" 600 > "$O/clients.json" 2> "$O/clients.err" & sleep 8
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
@@ -20,7 +20,8 @@ kexec) $vm ssh "$load && nohup systemctl kexec >/dev/null 2>&1 &";;
 swap) $vm ssh "nohup kernel-swap swap --to $K >/root/swap.out 2>&1 </dev/null &";;
 esac || row
 old=$(jq -r .boot "$O/before.json"); ids=$(jq -c '[.pods[].containers[][0]]' "$O/before.json")
+# After that it goes on watching for 120 s: a pod that came back broken is restarted only after its health check failed 3 times in a row, 10 s apart, for every pod here that has one.
 # Done when all 9 pods are ready on the new boot. After a restart the API repeats the old status at first, so there every container must also be a new one.
 for n in $(seq 1 300); do sleep 1; facts > "$O/now.json" || continue
   jq -e --arg b "$old" --argjson ids "$ids" --arg w "$way" '.boot != $b and (.pods | length == 9 and all(.ready)) and ($w == "swap" or ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length))' "$O/now.json" >/dev/null && break; done
-echo "{\"trigger\": $trigger, \"ready\": $(now)}" > "$O/marks.json"; rm -f "$O/now.json"; sleep "${SETTLE:-30}"; facts > "$O/after.json"; row
+echo "{\"trigger\": $trigger, \"ready\": $(now)}" > "$O/marks.json"; rm -f "$O/now.json"; sleep "${SETTLE:-120}"; facts > "$O/after.json"; row
