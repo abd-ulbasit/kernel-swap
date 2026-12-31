@@ -13,7 +13,7 @@ row() { touch "$O/stop"; wait; uptime > "$O/host.txt"; echo "run ${GITHUB_RUN_ID
 facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/clients.py" "$H" "$O/stop" 600 > "$O/clients.json" 2> "$O/clients.err" & sleep 8
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 load="kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-line=\"\$(sed 's/BOOT_IMAGE=[^ ]* //' /proc/cmdline)\""
-trigger=$(now)
+trigger=$(now); verify=null
 case $way in
 reboot) $vm ssh 'nohup systemctl reboot >/dev/null 2>&1 &';;
 kexec) $vm ssh "$load && nohup systemctl kexec >/dev/null 2>&1 &";;
@@ -24,4 +24,6 @@ old=$(jq -r .boot "$O/before.json"); ids=$(jq -c '[.pods[].containers[][0]]' "$O
 # Done when all 9 pods are ready on the new boot. After a restart the API repeats the old status at first, so there every container must also be a new one.
 for n in $(seq 1 300); do sleep 1; facts > "$O/now.json" || continue
   jq -e --arg b "$old" --argjson ids "$ids" --arg w "$way" '.boot != $b and (.pods | length == 9 and all(.ready)) and ($w == "swap" or ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length))' "$O/now.json" >/dev/null && break; done
-echo "{\"trigger\": $trigger, \"ready\": $(now)}" > "$O/marks.json"; rm -f "$O/now.json"; sleep "${SETTLE:-120}"; facts > "$O/after.json"; row
+ready=$(now); rm -f "$O/now.json"; sleep "${SETTLE:-120}"; facts > "$O/after.json"
+[ "$way" = swap ] && verify=$($vm ssh 'kernel-swap verify --json' 2>/dev/null | tail -1); jq -e . <<< "$verify" >/dev/null 2>&1 || verify='{"result": "no answer"}'
+jq -n --argjson t "$trigger" --argjson r "$ready" --arg to "$K" --arg c "0-$((${CPUS:-4} - 1))" --argjson v "$verify" '{trigger: $t, ready: $r, to: $to, cpus: $c, verify: $v}' > "$O/marks.json"; row

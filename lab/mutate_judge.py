@@ -4,7 +4,9 @@ import os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 H = os.path.join(os.path.dirname(os.path.abspath(__file__)), "k3s")
 J = [('if way not in ("swap", "reboot", "kexec")', "if False"), ("sorted(kind(p[\"name\"]) for p in b[\"pods\"]) != sorted(WANT) or ", ""), (' or not all(p["ready"] for p in b["pods"])', ""),
-     ('a["boot"] == b["boot"]', "False"), ('way != "reboot" and a["kernel"]', 'a["kernel"]'), ('way != "reboot" and a["kernel"] == b["kernel"]', "False"), ('a["cpus"] != b["cpus"]', "False"), ('a["cpus"] != b["cpus"]', 'a["cpus"] > b["cpus"]'),
+     ('a["boot"] == b["boot"]', "False"), ('way != "reboot" and a["kernel"]', 'a["kernel"]'), ('way != "reboot" and a["kernel"] == b["kernel"]', "False"), ('f["cpus"] != m["cpus"]', "False"), ('f["cpus"] != m["cpus"]', 'len(f["cpus"]) != len(m["cpus"])'), ('a["kernel"] != m["to"]', "False"), ('("before", b), ("after", a)', '("before", b),'), ('("before", b), ("after", a)', '("after", a),'),
+     ('f["dns"] != "10.43.0.1" or ', ""), (' or f["web"] != "404"', ""), ('if not f["rules"]', "if False"), ('a["rules"] != b["rules"]', "False"), ('a["rules"] != b["rules"]', 'len(a["rules"]) != len(b["rules"])'), ('m["verify"].get("result") != "ok"', "False"), ("gap[0][1] > LONGEST", "False"), ("gap[0][1] > LONGEST", "gap[0][1] >= LONGEST"),
+     ('h["good"] > 50', 'h["good"] > 3'), ('c["seconds"] - 5', 'c["seconds"] - 29'), ("s[0] < t + 30", "s[0] < t + 31"), ("s[0] < t + 30", "s[0] < t + 20"),
      ('"ns", "name"', '"name"'), ('"name", "uid"', '"name"'), ('"uid", "ip"', '"uid"'), ('"ip", "ready"', '"ip"'), ('"ready", "containers"', '"ready"'),
      ("if same != len(WANT) or", "if"), (' or len(a["pods"]) != len(WANT)', ""), ('elif sorted(kind(p["name"]) for p in a["pods"]) != sorted(WANT) or', "elif"), (' or not all(p["ready"] for p in a["pods"])', ""),
      ('if way != "swap" and same', "if False"), ('not h["error"] and ', ""), ('not h["holes"] and ', ""), ('h["ids"] == 1 and ', ""), ('h["good"] > 50 and ', ""), (' and h["last_at"] > c["seconds"] - 5', ""),

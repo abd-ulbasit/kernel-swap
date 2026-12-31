@@ -1,9 +1,10 @@
 # Decides if a run on the k3s node was good, and adds one row to a table. "The pod is Running" is not enough:
-# same pod, same container, no added restart, same address, and a client whose one connection went on in the same process without a hole.
+# same pod, same container, no added restart, same address, same firewall rules inside the pods, and a client whose one connection went on in the same process without a hole.
 # usage: judge.py <raw folder> <run name> <way: swap|reboot|kexec> <table.csv>
 import csv, json, os, sys
 WANT = ("coredns", "local-path-provisioner", "memory", "metrics-server", "podinfo", "postgres", "svclb-traefik", "traefik", "valkey")   # fixed here, so a lost pod cannot leave the list
-APPS = ("memory", "podinfo", "valkey", "postgres"); COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
+APPS = ("memory", "podinfo", "valkey", "postgres"); LONGEST = 90   # s a client may wait at most: a normal reboot takes the apps away for 41 to 46 s
+COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
 def kind(name): return next((w for w in WANT if name.startswith(w + "-")), name)   # no name in WANT is the start of another
 def judge(folder, way):
     if way not in ("swap", "reboot", "kexec"): raise SystemExit(f"unknown way {way}")
@@ -16,9 +17,15 @@ def judge(folder, way):
     if sorted(kind(p["name"]) for p in b["pods"]) != sorted(WANT) or not all(p["ready"] for p in b["pods"]): why.append("not the expected pods before")
     if a["boot"] == b["boot"]: why.append("same boot")
     if way != "reboot" and a["kernel"] == b["kernel"]: why.append("same kernel")
-    if a["cpus"] != b["cpus"]: why.append(f"cpus {b['cpus']} became {a['cpus']}")
+    if way != "reboot" and a["kernel"] != m["to"]: why.append(f"kernel {a['kernel']}, wanted {m['to']}")
+    for when, f in (("before", b), ("after", a)):
+        if f["cpus"] != m["cpus"]: why.append(f"cpus {f['cpus']} {when}, the machine has {m['cpus']}")
+        if f["dns"] != "10.43.0.1" or f["web"] != "404": why.append(f"{when}: coredns says {f['dns']}, traefik {f['web']}")      # 404: Traefik answers, and has no page for us
+        if not f["rules"]: why.append(f"{when}: no firewall rules inside the load balancer pod")
     key = lambda p: json.dumps([p[x] for x in ("ns", "name", "uid", "ip", "ready", "containers")]); same = len({key(p) for p in b["pods"]} & {key(p) for p in a["pods"]})
     if way == "swap":
+        if a["rules"] != b["rules"]: why.append(f"firewall rules inside pods: {len(b['rules'])} became {len(a['rules'])}, or changed")
+        if m["verify"].get("result") != "ok": why.append(f"the tool itself says: {str(m['verify'])[:200]}")
         if same != len(WANT) or len(a["pods"]) != len(WANT): why.append(f"pods unchanged {same} of {len(WANT)}, now {len(a['pods'])}")
     elif sorted(kind(p["name"]) for p in a["pods"]) != sorted(WANT) or not all(p["ready"] for p in a["pods"]): why.append("pods not all ready after")
     if way != "swap" and same: why.append(f"stale status, {same} pods look untouched")
@@ -28,6 +35,7 @@ def judge(folder, way):
         if not gap: why.append(f"{x}: no gap at the swap")
         if other: why.append(f"{x}: slow {other} more times")
         waits += [s[1] for s in gap[:1]]
+        if gap and gap[0][1] > LONGEST: why.append(f"{x}: waited {gap[0][1]} s")
     if way == "swap" and c["held"].get("memory", {}).get("crc") != ["crc-ok", "crc-ok"]: why.append("memory checksum not good before and after")
     if way == "swap" and len(held) != len(APPS): why.append(f"held connections {held}")
     outs = []

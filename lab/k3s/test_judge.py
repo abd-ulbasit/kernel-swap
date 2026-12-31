@@ -5,10 +5,10 @@ import judge
 PODS = "coredns local-path-provisioner memory metrics-server podinfo postgres svclb-traefik traefik valkey".split()
 def pod(name, i): return dict(ns="x", name=f"{name}-{i}", uid=f"u{i}", phase="Running", ready=True, ip=f"10.42.0.{i}", containers=[[f"c{i}", 0]])
 def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slow=[[8.0, 12.5]], error="", at=.1, last_at=60)
-GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
-            after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
+GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
+            after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
             clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres")}}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
-            marks=dict(trigger=1008.0, ready=1025.0))
+            marks=dict(trigger=1008.0, ready=1025.0, to="7.3.11-300.fc45.x86_64", cpus="0-3", verify=dict(result="ok", changes=[])))
 class T(unittest.TestCase):
     def run_it(self, way="swap", drop=(), **change):
         d = copy.deepcopy(GOOD)
@@ -26,6 +26,7 @@ class T(unittest.TestCase):
         for f in ("before", "after", "clients", "marks"):
             with self.subTest(f): self.assertIn("no " + f, self.run_it(drop=(f,))["result"])
     def test_same_kernel(self): self.bad("kernel", after=lambda a: a.update(kernel="7.2.11-300.fc45.x86_64"))
+    def test_same_kernel_even_if_wanted(self): self.bad("same kernel", after=lambda a: a.update(kernel="7.2.11-300.fc45.x86_64"), marks=lambda m: m.update(to="7.2.11-300.fc45.x86_64"))
     def test_no_new_boot(self): self.bad("boot", after=lambda a: a.update(boot="b1"))
     def test_lost_cpus(self): self.bad("cpus", after=lambda a: a.update(cpus="0"))
     def test_missing_pod_before(self): self.bad("expected", before=lambda b: b["pods"].pop(), after=lambda b: b["pods"].pop())
@@ -56,6 +57,20 @@ class T(unittest.TestCase):
                 for k, v in d.items():
                     with open(f"{t}/{k}.json", "w") as h: json.dump(v, h)
                 r = subprocess.run([sys.executable, "-I", judge.__file__, t, "r1", "swap", t + "/x.csv"], capture_output=True, text=True); self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+    # From the second review: each of these was called good.
+    def test_wrong_new_kernel(self): self.bad("wanted 7.3.11", after=lambda a: a.update(kernel="7.3.10-300.fc45.x86_64"))
+    def test_one_cpu_all_along(self): self.bad("cpus 0 before", before=lambda b: b.update(cpus="0"), after=lambda a: a.update(cpus="0")); self.bad("cpus 0-1 after", after=lambda a: a.update(cpus="0-1"))
+    def test_client_waits_too_long(self): self.bad("waited 90.5", clients=lambda c: (c["held"]["valkey"].update(slow=[[8.0, 90.5]]))); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(slow=[[8.0, 90.0]]))["result"], "ok")
+    def test_rules_inside_pods(self):
+        self.bad("2 became 1", after=lambda a: a["rules"].pop()); self.bad("or changed", after=lambda a: a["rules"].__setitem__(0, "x")); self.bad("no firewall rules", before=lambda b: b.update(rules=[]), after=lambda a: a.update(rules=[]))
+        self.bad("after: no firewall rules", "kexec", after=lambda a: a.update(rules=[]))
+    def test_dns_and_web(self):
+        for k in ("before", "after"):
+            with self.subTest(k): self.bad(k + ": coredns", **{k: lambda f: f.update(dns="TimeoutError")}); self.bad("traefik 000", **{k: lambda f: f.update(web="000")})
+    def test_tool_must_agree(self): self.bad("the tool itself says", marks=lambda m: m.update(verify=dict(result="1 change"))); self.bad("the tool itself says", marks=lambda m: m.update(verify={}))
+    def test_limits_of_a_held_connection(self):
+        self.bad("held", clients=lambda c: c["held"]["valkey"].update(good=50)); self.bad("held", clients=lambda c: c["held"]["valkey"].update(last_at=55)); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(good=51, last_at=55.1))["result"], "ok")
+    def test_gap_limit(self): self.bad("no gap", clients=lambda c: c["held"]["valkey"].update(slow=[[38.0, 3.0]])); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(slow=[[37.9, 3.0]]))["result"], "ok")
     def test_memory_checksum(self):
         for c in (["crc-ok", "CRC-BAD"], ["CRC-BAD", "crc-ok"], ["crc-ok"], []):
             with self.subTest(c): self.bad("memory", clients=lambda x: x["held"]["memory"].update(crc=c))
