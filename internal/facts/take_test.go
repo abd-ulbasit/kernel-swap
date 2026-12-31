@@ -31,6 +31,7 @@ func newWorld(t *testing.T) *world {
 		t.Fatal(err)
 	}
 	w.write(t, "sys/devices/system/cpu/online", "0-3\n")
+	w.write(t, "proc/sys/kernel/osrelease", "7.2.11-300.fc45.aarch64\n")
 	n, err := node.Read(w.l)
 	if err != nil {
 		t.Fatal(err)
@@ -69,12 +70,13 @@ func (w *world) pretend(t *testing.T, p node.Pod) {
 	w.outputs[nsenter(p.NetNS, "ss -H -O -t -u -a -n -i")] = ss.String()
 	w.outputs[nsenter(p.NetNS, "ip -j addr")] = saved(t, "addr."+name+".json")
 	w.outputs[nsenter(p.NetNS, "ip -j route")] = saved(t, "route."+name+".json")
-	sysctls := "0\n0 2147483647\n"
+	forward := "0"
 	if strings.HasPrefix(p.Name, "svclb") {
 		w.outputs["nsenter --net=/run/netns/"+name+" iptables-nft-save"] = podRules
-		sysctls = "1\n" + sysctls
+		forward = "1"
 	}
-	w.outputs[fmt.Sprintf("nsenter --net=%s --ipc=/proc/%d/ns/ipc cat ", p.NetNS, p.Containers[0].Pid)] = sysctls
+	w.outputs[nsenter(p.NetNS, "find /proc/sys/net/core ")] = "/proc/sys/net/ipv4/ip_forward:" + forward +
+		"\n/proc/sys/net/ipv4/ping_group_range:0\t2147483647\n"
 }
 
 // podRules are the rules the load balancer pod of k3s has inside its own network.

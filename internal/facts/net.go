@@ -3,16 +3,26 @@ package facts
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
 // network takes what is inside the pod's network: sockets, addresses, routes, translated connections, rules.
 func (t taker) network(out Facts, prefix, netns string) error {
 	enter := "--net=" + netns
-	if err := t.command(out, prefix, parseSS, "nsenter", enter, "ss", "-H", "-O", "-t", "-u", "-a", "-n", "-i"); err != nil {
+	release, err := os.ReadFile(t.l.Path("/proc/sys/kernel/osrelease"))
+	if err != nil {
+		return err
+	}
+	parse := func(data []byte) (map[string]string, error) {
+		return parseSS(data, node.AtLeast(string(release), 6, 2)) // older ones do not tell the window
+	}
+	if err := t.command(out, prefix, parse, "nsenter", enter, "ss", "-H", "-O", "-t", "-u", "-a", "-n", "-i"); err != nil {
 		return err
 	}
 	if err := t.command(out, prefix+"net/", parseAddr, "nsenter", enter, "ip", "-j", "addr"); err != nil {
@@ -34,7 +44,8 @@ const smallMark = " window small"
 
 // parseSS reads "ss -H -O -t -u -a -n -i": kind, state, two queues, local, peer, then details.
 // TIME-WAIT is left out: it ends by itself. Every other state is a socket that has to live on.
-func parseSS(data []byte) (map[string]string, error) {
+// tells is whether this kernel tells the size of the window.
+func parseSS(data []byte, tells bool) (map[string]string, error) {
 	out := map[string]string{}
 	unconnected := map[string]int{} // several sockets may share one address
 	for _, line := range strings.Split(string(data), "\n") {
@@ -55,7 +66,7 @@ func parseSS(data []byte) (map[string]string, error) {
 			unconnected[kind+"/"+local]++
 		case kind == "tcp" && state == "ESTAB":
 			var value string
-			if value, err = established(f[6:]); err == nil {
+			if value, err = established(f[6:], tells); err == nil {
 				err = add(out, "tcp/"+local+">"+peer, value)
 			}
 		default:
@@ -84,7 +95,7 @@ func addCounts(out map[string]string, counts map[string]int) error {
 
 // established is the value of an open TCP connection. One without a window scale or without a
 // window in the list is as suspect as one with a small window.
-func established(details []string) (string, error) {
+func established(details []string, tells bool) (string, error) {
 	value, scale, window := "ESTAB", false, uint64(0)
 	for _, d := range details {
 		if strings.HasPrefix(d, "wscale:") {
@@ -98,7 +109,7 @@ func established(details []string) (string, error) {
 			window = n
 		}
 	}
-	if !scale || window < smallWindow {
+	if !scale || tells && window < smallWindow {
 		value += smallMark
 	}
 	return value, nil

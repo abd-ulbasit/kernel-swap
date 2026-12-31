@@ -26,7 +26,7 @@ func TestEveryCgroupFile(t *testing.T) {
 func TestWindowLimit(t *testing.T) {
 	for window, want := range map[string]string{"5": "ESTAB wscale:9,9 window small",
 		"2047": "ESTAB wscale:9,9 window small", "2048": "ESTAB wscale:9,9"} {
-		got, err := parseSS([]byte("tcp ESTAB 0 0 a:1 b:2 wscale:9,9 rcv_wnd:" + window + "\n"))
+		got, err := parseSS([]byte("tcp ESTAB 0 0 a:1 b:2 wscale:9,9 rcv_wnd:"+window+"\n"), true)
 		if err != nil || got["tcp/a:1>b:2"] != want {
 			t.Errorf("window %s: %q, %v", window, got["tcp/a:1>b:2"], err)
 		}
@@ -42,7 +42,7 @@ func TestAddedTwiceIsAnError(t *testing.T) {
 		t.Error(err, out)
 	}
 	for name, err := range map[string]error{
-		"socket": second(parseSS([]byte("tcp ESTAB 0 0 a b\ntcp ESTAB 0 0 a b\n"))),
+		"socket": second(parseSS([]byte("tcp ESTAB 0 0 a b\ntcp ESTAB 0 0 a b\n"), true)),
 		"nat":    second(parseConntrack([]byte(snat + snat))),
 	} {
 		if err == nil {

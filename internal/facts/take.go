@@ -101,6 +101,9 @@ func (t taker) container(out Facts, prefix string, c node.Container) error {
 		name = "(sandbox)" // no container can have this name
 	}
 	base := prefix + "container/" + name + "/"
+	if c.Ended {
+		return add(out, base+"ended", c.ID)
+	}
 	if err := add(out, base+"id", c.ID); err != nil {
 		return fmt.Errorf("two containers are called %s: %w", name, err)
 	}

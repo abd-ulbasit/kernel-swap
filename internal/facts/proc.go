@@ -108,7 +108,11 @@ func (t taker) mounts(out Facts, base string, pid int) error {
 		if n := seen[m.Target]; n > 1 {
 			key += "#" + strconv.Itoa(n)
 		}
-		value := "type=" + m.Type + " source=" + m.Source + " options=" + chosen(m.Options) + " root=" + m.Root
+		source := m.Source
+		if strings.HasPrefix(source, "/dev/") {
+			source = "a disk" // the kernel gives out names such as sda in any order. root= tells which one it is
+		}
+		value := "type=" + m.Type + " source=" + source + " options=" + chosen(m.Options) + " root=" + m.Root
 		if masked(m) {
 			value = "hidden behind /dev/null"
 		}

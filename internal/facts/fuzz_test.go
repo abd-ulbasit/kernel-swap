@@ -23,7 +23,7 @@ func FuzzSS(f *testing.F) {
 	seed(f, "ss.cni-27f8c294-9d9b-ade4-9e4c-c9b28c621af5.txt")
 	f.Add([]byte("tcp ESTAB 0 0 a b rcv_wnd:x wscale:\nudp UNCONN 0 0 a b\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
-		got, err := parseSS(data)
+		got, err := parseSS(data, true)
 		clean(t, got, err)
 	})
 }

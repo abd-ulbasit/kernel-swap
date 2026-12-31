@@ -1,10 +1,8 @@
 package facts
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -114,12 +112,21 @@ func TestPlantedFaults(t *testing.T) {
 		{name: "firewall rule gone", plant: func(w *world, t *testing.T) {
 			dropLine(t, w, "", "-A KUBE-FORWARD ")
 		}, want: []string{"host/firewall/iptables-legacy filter/KUBE-FORWARD"}},
-		{name: "firewall rules in another order", plant: func(w *world, t *testing.T) {
-			lines := strings.Split(w.outputs["iptables-legacy-save"], "\n")
-			i := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, "-A KUBE-FORWARD ") && !strings.Contains(l, "nfacct") })
-			lines[i], lines[i+1] = lines[i+1], lines[i]
-			w.outputs["iptables-legacy-save"] = strings.Join(lines, "\n")
-		}, want: []string{"host/firewall/iptables-legacy filter/KUBE-FORWARD"}},
+		{name: "one of two equal firewall rules gone", setup: func(w *world, t *testing.T) {
+			w.outputs["iptables-nft-save"] = "*filter\n-A X -j DROP\n-A X -j DROP\nCOMMIT\n"
+		}, plant: func(w *world, t *testing.T) {
+			w.outputs["iptables-nft-save"] = "*filter\n-A X -j DROP\nCOMMIT\n"
+		}, want: []string{"host/firewall/iptables-nft filter/X -j DROP #2"}},
+		{name: "the same disk under another name", setup: func(w *world, t *testing.T) {
+			appendTo(t, w, "proc/9014/mountinfo", "9 9 8:1 /data /data rw - ext4 /dev/sda1 rw\n")
+		}, plant: func(w *world, t *testing.T) {
+			w.replace(t, "proc/9014/mountinfo", "/dev/sda1", "/dev/sdb1")
+		}},
+		{name: "another folder of a disk", setup: func(w *world, t *testing.T) {
+			appendTo(t, w, "proc/9014/mountinfo", "9 9 8:1 /data /data rw - ext4 /dev/sda1 rw\n")
+		}, plant: func(w *world, t *testing.T) {
+			w.replace(t, "proc/9014/mountinfo", "8:1 /data /data", "8:1 / /data")
+		}, want: []string{"mount/data"}},
 		{name: "firewall policy", plant: func(w *world, t *testing.T) {
 			w.output(t, "iptables-legacy-save", ":FORWARD ACCEPT", ":FORWARD DROP")
 		}, want: []string{"host/firewall/iptables-legacy filter/FORWARD"}},
@@ -152,16 +159,16 @@ func TestPlantedFaults(t *testing.T) {
 		}, want: []string{"host/net/cni0/addr"}},
 		{name: "rules of a pod lost", plant: func(w *world, t *testing.T) {
 			w.outputs[svclbSave(w, t)] = ""
-		}, want: []string{"net/firewall/iptables-nft filter/FORWARD", "net/firewall/iptables-nft nat/PREROUTING"}},
+		}, want: []string{"filter/FORWARD -d 10.43", "filter/FORWARD -p tcp", "net/firewall/iptables-nft nat/PREROUTING"}},
 		{name: "a NAT rule of a pod changed", plant: func(w *world, t *testing.T) {
 			w.output(t, svclbSave(w, t), "10.43.222.33:443", "10.43.222.34:443")
-		}, want: []string{"net/firewall/iptables-nft nat/PREROUTING"}},
+		}, want: []string{"nat/PREROUTING -p tcp -m tcp --dport 443 -j DNAT --to-destination 10.43.222.33:443", "10.43.222.34:443"}},
 		{name: "a rule in another flavour", plant: func(w *world, t *testing.T) {
 			w.outputs["ip6tables-nft-save"] = "*filter\n:INPUT DROP [0:0]\nCOMMIT\n"
 		}, want: []string{"host/firewall/ip6tables-nft filter/INPUT"}},
 		{name: "sysctl back to default", plant: func(w *world, t *testing.T) {
 			p := w.pod(t, "svclb")
-			w.output(t, fmt.Sprintf("nsenter --net=%s --ipc=/proc/%d/ns/ipc cat ", p.NetNS, p.Containers[0].Pid), "1\n", "0\n")
+			w.output(t, nsenter(p.NetNS, "find /proc/sys/net/core "), "ip_forward:1", "ip_forward:0")
 		}, want: []string{"sysctl/net.ipv4.ip_forward"}},
 		{name: "token changed", setup: func(w *world, t *testing.T) { w.write(t, token(w, t)+"/..2026/token", "abc") },
 			plant: func(w *world, t *testing.T) { w.write(t, token(w, t)+"/..2026/token", "abd") },

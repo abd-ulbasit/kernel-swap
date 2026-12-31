@@ -10,30 +10,33 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/abd-ulbasit/kernel-swap/internal/netset"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
 // sysctlName keeps a name from leaving /proc/sys or looking like a flag.
 var sysctlName = regexp.MustCompile(`^[a-z][A-Za-z0-9_./-]*$`)
 
-// sysctls reads the settings the pod asks for, as they are inside it now. One command per pod:
-// net settings are seen from its network, the others from its IPC namespace.
+// sysctls reads the settings inside the pod: all of its network, and of the others those it asks for.
 func (t taker) sysctls(out Facts, prefix string, p node.Pod) error {
+	if !p.HostNetwork {
+		values, err := netset.Read(t.ctx, t.r, p.NetNS)
+		if err == nil {
+			err = addAll(out, prefix+"sysctl/", values)
+		}
+		if err != nil {
+			return err
+		}
+	}
 	names, err := asked(p)
 	if err != nil {
 		return err
 	}
-	if p.HostNetwork {
-		names = slices.DeleteFunc(names, func(n string) bool { return strings.HasPrefix(n, "net.") })
-	}
+	names = slices.DeleteFunc(names, func(n string) bool { return strings.HasPrefix(n, "net.") || strings.HasPrefix(n, "net/") })
 	if len(names) == 0 {
 		return nil
 	}
-	var args []string
-	if !p.HostNetwork {
-		args = append(args, "--net="+p.NetNS)
-	}
-	args = append(args, fmt.Sprintf("--ipc=/proc/%d/ns/ipc", p.Containers[0].Pid), "cat")
+	args := []string{fmt.Sprintf("--ipc=/proc/%d/ns/ipc", p.Containers[0].Pid), "cat"}
 	for _, name := range names {
 		if !strings.Contains(name, "/") {
 			name = strings.ReplaceAll(name, ".", "/")

@@ -46,6 +46,9 @@ func levels(cgroup string) (own, shared []string, err error) {
 func (t taker) podCgroups(out Facts, prefix string, containers []node.Container) error {
 	var all []string
 	for _, c := range containers {
+		if c.Ended { // its group went with it, and the pod's own is that of the sandbox too
+			continue
+		}
 		own, _, err := levels(c.Cgroup)
 		if err != nil {
 			return err
@@ -66,6 +69,9 @@ func (t taker) sharedCgroups(out Facts) error {
 	done := map[string]bool{}
 	for _, p := range t.n.Pods {
 		for _, c := range p.Containers {
+			if c.Ended {
+				continue
+			}
 			_, shared, err := levels(c.Cgroup)
 			if err != nil {
 				return err

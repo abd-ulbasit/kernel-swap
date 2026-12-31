@@ -28,32 +28,76 @@ func lost(c Change, all []Change, after Facts) bool {
 		return translationLost(pair, c, after)
 	}
 	pod, kind, rest := split(c.Key)
+	if withEnded(pod, kind, rest, c, after) {
+		return false
+	}
 	switch kind {
 	case "tcp":
 		return worse(c)
 	case "udp":
 		return serverGone(rest, c)
+	case "listen":
+		return c.After == missing // a program that was just starting may open its port now
 	case "nat":
 		return podTranslationLost(pod, strings.TrimPrefix(rest, "tcp/"), c, all)
 	case "container":
 		_, fact, _ := strings.Cut(rest, "/")
-		if fact == "processes" {
-			return c.After == "0"
-		}
-		if strings.HasPrefix(fact, "output/") {
-			return c.After == "/dev/null" // a program may send its output elsewhere itself, but hardly there
-		}
-		return fact == "process/1" || !strings.HasPrefix(fact, "process/")
+		return containerLost(fact, c)
+	case "sysctl":
+		return c.Before != missing && c.After != missing // one of the two kernels does not have it
 	case "shm":
-		return strings.HasPrefix(c.After, "size=0 ") || emptied(pod+"shm/", after)
+		return false // restore looked whether all files were there, before any program ran
 	case "volume":
 		// Kubernetes fills the others and the pod only reads them.
-		if folder, ok := strings.CutPrefix(rest, "kubernetes.io~empty-dir/"); ok {
-			name, _, _ := strings.Cut(folder, "/")
-			return emptied(pod+"volume/kubernetes.io~empty-dir/"+name+"/", after)
-		}
+		return !strings.HasPrefix(rest, "kubernetes.io~empty-dir/")
+	}
+	if kind == "cgroup" || strings.HasPrefix(c.Key, "host/cgroup/") || strings.Contains(c.Key, "/firewall/") {
+		return c.Before != missing // a newer kernel offers more settings, and other programs add rules of their own
 	}
 	return true
+}
+
+func containerLost(fact string, c Change) bool {
+	switch {
+	case fact == "ended":
+		return false // it is told to the person who swaps, and k3s does what the pod asks for
+	case fact == "processes":
+		return c.After == "0"
+	case strings.HasPrefix(fact, "output/"):
+		return c.After == "/dev/null" // a program may send its output elsewhere itself, but hardly there
+	case strings.HasPrefix(fact, "process/"):
+		return fact == "process/1" && c.After == missing // some programs write what they do into their title
+	}
+	return true
+}
+
+// withEnded: a program of the pod came to its end after it was restored, as that of a Job does, and
+// took this with it. A pod that was not restored at all has no such mark.
+func withEnded(pod, kind, rest string, c Change, after Facts) bool {
+	if c.After != missing {
+		return false
+	}
+	name, _, _ := strings.Cut(rest, "/")
+	for key, id := range after {
+		of, ok := strings.CutPrefix(key, pod+"container/")
+		of, isEnded := strings.CutSuffix(of, "/ended")
+		if !ok || !isEnded {
+			continue
+		}
+		switch kind {
+		case "container":
+			if of == name {
+				return true
+			}
+		case "cgroup":
+			if strings.Contains(rest, id) {
+				return true
+			}
+		case "udp", "listen": // nobody can say whose these were
+			return true
+		}
+	}
+	return false
 }
 
 // split cuts "pod/<namespace>/<name>/<kind>/<rest>". Other keys have no kind.
@@ -70,17 +114,6 @@ func worse(c Change) bool {
 	was, isOpen := strings.CutPrefix(c.Before, "ESTAB")
 	is, stillOpen := strings.CutPrefix(c.After, "ESTAB")
 	return isOpen && stillOpen && is != strings.TrimSuffix(was, smallMark)
-}
-
-// emptied: a file differs and the folder has none now. A program removes some of its files, but a
-// mount that was not filled again has none.
-func emptied(folder string, after Facts) bool {
-	for key := range after {
-		if strings.HasPrefix(key, folder) {
-			return false
-		}
-	}
-	return true
 }
 
 // translationLost: the entry is gone or leads elsewhere while the pod's end is still open, so
