@@ -90,11 +90,20 @@ func (t taker) mounts(out Facts, base string, pid int) error {
 			key += "#" + strconv.Itoa(n)
 		}
 		value := "type=" + m.Type + " source=" + m.Source + " options=" + chosen(m.Options) + " root=" + m.Root
+		if masked(m) {
+			value = "hidden behind /dev/null"
+		}
 		if err := add(out, key, value); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// masked: runc hides files such as /proc/keys behind the null device. It takes the container's own,
+// and CRIU the host's after a restore. Both hide the file.
+func masked(m node.Mount) bool {
+	return m.Root == "/null" && (m.Type == "tmpfs" || m.Type == "devtmpfs")
 }
 
 // chosen keeps the mount options that change what a program may do or see. The rest is the

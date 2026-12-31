@@ -72,16 +72,17 @@ func (s saver) writeJSON(name string, v any) error {
 	return s.write(name, data)
 }
 
-// cgroupValues are the settings that are written back after a restore.
-var cgroupValues = []string{"cpu.weight", "cpu.max", "memory.max", "memory.high", "memory.low",
-	"memory.min", "memory.swap.max", "pids.max"}
+// CgroupValues are the settings that are written back after a restore. The kubelet limits the CPUs of
+// all pods together with cpuset.cpus, and nobody else sets it again before k3s starts.
+var CgroupValues = []string{"cpu.weight", "cpu.max", "memory.max", "memory.high", "memory.low",
+	"memory.min", "memory.swap.max", "memory.oom.group", "pids.max", "cpuset.cpus", "cpuset.mems"}
 
 // cgroups keeps the settings of every level below the pods' slice, keyed by path below /sys/fs/cgroup.
 func (s saver) cgroups() error {
 	root := s.l.Path("/sys/fs/cgroup")
 	values := map[string]string{}
 	err := filepath.WalkDir(filepath.Join(root, "kubepods.slice"), func(file string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !slices.Contains(cgroupValues, d.Name()) {
+		if err != nil || d.IsDir() || !slices.Contains(CgroupValues, d.Name()) {
 			return err
 		}
 		data, err := os.ReadFile(file)

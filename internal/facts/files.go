@@ -14,7 +14,8 @@ import (
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
-var cgroupFiles = []string{
+// CgroupFiles are the settings that are compared. What is here must come back: see save.CgroupValues.
+var CgroupFiles = []string{
 	"cpu.weight", "cpu.max", "cpu.idle", "memory.max", "memory.high", "memory.low",
 	"memory.min", "memory.swap.max", "memory.oom.group", "pids.max", "cpuset.cpus", "cpuset.mems",
 	"cgroup.freeze",
@@ -89,7 +90,7 @@ func (t taker) cgroup(out Facts, prefix, level string) error {
 	if _, err := os.Stat(dir); err != nil {
 		return err
 	}
-	for _, name := range cgroupFiles {
+	for _, name := range CgroupFiles {
 		data, err := os.ReadFile(filepath.Join(dir, name))
 		if errors.Is(err, fs.ErrNotExist) {
 			continue

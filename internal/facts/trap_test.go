@@ -176,6 +176,18 @@ func TestPlantedFaults(t *testing.T) {
 		{name: "another root of a mount", plant: func(w *world, t *testing.T) {
 			w.replace(t, "proc/9014/mountinfo", " / /proc ", " /sys /proc ")
 		}, want: []string{"mount/proc"}},
+		{name: "a file hidden by the host's null device instead of the container's", plant: func(w *world, t *testing.T) {
+			w.replace(t, "proc/9014/mountinfo", " /null /proc/keys rw,nosuid - tmpfs tmpfs rw,seclabel,size=65536k", " /null /proc/keys rw,nosuid - devtmpfs devtmpfs rw,size=4096k")
+		}},
+		{name: "a hidden file is seen again", plant: func(w *world, t *testing.T) {
+			dropLine(t, w, "proc/9014/mountinfo", " /proc/keys ")
+		}, want: []string{"mount/proc/keys"}},
+		{name: "a hidden file shows a file called null", plant: func(w *world, t *testing.T) {
+			w.replace(t, "proc/9014/mountinfo", " /null /proc/keys rw,nosuid - tmpfs ", " /null /proc/keys rw,nosuid - ext4 ")
+		}, want: []string{"mount/proc/keys"}},
+		{name: "a hidden file shows another device", plant: func(w *world, t *testing.T) {
+			w.replace(t, "proc/9014/mountinfo", " /null /proc/keys ", " /kmsg /proc/keys ")
+		}, want: []string{"mount/proc/keys"}},
 		{name: "mount options the kernel words as it likes", plant: func(w *world, t *testing.T) {
 			w.replace(t, "proc/9014/mountinfo", " - proc proc rw", " - proc proc rw,newoption")
 		}},

@@ -54,8 +54,13 @@ func lines(f *run.Fake) []string {
 
 func TestPrepare(t *testing.T) {
 	m, f := newReal(t)
-	for range 2 {
-		must(t, m.prepare(context.Background(), "/usr/local/bin/kernel-swap"))
+	must(t, m.prepare(context.Background(), "/usr/local/bin/kernel-swap"))
+	done := len(f.Calls())
+	must(t, m.prepare(context.Background(), "/usr/local/bin/kernel-swap"))
+	for _, line := range lines(f)[done:] {
+		if !strings.HasPrefix(line, "systemctl is-enabled ") {
+			t.Errorf("the second time there is nothing to do: %q", line)
+		}
 	}
 	for _, unit := range []string{"kernel-swap-hold.service", "kernel-swap-boot.service"} {
 		if !strings.Contains(get(m.l.Path("/etc/systemd/system/"+unit)), "/usr/local/bin/kernel-swap ") {

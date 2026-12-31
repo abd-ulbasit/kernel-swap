@@ -22,8 +22,8 @@ func TestSet(t *testing.T) {
 	r := &recorder{}
 	err := Set(t.Context(), r, "kubepods-pod1.slice", map[string]string{
 		"cpu.weight": "4", "cpu.max": "50000 100000", "memory.max": "178257920", "memory.high": "max", "memory.low": "0", "memory.min": "73400320",
-		"memory.swap.max": "max", "pids.max": "4096", "cpuset.cpus": "0-1", "memory.oom.group": "0", "cpu.idle": "0"})
-	want := []string{"systemctl set-property --runtime -- kubepods-pod1.slice CPUQuota=50.00% CPUQuotaPeriodSec=100000us CPUWeight=4 AllowedCPUs=0-1 " +
+		"memory.swap.max": "max", "pids.max": "4096", "cpuset.cpus": "0-1", "cpuset.mems": "0", "memory.oom.group": "0", "cpu.idle": "0"})
+	want := []string{"systemctl set-property --runtime -- kubepods-pod1.slice CPUQuota=50.00% CPUQuotaPeriodSec=100000us CPUWeight=4 AllowedCPUs=0-1 AllowedMemoryNodes=0 " +
 		"MemoryHigh=infinity MemoryLow=0 MemoryMax=178257920 MemoryMin=73400320 MemorySwapMax=infinity TasksMax=4096"}
 	if err != nil || !slices.Equal(r.lines, want) {
 		t.Errorf("%v\ngot  %q\nwant %q", err, r.lines, want)
@@ -34,7 +34,7 @@ func TestSet(t *testing.T) {
 	}
 	// systemctl without a property would be an error, and there is nothing to do.
 	r = &recorder{}
-	if err := Set(t.Context(), r, "a.slice", map[string]string{"cpu.idle": "0", "cpuset.cpus": ""}); err != nil || r.lines != nil {
+	if err := Set(t.Context(), r, "a.slice", map[string]string{"cpu.idle": "0", "cpuset.cpus": "", "cpuset.mems": ""}); err != nil || r.lines != nil {
 		t.Errorf("%v %q", err, r.lines)
 	}
 }

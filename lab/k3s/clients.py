@@ -62,8 +62,9 @@ def hello(host, app):
     "One new connection, one answer. It must not move the counters that the held connections watch."
     if app == "postgres": return postgres(host, 2)()                # its table belongs to this one connection
     s, f = connect(host, PORTS[app], 2)
-    if app == "memory": return s.close()                           # its counter belongs to the held connection
-    with s: s.sendall(b"GET /healthz HTTP/1.0\r\n\r\n" if app == "podinfo" else b"PING\r\n"); assert need(f.readline()).split()[-1] in (b"OK", b"+PONG")
+    # An open connection alone proves nothing: a relay on the way accepts it while the machine is down.
+    ask = dict(memory=b"hi\n", podinfo=b"GET /healthz HTTP/1.0\r\n\r\n", valkey=b"PING\r\n")[app]
+    with s: s.sendall(ask); assert need(f.readline()).split()[-1] in (b"OK", b"+PONG", b"-")
 APPS = dict(memory=memory, podinfo=http, valkey=valkey, postgres=postgres)
 def hold(host, app, stop, out):
     o = out[app] = dict(good=0, first=None, last=None, id=None, ids=0, holes=0, slow=[], error=""); before = None

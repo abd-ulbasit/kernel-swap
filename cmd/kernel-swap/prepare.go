@@ -30,6 +30,10 @@ func (m *real) prepare(ctx context.Context, binary string) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
+	// Each reload of systemd puts the pods' CPU weights back to 100, see internal/units.
+	if len(m.notPrepared(ctx, binary)) == 0 {
+		return nil
+	}
 	units := boot.Units(binary)
 	files := map[string]string{criuConfPath: criuConf}
 	for name, text := range units {

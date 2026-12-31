@@ -54,6 +54,8 @@ func Properties(files map[string]string) ([]string, error) {
 			out = append(out, quota...)
 		case file == "cpuset.cpus" && value != "":
 			out = append(out, "AllowedCPUs="+value)
+		case file == "cpuset.mems" && value != "":
+			out = append(out, "AllowedMemoryNodes="+value)
 		case names[file] != "":
 			if value == "max" {
 				value = "infinity"

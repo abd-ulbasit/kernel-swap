@@ -1,5 +1,6 @@
 # Stand-in for a pod: holds N MiB of random memory, answers one line per request on a TCP port.
 # "crc" recomputes the checksum of the memory, so a wrong byte after the swap shows up.
+# "hi" is answered without counting, so a second client does not disturb the first.
 # The token is random and lives only in memory: a restarted process cannot know it.
 # usage: holder.py <port> <MiB> [private|shared]
 import mmap, os, socketserver, sys, zlib
@@ -15,7 +16,7 @@ class H(socketserver.StreamRequestHandler):
     def handle(self):
         global n
         while (l := self.rfile.readline()):
-            n += 1; ok = ("crc-ok" if crc() == want else "CRC-BAD") if l.startswith(b"crc") else "-"
+            n += not l.startswith(b"hi"); ok = ("crc-ok" if crc() == want else "CRC-BAD") if l.startswith(b"crc") else "-"
             self.wfile.write(f"{n} {os.getpid()} {token} {os.uname().release} {len(os.sched_getaffinity(0))} {ok}\n".encode()); self.wfile.flush()
 class S(socketserver.ThreadingTCPServer): allow_reuse_address = True; daemon_threads = True
 s = S(("0.0.0.0", port), H); print("ready", flush=True); s.serve_forever()
