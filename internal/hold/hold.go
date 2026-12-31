@@ -31,16 +31,20 @@ func checkLinks(podLinks []string) error {
 	return nil
 }
 
-// allowed is what passes besides loopback: a way to log in, a way to keep the address.
-var allowed = []string{
-	"tcp dport %[1]d accept",
-	"tcp sport %[1]d accept",
-	"udp sport 68 udp dport 67 accept",
-	"udp sport 67 udp dport 68 accept",
-	"udp sport 546 udp dport 547 accept",
-	"udp sport 547 udp dport 546 accept",
-	"icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept",
-}
+// allowed is what passes besides loopback: a way to log in, a way to keep the address. A login
+// comes in to the SSH port and goes out from it. A packet from somebody else's port 22 is the
+// answer to a pod's own connection: it must not reach a kernel that has no socket for it yet.
+var (
+	allowedIn  = append([]string{"tcp dport %[1]d accept"}, both...)
+	allowedOut = append([]string{"tcp sport %[1]d accept"}, both...)
+	both       = []string{
+		"udp sport 68 udp dport 67 accept",
+		"udp sport 67 udp dport 68 accept",
+		"udp sport 546 udp dport 547 accept",
+		"udp sport 547 udp dport 546 accept",
+		"icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept",
+	}
+)
 
 // Rules is the input for nft. It replaces an older table of the same name in one step.
 // Prerouting at -400 and postrouting at 400 come before and after all the rules of pods and services.
@@ -52,14 +56,14 @@ func Rules(sshPort int, podLinks []string) string {
 	}
 	var b strings.Builder
 	b.WriteString(remove + "table " + table + " {\n")
-	chain(&b, "prerouting", -400, "iifname", sshPort, podLinks)
-	chain(&b, "postrouting", 400, "oifname", sshPort, podLinks)
+	chain(&b, "prerouting", -400, "iifname", allowedIn, sshPort, podLinks)
+	chain(&b, "postrouting", 400, "oifname", allowedOut, sshPort, podLinks)
 	b.WriteString("}\n")
 	return b.String()
 }
 
 // match is iifname on the way in and oifname on the way out.
-func chain(b *strings.Builder, hook string, priority int, match string, sshPort int, podLinks []string) {
+func chain(b *strings.Builder, hook string, priority int, match string, allowed []string, sshPort int, podLinks []string) {
 	fmt.Fprintf(b, "\tchain %s {\n\t\ttype filter hook %s priority %d; policy drop;\n", hook, hook, priority)
 	for _, link := range podLinks {
 		fmt.Fprintf(b, "\t\t%s \"%s\" drop\n", match, link)

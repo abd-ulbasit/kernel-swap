@@ -17,7 +17,6 @@ table inet kernel_swap_hold {
 		iifname "veth_a.1-x" drop
 		iifname "lo" accept
 		tcp dport 2222 accept
-		tcp sport 2222 accept
 		udp sport 68 udp dport 67 accept
 		udp sport 67 udp dport 68 accept
 		udp sport 546 udp dport 547 accept
@@ -29,7 +28,6 @@ table inet kernel_swap_hold {
 		oifname "cni0" drop
 		oifname "veth_a.1-x" drop
 		oifname "lo" accept
-		tcp dport 2222 accept
 		tcp sport 2222 accept
 		udp sport 68 udp dport 67 accept
 		udp sport 67 udp dport 68 accept

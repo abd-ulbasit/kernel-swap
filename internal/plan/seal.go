@@ -56,6 +56,7 @@ func absent(path string) error {
 }
 
 // sumAndSync also syncs the folders, because a synced file whose name is lost is lost.
+// The order of these syncs does not matter: plan.json is written only after all of them.
 func sumAndSync(dir string) (map[string]File, error) {
 	files := map[string]File{}
 	var folders []string

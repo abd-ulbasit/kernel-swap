@@ -1,0 +1,57 @@
+package facts
+
+import "testing"
+
+const p = "pod/default/web-0/"
+
+func TestLosses(t *testing.T) {
+	const nat, reply = "host/nat/tcp/192.168.127.1:5000>192.168.127.2:31198", "10.42.0.16:9898>10.42.0.1:31001"
+	for name, c := range map[string]struct {
+		before, after Facts
+		loss          bool
+	}{
+		// Seen on a real node: pods go on by themselves as soon as they run.
+		"a pod tries the API again":                 {Facts{}, Facts{p + "tcp/10.42.0.4:59866>10.43.0.1:443": "SYN-SENT"}, false},
+		"a health check inside the pod came round":  {Facts{p + "tcp/127.0.0.1:52360>127.0.0.1:8080": "ESTAB wscale:9,9"}, Facts{p + "tcp/127.0.0.1:40540>127.0.0.1:8080": "ESTAB wscale:9,9"}, false},
+		"a program closed a connection":             {Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7"}, Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "FIN-WAIT-1"}, false},
+		"a DNS client asks from another port":       {Facts{p + "udp/*:4000": "UNCONN"}, Facts{p + "udp/*:4001": "UNCONN"}, false},
+		"the window became small":                   {Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7"}, Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7 window small"}, true},
+		"the window scale changed":                  {Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7"}, Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,9"}, true},
+		"the window grew":                           {Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7 window small"}, Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7"}, false},
+		"a server stopped listening":                {Facts{p + "listen/*:80": "LISTEN"}, Facts{}, true},
+		"a child ended":                             {Facts{p + "container/a/process/9": `"w"`, p + "container/a/processes": "2"}, Facts{p + "container/a/processes": "1"}, false},
+		"the first process is another":              {Facts{p + "container/a/process/1": `"w"`}, Facts{p + "container/a/process/1": `"v"`}, true},
+		"the first process of a nested namespace":   {Facts{p + "container/a/process/9.1": `"w"`}, Facts{}, false},
+		"another container":                         {Facts{p + "container/a/id": "1"}, Facts{p + "container/a/id": "2"}, true},
+		"a mount is gone":                           {Facts{p + "container/a/mount/data/tcp/x": "type=xfs"}, Facts{}, true},
+		"a mount is new":                            {Facts{}, Facts{p + "container/a/mount/data": "type=xfs"}, true},
+		"a program wrote to its shared memory":      {Facts{p + "shm/x": "size=1"}, Facts{p + "shm/x": "size=2"}, false},
+		"it removed one of two files there":         {Facts{p + "shm/x": "size=1", p + "shm/y": "size=1"}, Facts{p + "shm/y": "size=1"}, false},
+		"all shared memory is gone":                 {Facts{p + "shm/x": "size=1", p + "shm/y": "size=1"}, Facts{"pod/default/web-01/shm/y": "size=1"}, true},
+		"a program wrote to its folder in memory":   {Facts{p + "volume/kubernetes.io~empty-dir/c/x": "size=1"}, Facts{p + "volume/kubernetes.io~empty-dir/c/x": "size=2"}, false},
+		"its folder in memory is empty":             {Facts{p + "volume/kubernetes.io~empty-dir/c/x": "size=1"}, Facts{p + "volume/kubernetes.io~empty-dir/d/x": "size=1"}, true},
+		"a secret changed":                          {Facts{p + "volume/kubernetes.io~secret/s/key": "size=1"}, Facts{p + "volume/kubernetes.io~secret/s/key": "size=2"}, true},
+		"a weight changed":                          {Facts{p + "cgroup/kubepods.slice/x/cpu.weight": "4"}, Facts{p + "cgroup/kubepods.slice/x/cpu.weight": "100"}, true},
+		"a setting changed":                         {Facts{p + "sysctl/net.ipv4.ip_forward": "1"}, Facts{p + "sysctl/net.ipv4.ip_forward": "0"}, true},
+		"rules inside the pod are gone":             {Facts{p + "net/firewall/iptables-nft nat/PREROUTING": "rules=2"}, Facts{}, true},
+		"a CPU is gone":                             {Facts{"host/cpus": "0-3"}, Facts{"host/cpus": "0"}, true},
+		"translation gone, connection still open":   {Facts{nat: reply}, Facts{p + "tcp/[::ffff:10.42.0.16]:9898>[::ffff:10.42.0.1]:31001": "ESTAB wscale:7,7"}, true},
+		"translation gone, connection closed":       {Facts{nat: reply}, Facts{p + "tcp/10.42.0.16:9898>10.42.0.1:31001": "LAST-ACK"}, false},
+		"translation gone, no such connection":      {Facts{nat: reply}, Facts{p + "tcp/10.42.0.16:9898>10.42.0.1:3100": "ESTAB"}, false},
+		"translation of a pod's own call gone":      {Facts{"host/nat/tcp/10.42.0.5:4000>1.2.3.4:443": "1.2.3.4:443>192.168.127.2:4000"}, Facts{p + "tcp/10.42.0.5:4000>1.2.3.4:443": "ESTAB wscale:7,7"}, true},
+		"translated to somebody else":               {Facts{nat: reply}, Facts{nat: "10.42.0.17:9898>10.42.0.1:31001"}, true},
+		"a new translation":                         {Facts{}, Facts{nat: reply}, false},
+		"something this code does not know":         {Facts{"new/kind": "1"}, Facts{}, true},
+		"something this code does not know, in pod": {Facts{p + "new": "1"}, Facts{}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			changes := Compare(c.before, c.after)
+			if len(changes) == 0 {
+				t.Fatal("the test changes nothing")
+			}
+			if got := Losses(changes, c.after); (len(got) > 0) != c.loss {
+				t.Errorf("losses %v of %v", got, changes)
+			}
+		})
+	}
+}

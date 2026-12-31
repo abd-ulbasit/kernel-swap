@@ -30,13 +30,16 @@ func writeFile(path string, data []byte, excl bool) error {
 	return f.Close()
 }
 
+// fsync is a variable so that a test can see that syncPath really calls it.
+var fsync = (*os.File).Sync
+
 // syncPath returns when the file or folder is on the disk. A folder's sync keeps its names.
 func syncPath(path string) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}
-	if err := f.Sync(); err != nil {
+	if err := fsync(f); err != nil {
 		f.Close()
 		return err
 	}

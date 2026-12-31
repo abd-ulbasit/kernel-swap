@@ -14,6 +14,8 @@ DefaultDependencies=no
 RequiresMountsFor=/var/lib/kernel-swap
 Before=network-pre.target
 Wants=network-pre.target
+# These would flush the tables and take the block with them.
+After=nftables.service firewalld.service
 ConditionKernelCommandLine=kernelswap.id
 
 [Service]
@@ -39,14 +41,23 @@ RequiresMountsFor=/var/lib/kernel-swap
 Type=oneshot
 RemainAfterExit=yes
 KillMode=process
-TimeoutStartSec=900
+# Long enough to read 8 GiB of images twice from a disk that does 20 MB/s.
+TimeoutStartSec=1800
 ExecStart=BINARY boot
+# Whatever happened, a timeout too, the machine must not stay cut off.
+ExecStopPost=-BINARY hold off
 
 [Install]
 WantedBy=multi-user.target
 `
 
-// Units returns the two unit files, by file name, for the program at path binary.
+// Whoever starts k3s, by hand too, ends the life of a sealed plan and of a loaded kernel first:
+// images must never meet newer files.
+const k3sDropIn = `[Service]
+ExecStartPre=-BINARY discard
+`
+
+// Units returns the two unit files and the drop-in for k3s, by path below the unit folder, for the program at path binary.
 func Units(binary string) map[string]string {
 	// systemd reads % as the start of a specifier and splits ExecStart at spaces.
 	word := strings.ReplaceAll(binary, "%", "%%")
@@ -54,7 +65,8 @@ func Units(binary string) map[string]string {
 		word = strconv.Quote(word)
 	}
 	return map[string]string{
-		"kernel-swap-hold.service": strings.ReplaceAll(holdUnit, "BINARY", word),
-		"kernel-swap-boot.service": strings.ReplaceAll(bootUnit, "BINARY", word),
+		"kernel-swap-hold.service":       strings.ReplaceAll(holdUnit, "BINARY", word),
+		"kernel-swap-boot.service":       strings.ReplaceAll(bootUnit, "BINARY", word),
+		"k3s.service.d/kernel-swap.conf": strings.ReplaceAll(k3sDropIn, "BINARY", word),
 	}
 }

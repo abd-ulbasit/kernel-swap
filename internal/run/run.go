@@ -8,7 +8,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -20,8 +22,12 @@ type Runner interface {
 	Run(ctx context.Context, stdin []byte, name string, args ...string) (stdout []byte, err error)
 }
 
-// Real runs commands on this machine. A zero Limit means one minute.
-type Real struct{ Limit time.Duration }
+// Real runs commands on this machine. A zero Limit means one minute. Env is added to this
+// process's environment, and a PATH in it is also where command names are looked up.
+type Real struct {
+	Limit time.Duration
+	Env   []string
+}
 
 // pipeWait is how long output may stay open after the command itself has ended.
 const pipeWait = time.Second
@@ -41,6 +47,7 @@ func (r Real) Run(ctx context.Context, stdin []byte, name string, args ...string
 	var stdout bytes.Buffer
 	var last tail
 	cmd := exec.CommandContext(ctx, name, args...)
+	r.setEnv(cmd, name)
 	cmd.Stdin = bytes.NewReader(stdin)
 	cmd.Stdout = writerFunc(func(p []byte) (int, error) {
 		last.Write(p)
@@ -60,6 +67,31 @@ func (r Real) Run(ctx context.Context, stdin []byte, name string, args ...string
 		killGroup(cmd)
 	}
 	return stdout.Bytes(), describe(ctx, cmd, err, last.lines())
+}
+
+// setEnv is needed because exec looks a name up in our own PATH, not in the command's.
+func (r Real) setEnv(cmd *exec.Cmd, name string) {
+	if len(r.Env) == 0 {
+		return
+	}
+	cmd.Env = append(os.Environ(), r.Env...) // the last value of a name wins
+	path, given := "", false
+	for _, entry := range r.Env {
+		if value, ok := strings.CutPrefix(entry, "PATH="); ok {
+			path, given = value, true
+		}
+	}
+	if !given || strings.Contains(name, "/") {
+		return
+	}
+	for _, dir := range filepath.SplitList(path) {
+		full := filepath.Join(dir, name)
+		if info, err := os.Stat(full); err == nil && info.Mode().IsRegular() && info.Mode()&0o111 != 0 {
+			cmd.Path, cmd.Err = full, nil
+			return
+		}
+	}
+	cmd.Err = fmt.Errorf("%s: no such command in PATH %q", name, path)
 }
 
 // killGroup signals the negative pid, which means every process in the group.

@@ -43,6 +43,15 @@ func firstFile(dir string, names ...string) (string, error) {
 	return "", fmt.Errorf("no file %s in %s", strings.Join(names, " or "), dir)
 }
 
+// Unload forgets the loaded kernel. It is fine if none is loaded. -s as in Load: a locked down
+// kernel refuses the older call.
+func Unload(ctx context.Context, r run.Runner) error {
+	if _, err := r.Run(ctx, nil, "kexec", "-s", "-u"); err != nil {
+		return fmt.Errorf("unload the loaded kernel: %w", err)
+	}
+	return nil
+}
+
 // Jump starts the loaded kernel at once. No service is stopped, so the disks are synced first.
 func Jump(ctx context.Context, r run.Runner) error {
 	if _, err := r.Run(ctx, nil, "sync"); err != nil {

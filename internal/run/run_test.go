@@ -3,6 +3,8 @@ package run
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -134,5 +136,21 @@ func TestFakeRecordsAnswersAndFails(t *testing.T) {
 	}
 	if got := string(f.Calls()[0].Stdin); got != "in" {
 		t.Fatalf("stdin: %q", got)
+	}
+}
+
+// Env is added to the environment, and its PATH is where the command itself is looked up.
+func TestEnv(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "only-here"), []byte("#!/bin/sh\necho $GREETING $HOME\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r := Real{Env: []string{"GREETING=hi", "PATH=" + dir + ":/bin:/usr/bin"}}
+	out, err := r.Run(context.Background(), nil, "only-here")
+	if err != nil || string(out) != "hi "+os.Getenv("HOME")+"\n" {
+		t.Fatalf("got %q, %v", out, err)
+	}
+	if _, err := (Real{Env: []string{"PATH=" + t.TempDir()}}).Run(context.Background(), nil, "ls"); err == nil {
+		t.Fatal("found a command outside the given PATH")
 	}
 }

@@ -4,6 +4,8 @@ DefaultDependencies=no
 RequiresMountsFor=/var/lib/kernel-swap
 Before=network-pre.target
 Wants=network-pre.target
+# These would flush the tables and take the block with them.
+After=nftables.service firewalld.service
 ConditionKernelCommandLine=kernelswap.id
 
 [Service]

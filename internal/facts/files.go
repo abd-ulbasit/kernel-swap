@@ -10,11 +10,14 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
 var cgroupFiles = []string{
 	"cpu.weight", "cpu.max", "cpu.idle", "memory.max", "memory.high", "memory.low",
-	"memory.min", "memory.swap.max", "pids.max", "cpuset.cpus", "cpuset.mems",
+	"memory.min", "memory.swap.max", "memory.oom.group", "pids.max", "cpuset.cpus", "cpuset.mems",
+	"cgroup.freeze",
 }
 
 var castagnoli = crc32.MakeTable(crc32.Castagnoli)
@@ -37,12 +40,18 @@ func levels(cgroup string) (own, shared []string, err error) {
 	return own, shared, nil
 }
 
-func (t taker) podCgroups(out Facts, prefix, cgroup string) error {
-	own, _, err := levels(cgroup)
-	if err != nil {
-		return err
+// podCgroups reads the pod's slice and each container's scope, each once.
+func (t taker) podCgroups(out Facts, prefix string, containers []node.Container) error {
+	var all []string
+	for _, c := range containers {
+		own, _, err := levels(c.Cgroup)
+		if err != nil {
+			return err
+		}
+		all = append(all, own...)
 	}
-	for _, level := range own {
+	slices.Sort(all)
+	for _, level := range slices.Compact(all) {
 		if err := t.cgroup(out, prefix+"cgroup/", level); err != nil {
 			return err
 		}
@@ -88,32 +97,20 @@ func (t taker) cgroup(out Facts, prefix, level string) error {
 		if err != nil {
 			return err
 		}
-		out[prefix+level+"/"+name] = strings.TrimSpace(string(data))
-	}
-	return nil
-}
-
-// shm sums every file in the pod's shared memory. A pod that shares the host's IPC has none of its own.
-func (t taker) shm(out Facts, prefix, sandbox string) error {
-	for _, m := range t.n.Shm {
-		if filepath.Base(filepath.Dir(m.Target)) != sandbox {
-			continue
-		}
-		top := t.l.Path(m.Target)
-		return filepath.WalkDir(top, func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() {
-				return err
-			}
-			value, err := sum(path, d.Type())
-			out[prefix+"shm/"+strings.TrimPrefix(path, top+"/")] = value
+		if err := add(out, prefix+level+"/"+name, strings.TrimSpace(string(data))); err != nil {
 			return err
-		})
+		}
 	}
 	return nil
 }
 
-// sum is the size and CRC-32C of a file. Other things are named by kind: opening a pipe would hang.
+// sum is the size and CRC-32C of a file, or where a link points. Other things are named by kind:
+// opening a pipe would hang.
 func sum(path string, mode fs.FileMode) (string, error) {
+	if mode&fs.ModeSymlink != 0 {
+		target, err := os.Readlink(path)
+		return "link to " + target, err
+	}
 	if !mode.IsRegular() {
 		return "not a file: " + mode.String(), nil
 	}

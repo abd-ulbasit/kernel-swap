@@ -5,8 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
 const kernel = "6.99.0"
@@ -24,9 +28,32 @@ func ready(t *testing.T) *world {
 	w.write(t, "boot/config-"+kernel, config)
 	w.write(t, "sys/fs/cgroup/cgroup.controllers", "cpu memory\n")
 	w.write(t, "sys/fs/selinux/enforce", "0")
+	// Every process: 100 kB of its own, 3 kB swapped out. It also sees the shared memory of its container, which must not count again.
+	status, err := filepath.Glob(filepath.Join(w.l.Root, "proc/*/status"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range status {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := rssLines.ReplaceAllString(string(data), "") + "RssAnon:\t100 kB\nRssShmem:\t900000 kB\nVmSwap:\t3 kB\n"
+		if err := os.Chmod(file, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, p := range w.n.Pods {
 		for _, c := range p.Containers {
-			w.write(t, "sys/fs/cgroup/"+c.Cgroup+"/memory.current", "1048576\n")
+			w.write(t, filepath.Join("sys/fs/cgroup", c.Cgroup, "memory.stat"), "anon 5\nshmem 20480\nshmem_thp 7\n")
+		}
+	}
+	for _, m := range w.n.Tmpfs {
+		if err := os.MkdirAll(w.l.Path(m.Target), 0o755); err != nil {
+			t.Fatal(err)
 		}
 	}
 	w.write(t, strings.TrimPrefix(w.n.Shm[0].Target, "/")+"/file", strings.Repeat("x", 1000))
@@ -39,8 +66,10 @@ func ready(t *testing.T) *world {
 	return w
 }
 
-// need is 17 containers of 1 MiB, 1000 bytes of shared memory and 512 MiB.
-const need = 17<<20 + 1000 + 512<<20
+// need is 24 processes of 103 kB, 20 kB of shared memory in each of 17 containers, a file of 1000 bytes in one /dev/shm, and 512 MiB.
+const need = 24*103<<10 + 17*20480 + 1000 + 512<<20
+
+var rssLines = regexp.MustCompile(`(?m)^(RssAnon|RssShmem|VmSwap):.*\n`)
 
 func freeIs(t *testing.T, n uint64) {
 	old := freeBytes
@@ -88,6 +117,11 @@ func TestMachineReasons(t *testing.T) {
 		{"no config", remove("/boot/config-" + kernel), []string{"config-" + kernel}},
 		{"old criu", criu("Version: 4.2\n"), []string{"criu", "4.2", "4.3"}},
 		{"much older criu", criu("Version: 3.19\n"), []string{"3.19"}},
+		{"criu 5", criu("Version: 5.0\n"), []string{"criu", "5.0", "not tested"}},
+		{"own nft table", func(_ *testing.T, w *world) {
+			w.f.Answer("nft ", []byte(`{"nftables":[{"table":{"family":"inet","name":"firewalld"}}]}`), nil)
+		}, []string{"host", "firewalld"}},
+		{"nft cannot be asked", tool("nft -j"), []string{"nft"}},
 		{"odd criu", criu("hello"), []string{"criu", "version"}},
 		{"selinux", write("sys/fs/selinux/enforce", "1"), []string{"SELinux", "enforcing"}},
 		{"cgroup v1", remove("/sys/fs/cgroup/cgroup.controllers"), []string{"cgroup v1"}},
@@ -95,7 +129,7 @@ func TestMachineReasons(t *testing.T) {
 	for _, name := range []string{"criu", "conntrack", "nft", "kexec", "tar"} {
 		cases = append(cases, c{"no " + name, tool(name + " --version"), []string{name, "not found"}})
 	}
-	for _, o := range []string{"CONFIG_CHECKPOINT_RESTORE", "CONFIG_KEXEC_FILE", "CONFIG_NF_CONNTRACK_NETLINK"} {
+	for _, o := range []string{"CONFIG_CHECKPOINT_RESTORE", "CONFIG_KEXEC_FILE", "CONFIG_NF_CT_NETLINK"} {
 		cases = append(cases, c{"no " + o, func(t *testing.T, w *world) {
 			data, _ := os.ReadFile(w.l.Path("/boot/config-" + kernel))
 			text := strings.Replace(string(data), o+"=", "# "+o+" is not set ", 1)
@@ -141,8 +175,9 @@ func TestDisk(t *testing.T) {
 // A figure that cannot be read must stop the swap, not count as nothing.
 func TestDiskWhenItCannotBeKnown(t *testing.T) {
 	for name, harm := range map[string]func(*world){
-		"memory": func(w *world) {
-			os.Remove(w.l.Path("/sys/fs/cgroup/" + w.n.Pods[0].Containers[0].Cgroup + "/memory.current"))
+		"memory": func(w *world) { os.WriteFile(w.l.Path("/proc/9176/status"), []byte("State:\tS\n"), 0o600) },
+		"processes": func(w *world) {
+			os.Remove(w.l.Path("/sys/fs/cgroup/" + w.n.Pods[0].Containers[0].Cgroup + "/cgroup.procs"))
 		},
 		"shm":  func(w *world) { os.RemoveAll(w.l.Path(w.n.Shm[1].Target)) },
 		"free": func(*world) { freeBytes = func(string) (uint64, error) { return 0, errors.New("no statfs") } },
@@ -161,6 +196,40 @@ func TestFreeBytesOfAFolderNotYetThere(t *testing.T) {
 	n, err := freeBytes(t.TempDir() + "/a/b")
 	if err != nil || n == 0 {
 		t.Errorf("%d %v", n, err)
+	}
+}
+
+func TestWarnings(t *testing.T) {
+	const links = `[{"ifname":"eth0","link_type":"ether","addr_info":[{"local":"192.0.2.1"}]},
+{"ifname":"tailscale0","link_type":"none","linkinfo":{"info_kind":"tun"},"addr_info":[{"local":"100.64.0.1"}]},
+{"ifname":"wg0","link_type":"none","addr_info":[{"local":"10.9.9.1"}]}]`
+	line := func(local, program string) string {
+		return "0 0 " + local + " 198.51.100.7:5000 users:((\"" + program + "\",pid=1,fd=3))\n"
+	}
+	for name, c := range map[string]struct {
+		sockets string
+		want    string
+	}{
+		"plain":           {line("192.0.2.1:22", "sshd"), ""},
+		"tunnel":          {line("192.0.2.1:22", "sshd") + line("100.64.0.1:22", "sshd-session"), "tailscale0"},
+		"wireguard":       {line("[::ffff:10.9.9.1]:22", "sshd"), "wg0"},
+		"another program": {line("100.64.0.1:80", "nginx"), ""},
+	} {
+		f := &run.Fake{}
+		f.Answer("ss -H -t -n -p state established", []byte(c.sockets), nil)
+		f.Answer("ip -j -d addr", []byte(links), nil)
+		got := Warnings(context.Background(), f)
+		if c.want == "" && len(got) != 0 || c.want != "" && (len(got) != 1 || !strings.Contains(got[0], c.want) || !strings.Contains(got[0], "pause")) {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	for n := 1; n <= 2; n++ {
+		f := &run.Fake{}
+		f.Answer("ip -j -d addr", []byte(links), nil)
+		f.FailNth(n, errors.New("broke"))
+		if got := Warnings(context.Background(), f); len(got) != 1 || !strings.Contains(got[0], "cannot tell") {
+			t.Errorf("call %d: %q", n, got)
+		}
 	}
 }
 

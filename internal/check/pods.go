@@ -6,12 +6,15 @@ package check
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/abd-ulbasit/kernel-swap/internal/firewall"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
@@ -42,18 +45,11 @@ func podReasons(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) ([
 	if p.HostNetwork {
 		reasons = append(reasons, "it shares the host's network")
 	} else {
-		data, err := r.Run(ctx, nil, "nsenter", "--net="+p.NetNS, "ss", "-H", "-O", "-t", "-a", "-n", "-i", "-M")
+		more, err := networkReasons(ctx, r, p.NetNS)
 		if err != nil {
 			return nil, err
 		}
-		listening, err := multipathListeners(data)
-		if err != nil {
-			return nil, err
-		}
-		for _, addr := range listening {
-			reasons = append(reasons, "a process listens with multipath TCP on "+addr+
-				", which cannot be saved (a Go program needs one restart with GODEBUG=multipathtcp=0)")
-		}
+		reasons = append(reasons, more...)
 	}
 	for _, c := range p.Containers {
 		more, err := containerReasons(l, c)
@@ -62,23 +58,47 @@ func podReasons(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) ([
 		}
 		reasons = append(reasons, more...)
 	}
-	return reasons, nil
+	more, err := processReasons(ctx, l, p)
+	return append(reasons, more...), err
 }
 
-// multipathListeners finds the multipath listeners in "ss -t -M" output: netid, state, queues, local, peer.
-func multipathListeners(data []byte) ([]string, error) {
+// networkReasons looks at the pod's sockets and at its own firewall rules.
+func networkReasons(ctx context.Context, r run.Runner, netns string) ([]string, error) {
+	data, err := r.Run(ctx, nil, "nsenter", "--net="+netns, "ss", "-H", "-O", "-t", "-a", "-n", "-i", "-M")
+	if err != nil {
+		return nil, err
+	}
+	reasons, err := socketReasons(data)
+	if err != nil {
+		return nil, err
+	}
+	foreign, err := firewall.Foreign(ctx, r, filepath.Base(netns))
+	if foreign != "" {
+		reasons = append(reasons, foreign)
+	}
+	return reasons, err
+}
+
+// socketReasons reads "ss -t -M" output: netid, state, queues, local, peer, details.
+func socketReasons(data []byte) ([]string, error) {
 	var out []string
 	for _, line := range strings.Split(string(data), "\n") {
 		f := strings.Fields(line)
 		if len(f) == 0 {
 			continue
 		}
-		// Anything else means ss printed another shape, and a listener could be missed.
+		// Anything else means ss printed another shape, and a socket could be missed.
 		if len(f) < 6 || f[0] != "tcp" && f[0] != "mptcp" {
 			return nil, fmt.Errorf("not a socket line of ss -t -M: %q", line)
 		}
-		if f[0] == "mptcp" && f[1] == "LISTEN" {
-			out = append(out, f[4])
+		scaled := slices.ContainsFunc(f[6:], func(d string) bool { return strings.HasPrefix(d, "wscale:") })
+		switch {
+		// CRIU 4.3.1 refuses every multipath socket, not only a listening one.
+		case f[0] == "mptcp":
+			out = append(out, "a multipath TCP socket ("+f[1]+" "+f[4]+") cannot be saved"+
+				" (a Go program needs one restart with GODEBUG=multipathtcp=0)")
+		case f[1] == "ESTAB" && !scaled:
+			out = append(out, "the connection "+f[4]+" > "+f[5]+" has no window scale, and could come back crawling")
 		}
 	}
 	return out, nil
@@ -95,7 +115,11 @@ func containerReasons(l node.Layout, c node.Container) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	reasons, err := specReasons(name, data)
+	apparmor, err := apparmorActive(l)
+	if err != nil {
+		return nil, err
+	}
+	reasons, err := specReasons(name, data, apparmor)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", config, err)
 	}
@@ -109,11 +133,25 @@ func containerReasons(l node.Layout, c node.Container) ([]string, error) {
 		return nil, fmt.Errorf("%s: %w", mounts, err)
 	}
 	for _, m := range list {
-		if remote(m.Type) {
+		switch {
+		case remote(m.Type):
 			reasons = append(reasons, name+" mounts a "+m.Type+" volume at "+m.Target)
+		case strings.HasPrefix(m.Source, "/dev/rbd"):
+			reasons = append(reasons, name+" mounts the network disk "+m.Source+" at "+m.Target)
+		case strings.HasSuffix(m.Source, "//deleted") || strings.HasSuffix(m.Root, "//deleted"):
+			reasons = append(reasons, name+" mounts a deleted file at "+m.Target+", which cannot be mounted again")
 		}
 	}
 	return reasons, nil
+}
+
+// apparmorActive reports whether the kernel enforces AppArmor profiles.
+func apparmorActive(l node.Layout) (bool, error) {
+	data, err := os.ReadFile(l.Path("/sys/module/apparmor/parameters/enabled"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return strings.TrimSpace(string(data)) == "Y", err
 }
 
 // remote reports whether a file system is served over a network or by a program.
@@ -130,6 +168,7 @@ type device struct {
 }
 
 type spec struct {
+	Process     struct{ ApparmorProfile string }
 	Annotations map[string]string
 	Linux       struct {
 		Namespaces []struct{ Type string }
@@ -139,20 +178,24 @@ type spec struct {
 }
 
 // specReasons reads what a config.json asks for that a swap cannot bring back.
-func specReasons(name string, data []byte) ([]string, error) {
+func specReasons(name string, data []byte, apparmor bool) ([]string, error) {
 	var s spec
 	if err := json.Unmarshal(data, &s); err != nil {
 		return nil, err
 	}
 	var out []string
+	if profile := s.Process.ApparmorProfile; apparmor && profile != "" && profile != "unconfined" {
+		out = append(out, name+" runs under the AppArmor profile "+profile+", which is not tested")
+	}
 	for _, d := range s.Linux.Devices {
-		if !usualPath(d.Path) {
+		// A usual name with another number is another device.
+		if !usualPath(d.Path) || d.Major != nil && !usualRule(d) {
 			out = append(out, name+" has the host's device "+d.Path)
 		}
 	}
 	for _, d := range s.Linux.Resources.Devices {
-		// Access "m" only lets a device file be made, not used.
-		if d.Allow && d.Access != "m" && !usualRule(d) {
+		// Any access counts, one letter too: "m" makes the device file that is then used.
+		if d.Allow && !usualRule(d) {
 			out = append(out, name+" may use "+ruleName(d))
 		}
 	}
@@ -195,7 +238,7 @@ func usualRule(d device) bool {
 }
 
 func ruleName(d device) string {
-	if d.Major == nil && d.Minor == nil {
+	if d.Major == nil && d.Minor == nil && (d.Type == "" || d.Type == "a") {
 		return "every device of the host"
 	}
 	number := func(n *int64) string {

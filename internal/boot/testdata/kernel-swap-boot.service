@@ -9,8 +9,11 @@ RequiresMountsFor=/var/lib/kernel-swap
 Type=oneshot
 RemainAfterExit=yes
 KillMode=process
-TimeoutStartSec=900
+# Long enough to read 8 GiB of images twice from a disk that does 20 MB/s.
+TimeoutStartSec=1800
 ExecStart=/usr/local/bin/kernel-swap boot
+# Whatever happened, a timeout too, the machine must not stay cut off.
+ExecStopPost=-/usr/local/bin/kernel-swap hold off
 
 [Install]
 WantedBy=multi-user.target

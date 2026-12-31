@@ -1,0 +1,102 @@
+package save
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// The files Save writes into the folder. restore reads them.
+const (
+	NetFile       = "net.json"
+	ConntrackFile = "conntrack"
+	CgroupFile    = "cgroups.json"
+	BindFile      = "binds.json"
+	RunTar        = "run.tar"
+	FlannelTar    = "flannel.tar"
+)
+
+// Containerd and Flannel are the folders in memory that are saved whole.
+const (
+	Containerd = "/run/k3s/containerd"
+	Flannel    = "/run/flannel"
+)
+
+// ShmTar and TmpfsTar name the archive of the nth mount of node.Node.Shm and .Tmpfs.
+func ShmTar(n int) string   { return fmt.Sprintf("shm.%d.tar", n) }
+func TmpfsTar(n int) string { return fmt.Sprintf("tmpfs.%d.tar", n) }
+
+func (s saver) tar(folder, name string, more ...string) error {
+	args := []string{"-C", s.l.Path(folder), "-cpf", filepath.Join(s.dir, name), "--numeric-owner", "--sparse"}
+	_, err := s.r.Run(s.ctx, nil, "tar", append(append(args, more...), ".")...)
+	return err
+}
+
+func (s saver) memoryMounts() error {
+	for i, m := range s.n.Shm {
+		if err := s.tar(m.Target, ShmTar(i)); err != nil {
+			return err
+		}
+	}
+	for i, m := range s.n.Tmpfs {
+		if err := s.tar(m.Target, TmpfsTar(i)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// folders saves containerd's and flannel's folders. One file system: the pods' own mounts below
+// them are saved by other means. tar leaves sockets out by itself.
+func (s saver) folders() error {
+	if err := s.tar(Containerd, RunTar, "--one-file-system"); err != nil {
+		return err
+	}
+	return s.tar(Flannel, FlannelTar)
+}
+
+func (s saver) write(name string, data []byte) error {
+	return os.WriteFile(filepath.Join(s.dir, name), data, 0o600)
+}
+
+func (s saver) writeJSON(name string, v any) error {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return s.write(name, data)
+}
+
+// cgroupValues are the settings that are written back after a restore.
+var cgroupValues = []string{"cpu.weight", "cpu.max", "memory.max", "memory.high", "memory.low",
+	"memory.min", "memory.swap.max", "pids.max"}
+
+// cgroups keeps the settings of every level below the pods' slice, keyed by path below /sys/fs/cgroup.
+func (s saver) cgroups() error {
+	root := s.l.Path("/sys/fs/cgroup")
+	values := map[string]string{}
+	err := filepath.WalkDir(filepath.Join(root, "kubepods.slice"), func(file string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !slices.Contains(cgroupValues, d.Name()) {
+			return err
+		}
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(root, file)
+		values[rel] = strings.TrimSpace(string(data))
+		return err
+	})
+	if err == nil && len(values) == 0 {
+		err = errors.New("no cgroup settings found below kubepods.slice")
+	}
+	if err != nil {
+		return err
+	}
+	return s.writeJSON(CgroupFile, values)
+}

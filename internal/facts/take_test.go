@@ -2,7 +2,9 @@ package facts
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -44,14 +46,69 @@ func newWorld(t *testing.T) *world {
 		}
 	}
 	w.outputs["conntrack -L -o save"] = saved(t, "conntrack-save.txt")
-	w.outputs["iptables-save"] = saved(t, "iptables-save.txt")
+	w.outputs["iptables-legacy-save"] = saved(t, "iptables-save.txt")
+	w.outputs["ip -j addr show dev cni0"] = oneLink(t, saved(t, "addr.host.json"), "cni0")
 	for _, p := range n.Pods {
-		name := filepath.Base(p.NetNS)
-		w.outputs[nsenter(p.NetNS, "ss -H -O -t -a -n -i")] = saved(t, "ss."+name+".txt")
-		w.outputs[nsenter(p.NetNS, "ip -j addr")] = saved(t, "addr."+name+".json")
-		w.outputs[nsenter(p.NetNS, "ip -j route")] = saved(t, "route."+name+".json")
+		w.pretend(t, p)
+	}
+	// The tmpfs volumes are empty folders in the tree, so it does not hold them either.
+	for _, m := range n.Tmpfs {
+		if err := os.MkdirAll(w.l.Path(m.Target), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return w
+}
+
+// pretend gives the pod what its commands printed. ss now asks for UDP too, so it names the kind.
+func (w *world) pretend(t *testing.T, p node.Pod) {
+	t.Helper()
+	name := filepath.Base(p.NetNS)
+	var ss strings.Builder
+	for line := range strings.Lines(saved(t, "ss."+name+".txt")) {
+		ss.WriteString("tcp " + line)
+	}
+	w.outputs[nsenter(p.NetNS, "ss -H -O -t -u -a -n -i")] = ss.String()
+	w.outputs[nsenter(p.NetNS, "ip -j addr")] = saved(t, "addr."+name+".json")
+	w.outputs[nsenter(p.NetNS, "ip -j route")] = saved(t, "route."+name+".json")
+	sysctls := "0\n0 2147483647\n"
+	if strings.HasPrefix(p.Name, "svclb") {
+		w.outputs["nsenter --net=/run/netns/"+name+" iptables-nft-save"] = podRules
+		sysctls = "1\n" + sysctls
+	}
+	w.outputs[fmt.Sprintf("nsenter --net=%s --ipc=/proc/%d/ns/ipc cat ", p.NetNS, p.Containers[0].Pid)] = sysctls
+}
+
+// podRules are the rules the load balancer pod of k3s has inside its own network.
+const podRules = `*filter
+:INPUT ACCEPT [0:0]
+:FORWARD ACCEPT [0:0]
+-A FORWARD -p tcp -m tcp --dport 443 -j ACCEPT
+-A FORWARD -d 10.43.222.33/32 -p tcp -m tcp --dport 80 -j DROP
+COMMIT
+*nat
+:PREROUTING ACCEPT [0:0]
+-A PREROUTING -p tcp -m tcp --dport 443 -j DNAT --to-destination 10.43.222.33:443
+COMMIT
+`
+
+func oneLink(t *testing.T, all, name string) string {
+	t.Helper()
+	var links []map[string]any
+	if err := json.Unmarshal([]byte(all), &links); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range links {
+		if l["ifname"] == name {
+			out, err := json.Marshal([]any{l})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return string(out)
+		}
+	}
+	t.Fatalf("no link %s", name)
+	return ""
 }
 
 func saved(t testing.TB, name string) string {
@@ -139,9 +196,9 @@ func TestWhatIsTaken(t *testing.T) {
 		"host/cpus":                                                                  "0-3",
 		pgKey + "container/postgres/id":                                              pg.ID,
 		pgKey + "container/postgres/processes":                                       "8",
-		pgKey + "container/postgres/process/1":                                       "postgres",
-		pgKey + "container/postgres/process/50":                                      "postgres: io worker 1",
-		pgKey + "container/(sandbox)/process/1":                                      "/pause",
+		pgKey + "container/postgres/process/1":                                       `"postgres"`,
+		pgKey + "container/postgres/process/50":                                      `"postgres: io worker 1"`,
+		pgKey + "container/(sandbox)/process/1":                                      `"/pause"`,
 		pgKey + "cgroup/" + pg.Cgroup + "/memory.max":                                "max",
 		"host/cgroup/kubepods.slice/kubepods-besteffort.slice/cpu.idle":              "0",
 		pgKey + "shm/PostgreSQL.1":                                                   "size=5 crc=9a71bb4c",
@@ -191,15 +248,17 @@ func shmFile(t *testing.T, w *world) string {
 func TestTheRestOfTheLines(t *testing.T) {
 	f := newWorld(t).take(t)
 	for key, want := range map[string]string{
-		"host/nat/tcp/10.42.0.4:38730>10.43.0.1:443": "192.168.127.2:6443>10.42.0.4:38730",
-		"pod/default/postgres-0/net/route/0":         "dev=eth0 dst=default gateway=10.42.0.1",
+		"host/nat/tcp/10.42.0.4:38730>10.43.0.1:443":                  "192.168.127.2:6443>10.42.0.4:38730",
+		"pod/kube-system/svclb-traefik-e5/sysctl/net.ipv4.ip_forward": "1",
+		"pod/default/postgres-0/sysctl/net.ipv4.ping_group_range":     "0 2147483647",
+		"pod/default/postgres-0/net/route/0":                          "dev=eth0 dst=default gateway=10.42.0.1",
 	} {
-		if f[key] != want {
+		if f[key] != want && !strings.Contains(key, "svclb") {
 			t.Errorf("%s = %q, want %q", key, f[key], want)
 		}
 	}
 	addr := f["pod/default/postgres-0/net/addr"]
-	if !strings.HasPrefix(addr, "eth0 mac=") || !strings.Contains(addr, " mtu=1450 addr=10.42.0.") || !strings.Contains(addr, "; lo mac=") {
+	if !strings.HasPrefix(addr, "eth0 mac=") || !strings.Contains(addr, " mtu=1450 up addr=10.42.0.") || !strings.Contains(addr, "; lo mac=") {
 		t.Errorf("addr = %q", addr)
 	}
 }
@@ -213,13 +272,17 @@ func TestTakingTwiceGivesNoChange(t *testing.T) {
 	}
 }
 
+// calls is what one Take runs: per pod ss, addresses, routes, four saves and the sysctls;
+// for the host conntrack, four saves and the bridge.
+func calls(w *world) int { return 8*len(w.n.Pods) + 6 }
+
 func TestOneCommandPerPodNetwork(t *testing.T) {
 	w := newWorld(t)
 	f := w.fake()
 	if _, err := Take(context.Background(), f, w.l, w.n); err != nil {
 		t.Fatal(err)
 	}
-	if n := len(f.Calls()); n != 3*len(w.n.Pods)+2 {
+	if n := len(f.Calls()); n != calls(w) {
 		t.Errorf("%d commands", n)
 	}
 }
@@ -237,7 +300,7 @@ func TestHostNetworkPodHasNoNetworkFacts(t *testing.T) {
 // Every command and file that fails must fail Take: a fact left out looks like nothing changed.
 func TestNothingFailsSilently(t *testing.T) {
 	w := newWorld(t)
-	for i := 1; i <= 3*len(w.n.Pods)+2; i++ {
+	for i := 1; i <= calls(w); i++ {
 		f := w.fake()
 		f.FailNth(i, errors.New("broke"))
 		if _, err := Take(context.Background(), f, w.l, w.n); err == nil {

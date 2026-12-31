@@ -32,7 +32,7 @@ They need one restart with `GODEBUG=multipathtcp=0` first. Connections from pods
 3. **Seal.** Sync the images, then write the plan file last, with checksums and a random one-time ID. *Fails: as step 2.*
 4. **Jump.** The new kernel gets the one-time ID and `panic=10` on its command line, and a watchdog runs. This is the point of no return. *Fails: the machine boots normally.*
 5. **Restore before k3s starts.** Only if the ID on the command line matches the plan. Mark the plan **used**, and sync that, before any process runs again. *Fails: stop everything restored, start k3s normally.*
-6. **Compare, then open traffic.** Read every fact again while traffic is still blocked. *Different: as step 5.* Compare once more five minutes after k3s is up.
+6. **Compare, then open traffic.** Read every fact again while traffic is still blocked. A restored program runs at once and changes things itself: it drops connections that timed out and opens new ones. So only what it cannot have done counts: another container, a lost mount, secret, limit, firewall rule or address translation, a smaller window. *One of these: as step 5.* Compare once more five minutes after k3s is up.
 
 k3s stays enabled the whole time. A unit in front of it either restores or destroys the images. So a power cut at any moment ends in a normal boot, and an old image can never meet newer files.
 

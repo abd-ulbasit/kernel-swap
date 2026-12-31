@@ -3,8 +3,8 @@ package facts
 import (
 	"context"
 	"fmt"
-	"maps"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 
@@ -37,12 +37,9 @@ func Take(ctx context.Context, r run.Runner, l node.Layout, n node.Node) (Facts,
 			return nil, fmt.Errorf("take facts of pod %s/%s: %w", p.Namespace, p.Name, errs[i])
 		}
 		// Two pods with one name would hide each other's lines.
-		for key := range pods[i] {
-			if _, ok := out[key]; ok {
-				return nil, fmt.Errorf("take facts: %s is there twice, two pods have one name", key)
-			}
+		if err := addAll(out, "", pods[i]); err != nil {
+			return nil, fmt.Errorf("take facts, two pods with one name: %w", err)
 		}
-		maps.Copy(out, pods[i])
 	}
 	return out, nil
 }
@@ -72,10 +69,19 @@ func (t taker) pod(out Facts, p node.Pod) error {
 			return fmt.Errorf("container %s: %w", c.ID, err)
 		}
 	}
+	if err := t.podCgroups(out, prefix, p.Containers); err != nil {
+		return err
+	}
 	if len(p.Containers) > 0 && p.Containers[0].Kind == "sandbox" {
 		if err := t.shm(out, prefix, p.Containers[0].ID); err != nil {
 			return err
 		}
+	}
+	if err := t.volumes(out, prefix, p); err != nil {
+		return err
+	}
+	if err := t.sysctls(out, prefix, p); err != nil {
+		return err
 	}
 	if p.HostNetwork {
 		return nil
@@ -89,33 +95,37 @@ func (t taker) container(out Facts, prefix string, c node.Container) error {
 		name = "(sandbox)" // no container can have this name
 	}
 	base := prefix + "container/" + name + "/"
-	if _, ok := out[base+"id"]; ok {
-		return fmt.Errorf("two containers are called %s", name)
+	if err := add(out, base+"id", c.ID); err != nil {
+		return fmt.Errorf("two containers are called %s: %w", name, err)
 	}
-	out[base+"id"] = c.ID
 	if err := t.processes(out, base, c.Cgroup); err != nil {
 		return err
 	}
-	if err := t.mounts(out, base, c.Pid); err != nil {
-		return err
-	}
-	return t.podCgroups(out, prefix, c.Cgroup)
+	return t.mounts(out, base, c.Pid)
 }
 
-// host takes what belongs to no pod: CPUs, shared cgroups, address translation and firewall.
+// host takes what belongs to no pod: CPUs, shared cgroups, address translation, the bridge of
+// the pod network and the firewall.
 func (t taker) host(out Facts) error {
 	cpus, err := os.ReadFile(t.l.Path("/sys/devices/system/cpu/online"))
 	if err != nil {
 		return err
 	}
-	out["host/cpus"] = strings.TrimSpace(string(cpus))
+	if err := add(out, "host/cpus", strings.TrimSpace(string(cpus))); err != nil {
+		return err
+	}
 	if err := t.sharedCgroups(out); err != nil {
 		return err
 	}
 	if err := t.command(out, "host/nat/", parseConntrack, "conntrack", "-L", "-o", "save"); err != nil {
 		return err
 	}
-	return t.command(out, "host/firewall/", parseIptables, "iptables-save")
+	if slices.ContainsFunc(t.n.Pods, func(p node.Pod) bool { return !p.HostNetwork }) {
+		if err := t.command(out, "host/net/cni0/", parseAddr, "ip", "-j", "addr", "show", "dev", "cni0"); err != nil {
+			return err
+		}
+	}
+	return t.rules(out, "host/firewall/", "")
 }
 
 // command runs one command and adds what its parser makes of the output, below prefix.
@@ -125,11 +135,11 @@ func (t taker) command(out Facts, prefix string, parse func([]byte) (map[string]
 		return err
 	}
 	lines, err := parse(data)
+	if err == nil {
+		err = addAll(out, prefix, lines)
+	}
 	if err != nil {
 		return fmt.Errorf("output of %s %s: %w", name, strings.Join(args, " "), err)
-	}
-	for key, value := range lines {
-		out[prefix+key] = value
 	}
 	return nil
 }

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -15,13 +16,13 @@ import (
 
 // processes lists what runs in the container: each process by its number inside the pod, and how many.
 func (t taker) processes(out Facts, base, cgroup string) error {
-	pids, err := cgroupPids(t.l.Path("/sys/fs/cgroup/" + cgroup))
+	pids, err := node.CgroupPids(t.l, cgroup)
 	if err != nil {
 		return err
 	}
 	count := 0
 	for _, pid := range pids {
-		inPod, command, err := t.process(pid)
+		inPod, command, err := t.process(strconv.Itoa(pid))
 		// It ended after the list was read. It is not there, so it is not counted.
 		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
 			continue
@@ -29,25 +30,12 @@ func (t taker) processes(out Facts, base, cgroup string) error {
 		if err != nil {
 			return err
 		}
-		out[base+"process/"+inPod] = command
-		count++
-	}
-	out[base+"processes"] = strconv.Itoa(count)
-	return nil
-}
-
-// cgroupPids reads cgroup.procs of the group and of every group below it.
-func cgroupPids(dir string) ([]string, error) {
-	var pids []string
-	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.IsDir() {
+		if err := add(out, base+"process/"+inPod, strconv.Quote(command)); err != nil {
 			return err
 		}
-		data, err := os.ReadFile(filepath.Join(path, "cgroup.procs"))
-		pids = append(pids, strings.Fields(string(data))...)
-		return err
-	})
-	return pids, err
+		count++
+	}
+	return add(out, base+"processes", strconv.Itoa(count))
 }
 
 func (t taker) process(pid string) (inPod, command string, err error) {
@@ -68,13 +56,15 @@ func (t taker) process(pid string) (inPod, command string, err error) {
 	return inPod, command, nil
 }
 
-// parseStatus finds the process number in the innermost namespace: the last one of the NSpid line.
+// parseStatus gives the process's numbers in the namespaces below the host's, from the NSpid line.
+// All of them: two nested namespaces may each have a process 1. A process in the host's own
+// namespace has only the one number.
 func parseStatus(data []byte) (string, error) {
 	for _, line := range strings.Split(string(data), "\n") {
 		if rest, ok := strings.CutPrefix(line, "NSpid:"); ok {
 			f := strings.Fields(rest)
 			if len(f) > 0 {
-				return f[len(f)-1], nil
+				return strings.Join(f[min(1, len(f)-1):], "."), nil
 			}
 		}
 	}
@@ -99,7 +89,23 @@ func (t taker) mounts(out Facts, base string, pid int) error {
 		if n := seen[m.Target]; n > 1 {
 			key += "#" + strconv.Itoa(n)
 		}
-		out[key] = "type=" + m.Type + " options=" + m.Options + " root=" + m.Root
+		value := "type=" + m.Type + " source=" + m.Source + " options=" + chosen(m.Options) + " root=" + m.Root
+		if err := add(out, key, value); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+// chosen keeps the mount options that change what a program may do or see. The rest is the
+// kernel's own wording, which another kernel may change.
+func chosen(options string) string {
+	var out []string
+	for _, o := range strings.Split(options, ",") {
+		name, _, _ := strings.Cut(o, "=")
+		if slices.Contains([]string{"ro", "rw", "nosuid", "nodev", "noexec", "size", "mode", "uid", "gid"}, name) {
+			out = append(out, o)
+		}
+	}
+	return strings.Join(out, ",")
 }

@@ -1,0 +1,124 @@
+package restore
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
+	"github.com/abd-ulbasit/kernel-swap/internal/save"
+)
+
+// atOnce is how many containers are started at a time.
+const atOnce = 4
+
+type started struct {
+	pod node.Pod
+	c   node.Container
+}
+
+func (x restorer) kind(sandbox bool) []started {
+	var out []started
+	for _, p := range x.n.Pods {
+		for _, c := range p.Containers {
+			if (c.Kind == "sandbox") == sandbox {
+				out = append(out, started{p, c})
+			}
+		}
+	}
+	return out
+}
+
+// sandboxes are started fresh: they only hold namespaces. pids gets their new numbers.
+func (x restorer) sandboxes(pids map[int]int) error {
+	var mu sync.Mutex
+	return save.Each(atOnce, x.kind(true), func(s started) error {
+		if err := rewriteConfig(s.c, nil); err != nil {
+			return err
+		}
+		pid, err := x.s.Start(x.ctx, s.c.Bundle, s.c.ID, "", s.c.Stdout, s.c.Stderr)
+		if err != nil {
+			return fmt.Errorf("pod %s/%s, sandbox: %w", s.pod.Namespace, s.pod.Name, err)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		pids[s.c.Pid] = pid
+		return nil
+	})
+}
+
+func (x restorer) containers(pids map[int]int) error {
+	return save.Each(atOnce, x.kind(false), func(s started) error {
+		err := rewriteConfig(s.c, pids)
+		if err == nil {
+			_, err = x.s.Start(x.ctx, s.c.Bundle, s.c.ID, x.image(filepath.Join("images", s.c.ID)), s.c.Stdout, s.c.Stderr)
+		}
+		if err != nil {
+			return fmt.Errorf("pod %s/%s, container %q: %w", s.pod.Namespace, s.pod.Name, s.c.Name, err)
+		}
+		return nil
+	})
+}
+
+var procNamespace = regexp.MustCompile(`^/proc/(\d+)/ns/`)
+
+// rewriteConfig gives config.json the mount names CRIU saved, and for a container the sandbox's
+// new process number.
+func rewriteConfig(c node.Container, pids map[int]int) error {
+	file := filepath.Join(c.Bundle, "config.json")
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	config, err := save.ReadJSON(data)
+	if err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
+	if _, err := save.FixDestinations(config["mounts"], filepath.Join(c.Bundle, "rootfs")); err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
+	if pids != nil {
+		if err := renumber(config, pids); err != nil {
+			return fmt.Errorf("%s: %w", file, err)
+		}
+	}
+	out, err := save.WriteJSON(config)
+	if err != nil {
+		return err
+	}
+	return save.Replace(file, out)
+}
+
+// renumber changes each namespace path once, from the old number: a new number may be the old
+// number of another pod.
+func renumber(config map[string]any, pids map[int]int) error {
+	linux, _ := config["linux"].(map[string]any)
+	list, ok := linux["namespaces"].([]any)
+	if !ok {
+		return errors.New("no namespaces")
+	}
+	for _, item := range slices.All(list) {
+		ns, _ := item.(map[string]any)
+		path, _ := ns["path"].(string)
+		m := procNamespace.FindStringSubmatch(path)
+		if m == nil {
+			continue
+		}
+		old, err := strconv.Atoi(m[1])
+		if err != nil {
+			return err
+		}
+		pid, ok := pids[old]
+		if !ok {
+			return fmt.Errorf("namespace %s belongs to no sandbox of the plan", path)
+		}
+		ns["path"] = "/proc/" + strconv.Itoa(pid) + "/ns/" + strings.TrimPrefix(path, m[0])
+	}
+	return nil
+}

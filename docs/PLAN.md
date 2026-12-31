@@ -12,7 +12,8 @@ Each package can be built and tested without a virtual machine, except the last 
 | `kernel-swap swap --to <kernel>` | Steps 1 to 4 of the design. `--dry-run` stops after the seal, resumes the pods and deletes the images | Yes |
 | `kernel-swap hold` | Called by the early boot unit after a jump. Blocks pod traffic before the network is up | Their traffic only |
 | `kernel-swap boot` | Called by the boot unit before k3s. Restores, or destroys the images | Yes |
-| `kernel-swap verify` | Compares now with the facts taken before the swap, one line per difference | No |
+| `kernel-swap discard` | Runs before every start of k3s: unloads a loaded kernel, ends a sealed plan, deletes its images | No |
+| `kernel-swap verify [--json]` | Part of a good run: exit 0 only if the last swap ended in mark-done and containers, process 1, mounts and pod firewall rules are as before it | No |
 | `kernel-swap status` | Last swap: when, which kernels, how long, what differed | No |
 
 ## Packages
@@ -26,9 +27,11 @@ Each package can be built and tested without a virtual machine, except the last 
 | `internal/hold` | Block and open pod traffic with one nftables table | Exact rules; opened again on every way out |
 | `internal/save` | Pause all, save all, resume all on failure | Fail each command in turn; after each, every container is running and nothing is left behind |
 | `internal/restore` | Mounts, shared memory, pod networks, NAT entries, then processes, then cgroup settings | Order of steps; fail each in turn; then everything restored is stopped and k3s may start |
+| `internal/weights` | Put the pod slices' CPU weight right before the save | The weights a fresh node has |
 | `internal/shim` | Give each restored container back to containerd: start its shim, create the task from the image | A fake shim that speaks the same protocol |
 | `internal/boot` | Load the kernel, build its command line with the ID and `panic=10`, write the units | Golden files; odd command lines; fuzz |
-| `cmd/kernel-swap` | Flags and words only | Exit codes and messages |
+| `internal/nudge` | Tell waiting clients to try again once traffic is open | Packet bytes |
+| `cmd/kernel-swap` | Flags, words, and the order of steps with the way back from each | Every step failed in turn with fakes |
 
 ## Rules that are easy to get wrong
 

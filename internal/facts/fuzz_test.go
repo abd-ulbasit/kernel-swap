@@ -21,7 +21,7 @@ func clean(t *testing.T, facts map[string]string, err error) {
 
 func FuzzSS(f *testing.F) {
 	seed(f, "ss.cni-27f8c294-9d9b-ade4-9e4c-c9b28c621af5.txt")
-	f.Add([]byte("ESTAB 0 0 a b rcv_wnd:x wscale:\n"))
+	f.Add([]byte("tcp ESTAB 0 0 a b rcv_wnd:x wscale:\nudp UNCONN 0 0 a b\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		got, err := parseSS(data)
 		clean(t, got, err)
@@ -32,15 +32,6 @@ func FuzzConntrack(f *testing.F) {
 	seed(f, "conntrack-save.txt")
 	f.Fuzz(func(t *testing.T, data []byte) {
 		got, err := parseConntrack(data)
-		clean(t, got, err)
-	})
-}
-
-func FuzzIptables(f *testing.F) {
-	seed(f, "iptables-save.txt")
-	f.Add([]byte("*nat\n:A - [0:0]\n[1:2]\n-A\n"))
-	f.Fuzz(func(t *testing.T, data []byte) {
-		got, err := parseIptables(data)
 		clean(t, got, err)
 	})
 }

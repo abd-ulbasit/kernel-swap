@@ -1,0 +1,230 @@
+package restore
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/firewall"
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
+	"github.com/abd-ulbasit/kernel-swap/internal/plan"
+	"github.com/abd-ulbasit/kernel-swap/internal/save"
+)
+
+var boom = errors.New("boom")
+
+const (
+	rootMount = "1 0 8:1 / / rw - ext4 /dev/vda1 rw\n"
+	kubelet   = "/var/lib/kubelet/pods/u/"
+	savedIPT  = "*nat\n-A PREROUTING -j KUBE\nCOMMIT\n*filter\n:FORWARD DROP [0:0]\nCOMMIT\n"
+	bootIPT   = "*filter\n-A INPUT -j HOSTFIREWALL\nCOMMIT\n"
+	podIPT    = "*nat\n-A PREROUTING -j SVCLB\nCOMMIT\n"
+)
+
+// world is a new kernel right after the jump: a test folder, a Runner that changes it the way
+// the real programs would, and a shim starter.
+type world struct {
+	l      node.Layout
+	p      *plan.Plan
+	dir    string
+	mu     sync.Mutex
+	events []string // commands and starts, in order
+	stdin  map[string]string
+	failAt int
+	fail   string
+	pids   map[string]int
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func put(t *testing.T, path, text string) {
+	t.Helper()
+	must(t, os.MkdirAll(filepath.Dir(path), 0o755))
+	must(t, os.WriteFile(path, []byte(text), 0o600))
+}
+
+func get(path string) string {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err.Error()
+	}
+	return string(data)
+}
+
+func exists(path string) bool {
+	_, err := os.Lstat(path)
+	return err == nil
+}
+
+func newWorld(t *testing.T) *world {
+	t.Helper()
+	l := node.Layout{Root: t.TempDir()}
+	w := &world{l: l, dir: t.TempDir(), stdin: map[string]string{},
+		pids: map[string]int{"s1": 200, "s2": 300, "c1": 400, "c2": 500}}
+	w.p = &plan.Plan{}
+	w.p.Node.Pods = []node.Pod{w.pod("a", "s1", "c1", 100), w.pod("b", "s2", "c2", 200),
+		{Name: "hostnet", HostNetwork: true}}
+	tasks := "/run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io/"
+	w.p.Node.Overlays = []node.Mount{
+		{Source: "overlay", Target: tasks + "s1/rootfs", Type: "overlay", Options: "rw,relatime,seclabel,lowerdir=1/fs:2/fs,inode64"},
+		{Source: "overlay", Target: tasks + "c1/rootfs", Type: "overlay", Options: "rw,lowerdir=3/fs"},
+	}
+	w.p.Node.Shm = []node.Mount{{Source: "shm", Target: "/run/k3s/containerd/shm-s1", Type: "tmpfs", Options: "rw,nosuid,size=65536k"}}
+	w.p.Node.Tmpfs = []node.Mount{{Source: "tmpfs", Target: kubelet + "token", Type: "tmpfs", Options: "rw,seclabel"}}
+	w.p.Node.Binds = []node.Mount{{Target: kubelet + "data"}, {Target: kubelet + "subpath"}}
+	put(t, l.Path("/proc/self/mountinfo"), rootMount)
+	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/cgroup.kill"), "")
+	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/cpu.weight"), "100\n")
+	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/p.slice/memory.max"), "max\n")
+	w.images(t)
+	return w
+}
+
+func (w *world) pod(name, sandbox, container string, pid int) node.Pod {
+	p := node.Pod{Namespace: "default", Name: name, NetNS: "/var/run/netns/cni-" + name}
+	for i, id := range []string{sandbox, container} {
+		c := node.Container{ID: id, Kind: []string{"sandbox", "container"}[i], Bundle: filepath.Join(w.l.Tasks(), id),
+			Stdout: w.l.Path("/io/" + id + "-out"), Stderr: w.l.Path("/io/" + id + "-err"), Pid: pid + i}
+		p.Containers = append(p.Containers, c)
+	}
+	return p
+}
+
+// images writes what save.Save leaves in the folder.
+func (w *world) images(t *testing.T) {
+	t.Helper()
+	write := func(name string, v any) {
+		data, err := json.Marshal(v)
+		must(t, err)
+		put(t, filepath.Join(w.dir, name), string(data))
+	}
+	net := save.Net{Bridge: save.Link{Name: "cni0", MAC: "aa:00:00:00:00:01", MTU: 1450, Addrs: []string{"10.42.0.1/24"}}}
+	for i, name := range []string{"cni-a", "cni-b"} {
+		n := fmt.Sprint(11 + i)
+		net.Pods = append(net.Pods, save.PodNet{NetNS: name, Hairpin: i == 0,
+			Eth:    save.Link{Name: "eth0", MAC: "bb:00:00:00:00:" + n, MTU: 1400, Addrs: []string{"10.42.0." + n + "/24"}},
+			Host:   save.Link{Name: "veth" + n, MAC: "cc:00:00:00:00:" + n, MTU: 1400},
+			Routes: []string{"default via 10.42.0.1 dev eth0", "10.42.0.0/24 dev eth0 proto kernel scope link"}})
+	}
+	net.Host = firewall.Rules{"iptables-nft": savedIPT}
+	net.Pods[0].Firewall = firewall.Rules{"iptables-nft": podIPT, "iptables-legacy": podIPT}
+	write(save.NetFile, net)
+	write(save.BindFile, []save.Bind{
+		{Source: "/var/lib/data", Target: kubelet + "data", Dir: true},
+		{Source: kubelet + "token/one", Target: kubelet + "subpath", ReadOnly: true},
+	})
+	write(save.CgroupFile, map[string]string{"kubepods.slice/cpu.weight": "157", "kubepods.slice/p.slice/memory.max": "max"})
+	put(t, filepath.Join(w.dir, save.ConntrackFile), "-A -p tcp\n")
+}
+
+// bundles is what unpacking run.tar brings back.
+func (w *world) bundles() {
+	for _, p := range w.p.Node.Pods {
+		for _, c := range p.Containers {
+			spec := `{"big":9223372036854775807,"mounts":[{"destination":"/var/run/secrets"}],"linux":{"namespaces":[{"type":"mount"},{"type":"network","path":"/var/run/netns/x"}]}}`
+			if c.Kind == "container" {
+				old := fmt.Sprint(p.Containers[0].Pid)
+				spec = `{"mounts":[{"destination":"/var/run/secrets"}],"linux":{"namespaces":[{"type":"pid"},{"type":"ipc","path":"/proc/` + old +
+					`/ns/ipc"},{"type":"network","path":"/proc/` + old + `/ns/net"}]}}`
+			}
+			os.MkdirAll(filepath.Join(c.Bundle, "rootfs/var"), 0o755)
+			os.Symlink("/run", filepath.Join(c.Bundle, "rootfs/var/run"))
+			os.WriteFile(filepath.Join(c.Bundle, "config.json"), []byte(spec), 0o600)
+		}
+	}
+	for _, name := range []string{"containerd.sock", "containerd.sock.ttrpc"} {
+		os.WriteFile(w.l.Path("/run/k3s/containerd/"+name), nil, 0o600)
+	}
+}
+
+func (w *world) step(event string) error {
+	w.events = append(w.events, event)
+	if len(w.events) == w.failAt || w.fail != "" && strings.Contains(event, w.fail) {
+		return fmt.Errorf("%s: %w", event, boom)
+	}
+	return nil
+}
+
+func (w *world) Run(_ context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	line := strings.Join(append([]string{name}, args...), " ")
+	if stdin != nil {
+		w.stdin[line] = string(stdin)
+	}
+	if err := w.step(line); err != nil {
+		return nil, err
+	}
+	last := args[max(len(args)-1, 0):]
+	info := w.l.Path("/proc/self/mountinfo")
+	switch {
+	case name == "tar" && strings.Contains(line, save.RunTar):
+		w.bundles()
+	case name == "mount" || name == "env":
+		if !slices.Contains(args, "-o") || !strings.Contains(line, "remount") {
+			f, _ := os.OpenFile(info, os.O_APPEND|os.O_WRONLY, 0)
+			fmt.Fprintf(f, "9 1 0:9 / %s rw - tmpfs tmpfs rw\n", last[0])
+			f.Close()
+		}
+	case name == "umount":
+		lines := strings.SplitAfter(get(info), "\n")
+		lines = slices.DeleteFunc(lines, func(l string) bool { return strings.Contains(l, " "+last[0]+" ") })
+		os.WriteFile(info, []byte(strings.Join(lines, "")), 0o600)
+	case name == "ip" && strings.HasPrefix(line, "ip netns add"):
+		os.MkdirAll(w.l.Path("/run/netns"), 0o755)
+		os.WriteFile(w.l.Path("/run/netns/"+last[0]), nil, 0o600)
+	case name == "ip" && strings.HasPrefix(line, "ip netns delete"):
+		os.Remove(w.l.Path("/run/netns/" + last[0]))
+	case line == "ip link add cni0 type bridge":
+		os.MkdirAll(w.l.Path("/sys/class/net/cni0"), 0o755)
+	case line == "ip link delete cni0":
+		os.Remove(w.l.Path("/sys/class/net/cni0"))
+	case line == "iptables-nft-save":
+		return []byte(bootIPT), nil
+	}
+	return nil, nil
+}
+
+func (w *world) Start(_ context.Context, bundle, id, image, stdout, stderr string) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if err := w.step(fmt.Sprintf("start %s image=%s", id, strings.TrimPrefix(image, w.dir))); err != nil {
+		return 0, err
+	}
+	if !strings.HasSuffix(bundle, id) || !strings.HasSuffix(stdout, id+"-out") || !strings.HasSuffix(stderr, id+"-err") {
+		return 0, errors.New("wrong arguments")
+	}
+	return w.pids[id], nil
+}
+
+func (w *world) restore() error {
+	return Restore(context.Background(), w, w.l, w.p, w.dir, w, func(string) {})
+}
+
+func (w *world) abort() error {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return Abort(ctx, w, w.l, w.p, w.dir)
+}
+
+func (w *world) at(part string) int {
+	for i, e := range w.events {
+		if strings.Contains(e, part) {
+			return i
+		}
+	}
+	return -1
+}

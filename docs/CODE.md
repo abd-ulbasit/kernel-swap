@@ -26,6 +26,7 @@ type Facts map[string]string                 // "pod/default/postgres-0/cgroup/<
 type Change struct{ Key, Before, After string }
 func Take(ctx context.Context, r run.Runner, l node.Layout, n node.Node) (Facts, error)
 func Compare(before, after Facts) []Change   // sorted; a missing line is a change
+func Losses(changes []Change, after Facts) []Change // those a program cannot have caused by running on; an unknown kind of fact is a loss
 
 // internal/plan: the plan file and its life: sealed -> used -> done. Seal writes plan.json last.
 // plan.json is that struct as JSON, then a last line "crc32c:<8 hex>" over all before it: any changed byte is ErrDamaged.
@@ -51,5 +52,52 @@ func Load(ctx context.Context, r run.Runner, root, kernel, cmdline string) error
 func Jump(ctx context.Context, r run.Runner) error // sync, then kexec -e
 func Units(binary string) map[string]string       // file name -> text: kernel-swap-hold.service, kernel-swap-boot.service
 
-// internal/save, internal/restore, internal/shim: see PLAN.md. Written after the ones above.
+// internal/units: limits set through systemd. A value written into the cgroup file is lost at the next "systemctl daemon-reload".
+func Set(ctx context.Context, r run.Runner, unit string, files map[string]string) error // "systemctl set-property --runtime"
+
+// internal/weights: correct the pod slices' CPU weight before anything is saved.
+func Want(shares []uint64) uint64                 // the kubelet's formula for pod slices: 1+(s-2)*9999/262142; 2 means "no request"
+func Fix(ctx context.Context, r run.Runner, l node.Layout, n node.Node) ([]string, error)
+func WaitPublished(ctx context.Context, r run.Runner, limit, pause time.Duration) error // until no pod's status claims more CPU than it asked for
+
+// internal/save: pause, save, and the way back.
+type Options struct{ Parallel int; LogDir string } // 0: number of CPUs; LogDir keeps CRIU's log of a failed container
+func Save(ctx, r, l, n, dir, o Options) error     // containers stay paused on nil; on error they run again and dir holds only the marker
+func Resume(ctx, r, l, n, dir) error              // goes on after errors
+// Also exported for restore: Net, PodNet, Link, Bind, the file names, ResolveDest, FixDestinations, ReadJSON, WriteJSON, Replace, Each.
+// Besides the images Save writes net.json (the node's own addresses, and the firewall rules of the host and of each pod network,
+// from internal/firewall), binds.json, cgroups.json, conntrack and the tars.
+
+// internal/shim
+type Starter interface { Start(ctx, bundle, id, image, stdout, stderr string) (pid int, err error) } // image "": a sandbox, started fresh
+type Containerd struct { Bin, Socket string; Env []string; Timeout time.Duration }                  // holds the pipes open until Close()
+
+// internal/restore
+func Restore(ctx, r, l, p *plan.Plan, dir string, s shim.Starter, log func(string)) error // log gets a step name before each step
+func Abort(ctx, r, l, p, dir) error                                                       // safe after any failure, and twice
+func StepNames() []string
+
+// cmd/kernel-swap
+// The way back of swap (and the end of --dry-run): unload the kernel, discard the plan, only then resume.
+// One of the two is enough; if both fail the pods stay paused.
+// discard: the same two, then delete the images if no other kernel-swap holds the lock. Always exit 0.
+// boot: no restore if /run/k3s exists. The compare is looked at up to 3 times, 1 s apart; the restore runs once. Only facts.Losses lead to an abort.
+// verify [--json]: exit 0 only if the last swap ended in mark-done and container ids, process 1, mounts and
+// the firewall inside pods are as before; 4 if not; 1 without such a swap. --json: {"result":"ok"|"...","changes":[{key,before,after}]}
+// The facts for verify are in /var/lib/kernel-swap-log/result.json, outside the images folder.
+
+// run.Real also has Env []string: added to the environment; a PATH in it is used to find the command.
+```
+
+## Step names
+
+Each step of `swap` and `boot` writes `step <name>` when it begins, to `/var/lib/kernel-swap-log/log.txt` and as `<3>kernel-swap: step <name>` to `/dev/kmsg`. The power cut test reads these, so a name is one fixed word used for one step. A test compares this list with the code.
+
+```steps
+check weights images load stop-k3s hold reread facts save seal jump dry-compare
+note undo-images undo-load undo-plan undo-stop-k3s undo-hold undo-save
+early-hold hold-off discard
+k3s-ran read-plan mark-used boot-hold
+modules state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes containers cgroups
+compare abort wait-address open nudge mark-done delete record close-pipes
 ```

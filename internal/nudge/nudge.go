@@ -30,6 +30,9 @@ type Client struct{ Client, Node netip.AddrPort }
 // rounds is how often each message is sent. Each one takes back one doubling: 12 doublings of 0.2 s are 13 minutes.
 const rounds = 12
 
+// openSender is a variable so that a test can see what is sent.
+var openSender = rawSender
+
 // Send nudges every client that came in through one of the node's own addresses.
 // images are the folders of CRIU images: they hold the number each client is waiting on.
 func Send(ctx context.Context, r run.Runner, own []netip.Addr, images []string) (int, error) {
@@ -45,7 +48,7 @@ func Send(ctx context.Context, r run.Runner, own []netip.Addr, images []string) 
 	if len(clients) == 0 || len(seqs) == 0 {
 		return 0, nil
 	}
-	send, done, err := rawSender()
+	send, done, err := openSender()
 	if err != nil {
 		return 0, fmt.Errorf("open a raw socket for the nudge: %w", err)
 	}

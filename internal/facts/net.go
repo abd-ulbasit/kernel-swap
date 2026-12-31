@@ -3,6 +3,7 @@ package facts
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -11,77 +12,103 @@ import (
 // network takes what is inside the pod's network: one command each for sockets, addresses and routes.
 func (t taker) network(out Facts, prefix, netns string) error {
 	enter := "--net=" + netns
-	if err := t.command(out, prefix, parseSS, "nsenter", enter, "ss", "-H", "-O", "-t", "-a", "-n", "-i"); err != nil {
+	if err := t.command(out, prefix, parseSS, "nsenter", enter, "ss", "-H", "-O", "-t", "-u", "-a", "-n", "-i"); err != nil {
 		return err
 	}
 	if err := t.command(out, prefix+"net/", parseAddr, "nsenter", enter, "ip", "-j", "addr"); err != nil {
 		return err
 	}
-	return t.command(out, prefix+"net/", parseRoute, "nsenter", enter, "ip", "-j", "route")
+	if err := t.command(out, prefix+"net/", parseRoute, "nsenter", enter, "ip", "-j", "route"); err != nil {
+		return err
+	}
+	return t.rules(out, prefix+"net/firewall/", filepath.Base(netns))
 }
 
 // smallWindow: an open connection that offers less than this crawls.
 const smallWindow = 2048
 
-// parseSS reads "ss -H -O -t -a -n -i": state, two queues, local, peer, then details.
-// Only LISTEN and ESTAB count. The other states pass by themselves.
+const smallMark = " window small"
+
+// parseSS reads "ss -H -O -t -u -a -n -i": kind, state, two queues, local, peer, then details.
+// TIME-WAIT is left out: it ends by itself. Every other state is a socket that has to live on.
 func parseSS(data []byte) (map[string]string, error) {
 	out := map[string]string{}
-	listening := map[string]int{}
+	unconnected := map[string]int{} // several sockets may share one address
 	for _, line := range strings.Split(string(data), "\n") {
 		f := strings.Fields(line)
 		if len(f) == 0 {
 			continue
 		}
-		if len(f) < 5 {
+		if len(f) < 6 || f[0] != "tcp" && f[0] != "udp" {
 			return nil, fmt.Errorf("not a socket line: %q", line)
 		}
-		switch f[0] {
-		case "LISTEN":
-			listening[f[3]]++
-		case "ESTAB":
-			value, err := established(f[5:])
-			if err != nil {
-				return nil, fmt.Errorf("%w in %q", err, line)
+		kind, state, local, peer := f[0], f[1], f[4], f[5]
+		var err error
+		switch {
+		case state == "TIME-WAIT":
+		case state == "LISTEN":
+			unconnected["listen/"+local]++
+		case state == "UNCONN":
+			unconnected[kind+"/"+local]++
+		case kind == "tcp" && state == "ESTAB":
+			var value string
+			if value, err = established(f[6:]); err == nil {
+				err = add(out, "tcp/"+local+">"+peer, value)
 			}
-			out["tcp/"+f[3]+">"+f[4]] = value
+		default:
+			err = add(out, kind+"/"+local+">"+peer, state)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%w in %q", err, line)
 		}
 	}
-	for local, n := range listening {
-		out["listen/"+local] = "LISTEN"
-		if n > 1 {
-			out["listen/"+local] += " x" + strconv.Itoa(n)
-		}
-	}
-	return out, nil
+	return out, addCounts(out, unconnected)
 }
 
+func addCounts(out map[string]string, counts map[string]int) error {
+	for key, n := range counts {
+		value, _, _ := strings.Cut(key, "/")
+		value = map[string]string{"listen": "LISTEN", "tcp": "UNCONN", "udp": "UNCONN"}[value]
+		if n > 1 {
+			value += " x" + strconv.Itoa(n)
+		}
+		if err := add(out, key, value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// established is the value of an open TCP connection. One without a window scale or without a
+// window in the list is as suspect as one with a small window.
 func established(details []string) (string, error) {
-	value, small := "ESTAB", ""
+	value, scale, window := "ESTAB", false, uint64(0)
 	for _, d := range details {
 		if strings.HasPrefix(d, "wscale:") {
-			value += " " + d
+			value, scale = value+" "+d, true
 		}
 		if rest, ok := strings.CutPrefix(d, "rcv_wnd:"); ok {
 			n, err := strconv.ParseUint(rest, 10, 64)
 			if err != nil {
 				return "", fmt.Errorf("bad %s", d)
 			}
-			if n < smallWindow {
-				small = " window small"
-			}
+			window = n
 		}
 	}
-	return value + small, nil
+	if !scale || window < smallWindow {
+		value += smallMark
+	}
+	return value, nil
 }
 
 // parseAddr puts every interface of "ip -j addr" on one line, by name. Index numbers are left out.
 func parseAddr(data []byte) (map[string]string, error) {
 	var links []struct {
-		Name string `json:"ifname"`
-		MAC  string `json:"address"`
-		MTU  int    `json:"mtu"`
-		Info []struct {
+		Name  string   `json:"ifname"`
+		MAC   string   `json:"address"`
+		MTU   int      `json:"mtu"`
+		Flags []string `json:"flags"`
+		Info  []struct {
 			Local  string `json:"local"`
 			Prefix int    `json:"prefixlen"`
 		} `json:"addr_info"`
@@ -96,7 +123,11 @@ func parseAddr(data []byte) (map[string]string, error) {
 			addrs = append(addrs, a.Local+"/"+strconv.Itoa(a.Prefix))
 		}
 		slices.Sort(addrs)
-		all = append(all, fmt.Sprintf("%s mac=%s mtu=%d addr=%s", l.Name, l.MAC, l.MTU, strings.Join(addrs, ",")))
+		state := "down"
+		if slices.Contains(l.Flags, "UP") {
+			state = "up"
+		}
+		all = append(all, fmt.Sprintf("%s mac=%s mtu=%d %s addr=%s", l.Name, l.MAC, l.MTU, state, strings.Join(addrs, ",")))
 	}
 	slices.Sort(all)
 	return map[string]string{"addr": strings.Join(all, "; ")}, nil

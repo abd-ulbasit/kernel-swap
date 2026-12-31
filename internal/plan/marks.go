@@ -33,6 +33,7 @@ func create(dir string) error {
 	if err := disk.write(marker, nil, true); err != nil {
 		return err
 	}
+	// The order of these three does not matter: nothing uses the folder before Create has returned.
 	for _, path := range []string{marker, dir, filepath.Dir(dir)} {
 		if err := disk.sync(path); err != nil {
 			return err
@@ -54,13 +55,38 @@ func marked(dir string) error {
 // The mark is on the disk when it returns.
 func MarkUsed(dir string) error {
 	err := mark(dir, usedName)
-	if errors.Is(err, fs.ErrExist) {
+	switch {
+	case errors.Is(err, fs.ErrExist):
 		err = fmt.Errorf("%w: %w", ErrUsed, err)
+	case err != nil:
+		// The mark may be missing, or gone after a power cut: take the plan away instead. If that
+		// fails too, the disk takes no writes, and the next MarkUsed fails the same way.
+		err = errors.Join(err, discard(dir))
 	}
 	if err != nil {
 		return fmt.Errorf("mark the plan in %s used: %w", dir, err)
 	}
 	return nil
+}
+
+// Discard ends the life of a sealed plan, quickly: plan.json is gone, and that is synced. The
+// images stay until Destroy. It is called before k3s starts, so that a plan never meets newer
+// files. A folder without a plan, or no folder, is fine.
+func Discard(dir string) error {
+	if err := discard(dir); err != nil {
+		return fmt.Errorf("discard the plan in %s: %w", dir, err)
+	}
+	return nil
+}
+
+func discard(dir string) error {
+	if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err := disk.remove(filepath.Join(dir, planName)); err != nil {
+		return err
+	}
+	return disk.sync(dir)
 }
 
 // MarkDone records that the restore was compared and accepted. Only a used plan can be done.

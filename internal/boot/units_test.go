@@ -9,10 +9,11 @@ import (
 
 func TestUnits(t *testing.T) {
 	got := Units("/usr/local/bin/kernel-swap")
-	if len(got) != 2 {
+	if len(got) != 3 {
 		t.Fatalf("%d units", len(got))
 	}
 	for name, text := range got {
+		name = filepath.Base(name)
 		want, err := os.ReadFile(filepath.Join("testdata", name))
 		if err != nil {
 			t.Fatal(err)

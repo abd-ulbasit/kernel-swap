@@ -1,0 +1,50 @@
+package facts
+
+import (
+	"io/fs"
+	"path/filepath"
+	"strings"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
+)
+
+// volumes sums every file of the pod's tmpfs volumes: tokens, secrets and memory-backed folders.
+// A restore has to fill them again, and an empty one looks like any other mount.
+func (t taker) volumes(out Facts, prefix string, p node.Pod) error {
+	own := "/var/lib/kubelet/pods/" + p.UID + "/"
+	for _, m := range t.n.Tmpfs {
+		rest, ok := strings.CutPrefix(m.Target, own)
+		if !ok {
+			continue
+		}
+		name := "volume/" + strings.TrimPrefix(rest, "volumes/") + "/"
+		if err := t.tree(out, prefix+name, t.l.Path(m.Target)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// shm sums every file in the pod's shared memory. A pod that shares the host's IPC has none of its own.
+func (t taker) shm(out Facts, prefix, sandbox string) error {
+	for _, m := range t.n.Shm {
+		if filepath.Base(filepath.Dir(m.Target)) == sandbox {
+			return t.tree(out, prefix+"shm/", t.l.Path(m.Target))
+		}
+	}
+	return nil
+}
+
+// tree adds one line per file below top. A folder that is not there is an error.
+func (t taker) tree(out Facts, prefix, top string) error {
+	return filepath.WalkDir(top, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		value, err := sum(path, d.Type())
+		if err != nil {
+			return err
+		}
+		return add(out, prefix+strings.TrimPrefix(path, top+"/"), value)
+	})
+}

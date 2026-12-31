@@ -7,17 +7,19 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
 
+	"github.com/abd-ulbasit/kernel-swap/internal/firewall"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
 // kernelOptions are what the second kernel needs built in or as modules, to start and to restore.
 var kernelOptions = []string{
-	"CONFIG_CHECKPOINT_RESTORE", "CONFIG_KEXEC_FILE", "CONFIG_NF_CONNTRACK_NETLINK", "CONFIG_NF_TABLES",
+	"CONFIG_CHECKPOINT_RESTORE", "CONFIG_KEXEC_FILE", "CONFIG_NF_CT_NETLINK", "CONFIG_NF_TABLES",
 	"CONFIG_UNIX_DIAG", "CONFIG_INET_DIAG", "CONFIG_PACKET_DIAG", "CONFIG_NETLINK_DIAG", "CONFIG_OVERLAY_FS",
 }
 
@@ -45,6 +47,7 @@ func Machine(ctx context.Context, r run.Runner, l node.Layout, n node.Node, kern
 	out := kernelReasons(l, kernel)
 	out = append(out, toolReasons(ctx, r)...)
 	out = append(out, hostReasons(l)...)
+	out = append(out, firewallReasons(ctx, r)...)
 	return append(out, diskReasons(l, n, dir)...)
 }
 
@@ -103,6 +106,8 @@ func toolReasons(ctx context.Context, r run.Runner) []string {
 			out = append(out, fmt.Sprintf("cannot tell the version of criu from %q", data))
 		} else if major < 4 || major == 4 && minor < 3 {
 			out = append(out, fmt.Sprintf("criu is %d.%d, it must be 4.3 or newer", major, minor))
+		} else if major >= 5 {
+			out = append(out, fmt.Sprintf("criu is %d.%d: version 5 and later are not tested", major, minor))
 		}
 	}
 	return out
@@ -157,37 +162,102 @@ func diskReasons(l node.Layout, n node.Node, dir string) []string {
 	return nil
 }
 
-// needed is the memory of all containers, the shared memory, and the spare.
+// needed is what the processes hold in memory, the files that live in memory, and the spare.
+// Memory that processes share is counted for each of them, so the figure errs on the large side.
 func needed(l node.Layout, n node.Node) (uint64, error) {
 	total := uint64(spare)
 	for _, p := range n.Pods {
 		for _, c := range p.Containers {
-			file := l.Path("/sys/fs/cgroup/" + c.Cgroup + "/memory.current")
-			data, err := os.ReadFile(file)
+			pids, err := node.CgroupPids(l, c.Cgroup)
 			if err != nil {
 				return 0, err
 			}
-			used, err := strconv.ParseUint(strings.TrimSpace(string(data)), 10, 64)
-			if err != nil {
-				return 0, fmt.Errorf("%s: %w", file, err)
+			for _, pid := range pids {
+				used, err := processMemory(l, pid)
+				if err != nil {
+					return 0, err
+				}
+				total += used
 			}
-			total += used
+			shared, err := sharedMemory(l, c.Cgroup)
+			if err != nil {
+				return 0, err
+			}
+			total += shared
 		}
 	}
-	for _, m := range n.Shm {
-		err := filepath.WalkDir(l.Path(m.Target), func(_ string, d fs.DirEntry, err error) error {
-			if err != nil || !d.Type().IsRegular() {
-				return err
-			}
-			info, err := d.Info()
-			if err == nil {
-				total += uint64(info.Size())
-			}
-			return err
-		})
+	for _, m := range slices.Concat(n.Shm, n.Tmpfs) {
+		size, err := fileBytes(l.Path(m.Target))
 		if err != nil {
 			return 0, err
 		}
+		total += size
 	}
 	return total, nil
+}
+
+// sharedMemory is counted once per container and not per process: a database with a hundred
+// processes has one shared buffer, and CRIU saves it once.
+func sharedMemory(l node.Layout, cgroup string) (uint64, error) {
+	file := l.Path(filepath.Join("/sys/fs/cgroup", cgroup, "memory.stat"))
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return 0, err
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if number, ok := strings.CutPrefix(line, "shmem "); ok {
+			return strconv.ParseUint(number, 10, 64)
+		}
+	}
+	return 0, fmt.Errorf("%s: no figure for shmem", file)
+}
+
+// processMemory is what a process holds alone: its own memory and what is swapped out.
+// A process that ended holds nothing.
+func processMemory(l node.Layout, pid int) (uint64, error) {
+	status, err := readStatus(l, pid)
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ESRCH) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	if strings.HasPrefix(status["State"], "Z") {
+		return 0, nil
+	}
+	total := uint64(0)
+	for _, name := range []string{"RssAnon", "VmSwap"} {
+		kb, err := strconv.ParseUint(strings.TrimSuffix(status[name], " kB"), 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("process %d: no figure for %s: %w", pid, name, err)
+		}
+		total += kb << 10
+	}
+	return total, nil
+}
+
+func fileBytes(dir string) (uint64, error) {
+	total := uint64(0)
+	err := filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return err
+		}
+		info, err := d.Info()
+		if err == nil {
+			total += uint64(info.Size())
+		}
+		return err
+	})
+	return total, err
+}
+
+func firewallReasons(ctx context.Context, r run.Runner) []string {
+	foreign, err := firewall.Foreign(ctx, r, "")
+	switch {
+	case err != nil:
+		return []string{err.Error()}
+	case foreign != "":
+		return []string{"the host: " + foreign}
+	}
+	return nil
 }
