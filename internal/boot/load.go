@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/quiet"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
@@ -27,12 +28,27 @@ func Load(ctx context.Context, r run.Runner, root, kernel, cmdline string) error
 	if err != nil {
 		return fmt.Errorf("load kernel %s: %w", kernel, err)
 	}
-	_, err = r.Run(ctx, nil, "kexec", "-s", "-l", vmlinuz, "--initrd="+initrd, "--command-line="+cmdline)
-	if err != nil {
-		return fmt.Errorf("load kernel %s: %w", kernel, err)
+	for i := 1; ; i++ {
+		_, err = r.Run(ctx, nil, "kexec", "-s", "-l", vmlinuz, "--initrd="+initrd, "--command-line="+cmdline)
+		if err == nil {
+			return nil
+		}
+		if i == loadTries || !strings.Contains(err.Error(), noMemory) || ctx.Err() != nil {
+			return fmt.Errorf("load kernel %s: %w", kernel, err)
+		}
+		time.Sleep(loadPause)
 	}
-	return nil
 }
+
+// The kernel asks for the pages of the second one with __GFP_NORETRY: it gives up at the first page
+// that is not free at once, also when most of the memory is only a copy of files. By asking it has
+// told the kernel to make room, so a moment later it works. The pods still run undisturbed then.
+const (
+	noMemory  = "Cannot allocate memory"
+	loadTries = 4
+)
+
+var loadPause = time.Second
 
 // firstFile is the first of the names that is a regular file in dir.
 func firstFile(dir string, names ...string) (string, error) {

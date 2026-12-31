@@ -53,7 +53,7 @@ func Loopback(ctx, r, netns string, block bool) error           // inside one po
 // internal/boot: the second kernel and the units.
 func Cmdline(current, id string) (string, error)  // drops BOOT_IMAGE, an older kernelswap.id and panic=, adds "kernelswap.id=<id> panic=10"
 func ID(cmdline string) string                    // "" if none
-func Load(ctx context.Context, r run.Runner, root, kernel, cmdline string) error // kexec -s -l; fails if kernel or initramfs is missing
+func Load(ctx context.Context, r run.Runner, root, kernel, cmdline string) error // kexec -s -l; fails if kernel or initramfs is missing; tries again if memory is full
 func Jump(ctx context.Context, r run.Runner, root string) error // quiet.Make, then kexec -e; comes back only with an error
 
 // internal/quiet: no disk request may be on its way at the jump. Freezes all other programs through their cgroups.

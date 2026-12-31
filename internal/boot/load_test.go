@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
@@ -38,6 +39,50 @@ func TestLoad(t *testing.T) {
 			t.Fatalf("calls: %q", calls)
 		}
 	}
+}
+
+// Seen on a machine with 3 GiB: the first try found no free page, the next three worked.
+func TestLoadIsTriedAgainWhenMemoryIsFull(t *testing.T) {
+	loadPause = 0
+	t.Cleanup(func() { loadPause = time.Second })
+	root := fakeRoot(t, "vmlinuz-7.1", "initramfs-7.1.img")
+	full := errors.New("run kexec: exit code 255 | kexec_file_load failed: Cannot allocate memory")
+	for name, c := range map[string]struct {
+		err          error
+		fails, tries int
+		ok           bool
+	}{
+		"once":          {full, 1, 2, true},
+		"three times":   {full, 3, 4, true},
+		"always":        {full, 9, 4, false},
+		"another error": {errors.New("Operation not permitted"), 1, 1, false},
+	} {
+		f := &failsFirst{c.fails, c.err, 0}
+		if err := Load(t.Context(), f, root, "7.1", "ro"); (err == nil) != c.ok || f.calls != c.tries {
+			t.Errorf("%s: %v after %d tries", name, err, f.calls)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	f := &failsFirst{1, full, 0}
+	if err := Load(ctx, f, root, "7.1", "ro"); err == nil || f.calls > 1 {
+		t.Errorf("cancelled: %v after %d tries", err, f.calls)
+	}
+}
+
+// failsFirst fails the first so many calls.
+type failsFirst struct {
+	fails int
+	err   error
+	calls int
+}
+
+func (f *failsFirst) Run(context.Context, []byte, string, ...string) ([]byte, error) {
+	f.calls++
+	if f.calls <= f.fails {
+		return nil, f.err
+	}
+	return nil, nil
 }
 
 func TestLoadRefuses(t *testing.T) {
