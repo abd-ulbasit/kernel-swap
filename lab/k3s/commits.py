@@ -1,6 +1,6 @@
 # Watches a database through a power cut. Phase "write": commits the numbers 1, 2, 3... one by one, and keeps the last one that Postgres confirmed.
 # Phase "check": every confirmed number must still be there, without holes, and nothing may be there twice. A database that went back in time fails.
-# usage: commits.py write <host> <state file> <stop file> | commits.py check <host> <state file>
+# usage: commits.py write <host> <state file> <stop file> | commits.py check <host> <state file> [result.json]
 import json, os, struct, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import clients
@@ -16,7 +16,8 @@ def sql(host, wait):
 if __name__ == "__main__":
     what, host, state = sys.argv[1:4]
     if what == "write":
-        q = sql(host, 5); q("drop table if exists cut"); q("create table cut(n int primary key)"); n = 0
+        q = sql(host, 200);   # longer than a swap: the same connection must go on afterwards
+        q("drop table if exists cut"); q("create table cut(n int primary key)"); n = 0
         try:
             while not os.path.exists(sys.argv[4]):
                 q(f"insert into cut values ({n + 1})"); n += 1
@@ -31,4 +32,7 @@ if __name__ == "__main__":
             except Exception as e:
                 if time.time() > end: sys.exit(f"cannot read the table: {e}")
                 time.sleep(1)
-        r = judge(confirmed, rows); print("confirmed", confirmed, "found", len(rows), r); sys.exit(r != "ok")
+        r = judge(confirmed, rows)
+        if len(sys.argv) > 4:
+            with open(sys.argv[4], "w") as h: json.dump(dict(confirmed=confirmed, found=len(rows), result=r), h)
+        print("confirmed", confirmed, "found", len(rows), r); sys.exit(r != "ok")

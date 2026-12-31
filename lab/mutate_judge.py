@@ -1,4 +1,4 @@
-# Breaks the two judges of the k3s runs (k3s/judge.py, k3s/commits.py) one place at a time. Every broken copy must make a test fail.
+# Breaks the judges of the k3s runs (k3s/judge.py, k3s/commits.py, k3s/cutjudge.py) and what cuts the power (k3s/watch.py) one place at a time. Every broken copy must make a test fail.
 # Prints the ones that slip through. Same idea as mutate_phases.py.
 import os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -13,12 +13,16 @@ J = [('if way not in ("swap", "reboot", "kexec")', "if False"), ("sorted(kind(p[
      ("if s[0] > t]", "]"), ("if not ch or", "if"), (" or not ch[-1][1]", ""), (" or ch[0][1]", ""), ("ch[-1][0] - ch[0][0]", "ch[-1][0]"), ("max(waits) if", "min(waits) if"), ("max(outs)", "min(outs)"), ('m["ready"] - m["trigger"]', 'm["ready"]'),
      ('"; ".join(why) or "ok"', '"ok"'), ('sys.exit(row["result"] != "ok")', "sys.exit(0)")]
 C = [("confirmed < 20", "False"), ("rows[:confirmed] != list(range(1, confirmed + 1))", "False"), ("rows != list(range(1, len(rows) + 1))", "False"), ("len(rows) > confirmed + 1", "False"), ("len(rows) > confirmed + 1", "len(rows) > confirmed"), ("confirmed < 20", "confirmed < 200")]
+K = [('if not m.get("cut")', "if False"), ('a["boot"] == b["boot"]', "False"), ('a["cpus"] != b["cpus"]', "False"), ("sorted(kind(p[\"name\"]) for p in b[\"pods\"]) != sorted(WANT) or ", ""), (' or not all(p["ready"] for p in b["pods"])', ""),
+     ("sorted(kind(p[\"name\"]) for p in a[\"pods\"]) != sorted(WANT) or ", ""), (' or not all(p["ready"] for p in a["pods"])', ""), ("if ids(b) & ids(a)", "if ids(b) == ids(a)"), ('if l["id"]', "if False"),
+     *((f'"{k}", ', "") for k in ("images", "hold", "criu_tables", "paused", "failed_units")), (', "plan") if', ") if"), ('db["result"] != "ok"', "False"), ('"; ".join(why) or "ok"', '"ok"'), ('m["ready"] - m["start"]', 'm["ready"]'), ('sys.exit(row["result"] != "ok")', "sys.exit(0)")]
+W = [("f.seek(0, 2)", "0"), ("endswith(text)", "count(text)"), ("*lines, rest = rest.split", "*lines, rest = (rest + chr(10)).split"), ("time.sleep(float(delay))", "0"), ("signal.SIGKILL", "signal.SIGTERM"), ("time.sleep(float(delay))", "time.sleep(9)"), ("if not wait(", "if wait(")]
 def run(x):
     name, test, m = x; s = open(f"{H}/{name}.py").read(); assert s.count(m[0]) >= 1, m
     with tempfile.TemporaryDirectory() as d:
-        for f in (f"{test}.py", "clients.py", "judge.py"): shutil.copy(f"{H}/{f}", d)
+        for f in (f"{test}.py", "clients.py", "judge.py", "watch.py", "cutjudge.py"): shutil.copy(f"{H}/{f}", d)
         with open(f"{d}/{name}.py", "w") as h: h.write(s.replace(m[0], m[1], 1))
         return name, m, subprocess.run([sys.executable, "-I", f"{d}/{test}.py"], capture_output=True).returncode
-work = [("judge", "test_judge", m) for m in J] + [("commits", "test_commits", m) for m in C]
+work = [("judge", "test_judge", m) for m in J] + [("commits", "test_commits", m) for m in C] + [("cutjudge", "test_cut", m) for m in K] + [("watch", "test_cut", m) for m in W]
 with ThreadPoolExecutor(3) as p: left = [(n, m) for n, m, rc in p.map(run, work) if rc == 0]
 print(len(work), "mutants,", len(left), "survived"); [print("SURVIVED", *x) for x in left]; sys.exit(bool(left))
