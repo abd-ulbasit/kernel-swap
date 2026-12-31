@@ -1,5 +1,5 @@
 # The parser decides pass or fail, so each kind of failure is planted here and must be caught.
-import copy, csv, json, os, random, subprocess, sys, tempfile, unittest
+import contextlib, copy, csv, io, json, os, random, runpy, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERIAL = """100.000 @@ loaded cpus 4 rss_kb 1 avail_mb 1 kernel 7.2.11
 100.100 @@ freeze-start
@@ -26,7 +26,8 @@ class T(unittest.TestCase):
             for name, text in (("client.txt", client), ("serial.txt", serial), ("host.txt", host)):
                 if text is not None:
                     with open(d + "/" + name, "w") as h: h.write(text)
-            subprocess.run([sys.executable, "-I", HERE + "/phases.py", d, "x-1", "aarch64", "4", mb, mode, "private", d + "/o.csv"], check=True, stdout=subprocess.DEVNULL)
+            sys.argv = ["phases.py", d, "x-1", "aarch64", "4", mb, mode, "private", d + "/o.csv"]
+            with contextlib.redirect_stdout(io.StringIO()): runpy.run_path(HERE + "/phases.py")
             with open(d + "/o.csv") as h: return next(csv.DictReader(h))
     def bad(self, want, **k):
         r = self.row(**k)["result"]; self.assertTrue(r.startswith("FAIL"), r); self.assertIn(want, r)
@@ -66,4 +67,4 @@ class T(unittest.TestCase):
         for _ in range(12):
             s = SERIAL.splitlines(True); s.pop(r.choice([i for i, l in enumerate(s) if "@@" in l])); c = json.dumps(CLIENT); c = c[:r.randrange(len(c) - 1)]
             self.assertTrue(self.row(serial="".join(s))["result"].startswith("FAIL"), seed); self.assertTrue(self.row(client=c)["result"].startswith("FAIL"), seed)
-unittest.main()
+unittest.main(argv=['test_phases.py'])
