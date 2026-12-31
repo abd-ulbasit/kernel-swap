@@ -1,0 +1,15 @@
+units-ok
+round 1: after off 0, after on 0-3
+round 2: after off 0, after on 0-3
+round 3: after off 0, after on 0-3
+0
+cloud-init-hotplugd.service                                 static          -
+cloud-init-local.service                                    enabled         enabled
+cloud-init-main.service                                     enabled         enabled
+cloud-init-network.service                                  disabled        disabled
+cloud-init-hotplugd.socket                                  disabled        disabled
+cloud-init.target                                           enabled-runtime disabled
+Wired connection 1:enp0s1
+lo:lo
+cloud-init enp0s1:
+wscale:7,8
