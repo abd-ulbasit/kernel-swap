@@ -70,14 +70,19 @@ func Unload(ctx context.Context, r run.Runner) error {
 	return nil
 }
 
+// jumpNow is replaced in tests.
+var jumpNow = jump
+
 // Jump makes the disks quiet and starts the loaded kernel at once. No service is stopped. It comes
 // back only with an error, and then the machine runs on as before.
+//
+// Why not "kexec -e": that program first takes all network interfaces down, and nobody brings them up
+// again if the kernel then refuses. And it is read from the disk that was just made quiet.
 func Jump(ctx context.Context, r run.Runner, root string) error {
 	back, err := quiet.Make(ctx, r, root)
 	if err == nil {
-		_, err = r.Run(ctx, nil, "kexec", "-e")
-		if err == nil {
-			err = errors.New("kexec -e ended, and this kernel still runs")
+		if err = jumpNow(); err == nil {
+			err = errors.New("the kernel took the call, and still runs")
 		}
 		err = errors.Join(err, back())
 	}

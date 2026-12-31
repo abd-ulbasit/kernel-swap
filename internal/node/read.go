@@ -15,8 +15,14 @@ import (
 )
 
 // Read lists the pods and their mounts. It fails on anything it cannot read: a pod left out would be lost.
-func Read(l Layout) (Node, error) {
-	pods, err := readPods(l)
+func Read(l Layout) (Node, error) { return read(l, false) }
+
+// ReadRestored is Read for the time between the restore and the start of k3s. A program may come to
+// its end then, as that of a Job does, and nobody cleans up behind it. Such a container is marked.
+func ReadRestored(l Layout) (Node, error) { return read(l, true) }
+
+func read(l Layout, mayEnd bool) (Node, error) {
+	pods, err := readPods(l, mayEnd)
 	if err != nil {
 		return Node{}, fmt.Errorf("read pods: %w", err)
 	}
@@ -32,14 +38,14 @@ type bundle struct {
 	container Container
 }
 
-func readPods(l Layout) ([]Pod, error) {
+func readPods(l Layout, mayEnd bool) ([]Pod, error) {
 	entries, err := os.ReadDir(l.Tasks())
 	if err != nil {
 		return nil, err
 	}
 	var bundles []bundle
 	for _, e := range entries {
-		b, err := readBundle(l, e.Name())
+		b, err := readBundle(l, e.Name(), mayEnd)
 		if err != nil {
 			return nil, err
 		}
@@ -78,7 +84,7 @@ func group(bundles []bundle) ([]Pod, error) {
 	return out, nil
 }
 
-func readBundle(l Layout, id string) (bundle, error) {
+func readBundle(l Layout, id string, mayEnd bool) (bundle, error) {
 	dir := filepath.Join(l.Tasks(), id)
 	config := filepath.Join(dir, "config.json")
 	data, err := os.ReadFile(config)
@@ -93,7 +99,11 @@ func readBundle(l Layout, id string) (bundle, error) {
 	if s.kind == "sandbox" {
 		c.Name = ""
 	}
-	if err := readProcess(l, &c); err != nil {
+	err = readProcess(l, &c)
+	if mayEnd && s.kind == "container" && errors.Is(err, errEnded) {
+		c.Ended, c.Pid, c.Cgroup, err = true, 0, "", nil
+	}
+	if err != nil {
 		return bundle{}, fmt.Errorf("pod %s/%s, %s %s: %w", s.namespace, s.pod, s.kind, id, err)
 	}
 	if c.Stdout, c.Stderr, err = pipes(l, id); err != nil {
@@ -101,6 +111,8 @@ func readBundle(l Layout, id string) (bundle, error) {
 	}
 	return bundle{s, c}, nil
 }
+
+var errEnded = errors.New("it has ended")
 
 // readProcess fills Pid and Cgroup from init.pid and /proc.
 func readProcess(l Layout, c *Container) error {
@@ -119,7 +131,7 @@ func readProcess(l Layout, c *Container) error {
 	file := l.Path(fmt.Sprintf("/proc/%d/cgroup", c.Pid))
 	data, err = os.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("its process %d is gone: no file %s", c.Pid, file)
+		return fmt.Errorf("its process %d is gone, no file %s: %w", c.Pid, file, errEnded)
 	}
 	if err != nil {
 		return err
@@ -131,7 +143,7 @@ func readProcess(l Layout, c *Container) error {
 	}
 	// The number may have gone to another program. Its cgroup would not carry this ID.
 	if !strings.Contains(c.Cgroup, c.ID) {
-		return fmt.Errorf("%s: process %d is in cgroup %q, not in this container's", file, c.Pid, c.Cgroup)
+		return fmt.Errorf("%s: process %d is in cgroup %q, not in this container's: %w", file, c.Pid, c.Cgroup, errEnded)
 	}
 	return nil
 }

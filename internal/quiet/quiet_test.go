@@ -15,7 +15,10 @@ import (
 
 var boom = errors.New("boom")
 
-const mounts = `1 0 0:1 /root / rw,relatime - btrfs /dev/vda2 rw,seclabel,discard=async,subvol=/root
+// The first shows a disk read-only that others write to. A remount through it makes all of them read-only.
+const mounts = `6 1 0:1 /root/usr /usr ro,relatime - btrfs /dev/vda2 rw,discard=async,subvol=/root
+7 1 0:4 / /archive ro,relatime - btrfs /dev/vdd ro,discard=async
+1 0 0:1 /root / rw,relatime - btrfs /dev/vda2 rw,seclabel,discard=async,subvol=/root
 2 1 0:1 /home /home rw,noatime - btrfs /dev/vda2 rw,discard=async,subvol=/home
 3 1 0:2 / /data rw,nosuid,relatime - btrfs /dev/vdb rw,discard=async
 4 1 0:3 / /quiet rw - btrfs /dev/vdc rw,space_cache=v2

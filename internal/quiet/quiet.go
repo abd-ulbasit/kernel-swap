@@ -100,7 +100,10 @@ func (m *maker) stopDiscards() error {
 	}
 	done := map[string]bool{} // many mounts share one file system
 	for _, mount := range mounts {
-		if done[mount.Source] || !slices.Contains(strings.Split(mount.Options, ","), "discard=async") {
+		options := strings.Split(mount.Options, ",")
+		// Not through a read-only mount: that would make the whole file system read-only, also where it
+		// is mounted for writing. One with no other mount frees no space.
+		if done[mount.Source] || !slices.Contains(options, "discard=async") || slices.Contains(options, "ro") {
 			continue
 		}
 		done[mount.Source] = true
@@ -115,7 +118,7 @@ func (m *maker) stopDiscards() error {
 }
 
 // mountOnly are the options of one mount. A remount that leaves them out would take them away.
-var mountOnly = []string{"ro", "rw", "nosuid", "nodev", "noexec", "noatime", "nodiratime", "relatime", "nosymfollow"}
+var mountOnly = []string{"rw", "nosuid", "nodev", "noexec", "noatime", "nodiratime", "relatime", "nosymfollow"}
 
 func (m *maker) remount(ctx context.Context, mount node.Mount, option string) error {
 	options := []string{"remount"}

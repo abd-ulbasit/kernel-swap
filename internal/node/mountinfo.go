@@ -8,7 +8,7 @@ import (
 )
 
 // ParseMountinfo reads the text of a /proc/<pid>/mountinfo file, in its order.
-// Mount IDs, device numbers and peer groups are left out: they change with every boot.
+// Mount IDs and peer groups are left out: they change with every boot.
 func ParseMountinfo(data []byte) ([]Mount, error) {
 	var mounts []Mount
 	for i, line := range strings.Split(string(data), "\n") {
@@ -38,6 +38,7 @@ func parseMount(line string) (Mount, error) {
 		Options: unescape(joinOptions(f[5], f[dash+3])),
 		Type:    unescape(f[dash+1]),
 		Source:  unescape(f[dash+2]),
+		Device:  f[2],
 	}, nil
 }
 

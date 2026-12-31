@@ -48,7 +48,7 @@ func fifo(t *testing.T, path string) {
 	}
 }
 
-func read(t *testing.T, l Layout) Node {
+func mustRead(t *testing.T, l Layout) Node {
 	t.Helper()
 	n, err := Read(l)
 	if err != nil {
@@ -59,7 +59,7 @@ func read(t *testing.T, l Layout) Node {
 
 func TestPodsAndContainers(t *testing.T) {
 	l := tree(t)
-	n := read(t, l)
+	n := mustRead(t, l)
 	var got []string
 	for _, p := range n.Pods {
 		line := p.Namespace + "/" + p.Name[:6] + ":"
@@ -85,7 +85,7 @@ func TestPodsAndContainers(t *testing.T) {
 
 func TestPostgresPod(t *testing.T) {
 	l := tree(t)
-	p := read(t, l).Pods[1]
+	p := mustRead(t, l).Pods[1]
 	if p.UID != "d514f896-2fea-4e4e-92d9-f1c793442143" || p.HostNetwork ||
 		p.NetNS != "/var/run/netns/cni-4178c733-c5bf-e67f-4838-866f04f0f2d5" {
 		t.Errorf("pod: %+v", p)
@@ -111,13 +111,13 @@ func TestHostNetwork(t *testing.T) {
 	}
 	text := strings.Replace(string(data), `"path":"/var/run/netns/cni-4178c733-c5bf-e67f-4838-866f04f0f2d5"`, `"path":""`, 1)
 	write(t, l, path, text)
-	if p := read(t, l).Pods[1]; !p.HostNetwork || p.NetNS != "" {
+	if p := mustRead(t, l).Pods[1]; !p.HostNetwork || p.NetNS != "" {
 		t.Errorf("pod: %+v", p)
 	}
 }
 
 func TestMounts(t *testing.T) {
-	n := read(t, tree(t))
+	n := mustRead(t, tree(t))
 	got := [4]int{len(n.Overlays), len(n.Shm), len(n.Tmpfs), len(n.Binds)}
 	if got != [4]int{17, 8, 7, 1} {
 		t.Fatalf("overlays, shm, tmpfs, binds: %v", got)
@@ -138,10 +138,10 @@ func TestBindOrderAndSubPathOfTmpfs(t *testing.T) {
 			"2 0 0:2 /token /var/lib/kubelet/pods/u/a rw - tmpfs tmpfs rw\n"+
 			"3 0 0:3 / /var/lib/kubelet/pods/u/with\\040space rw - tmpfs tmpfs rw,size=4k\n"+
 			"4 0 0:3 / /var/lib/kubelet/podsother rw - tmpfs tmpfs rw\n")
-	n := read(t, l)
+	n := mustRead(t, l)
 	want := []Mount{
-		{Source: "/dev/vda2", Target: "/var/lib/kubelet/pods/u/z", Type: "btrfs", Options: "ro,relatime,seclabel", Root: "/a"},
-		{Source: "tmpfs", Target: "/var/lib/kubelet/pods/u/a", Type: "tmpfs", Options: "rw", Root: "/token"},
+		{Source: "/dev/vda2", Target: "/var/lib/kubelet/pods/u/z", Type: "btrfs", Options: "ro,relatime,seclabel", Root: "/a", Device: "0:1"},
+		{Source: "tmpfs", Target: "/var/lib/kubelet/pods/u/a", Type: "tmpfs", Options: "rw", Root: "/token", Device: "0:2"},
 	}
 	if !reflect.DeepEqual(n.Binds, want) {
 		t.Errorf("binds: %+v", n.Binds)
@@ -176,7 +176,7 @@ func pipesFromNewest(t *testing.T, oldName, newName string) {
 	time.Sleep(20 * time.Millisecond)
 	fifo(t, filepath.Join(dir, "555", "62a293c26252-stdout"))
 	write(t, l, pgIO+"/just-a-file", "")
-	c := read(t, l).Pods[1].Containers[1]
+	c := mustRead(t, l).Pods[1].Containers[1]
 	if c.Stdout != filepath.Join(newest, pg+"-stdout") || c.Stderr != filepath.Join(newest, pg+"-stderr") {
 		t.Errorf("pipes: %q %q", c.Stdout, c.Stderr)
 	}
@@ -185,7 +185,7 @@ func pipesFromNewest(t *testing.T, oldName, newName string) {
 func TestPlainFileIsNotAPipe(t *testing.T) {
 	l := tree(t)
 	write(t, l, pgIO+"/1/"+pg+"-stdout", "")
-	if c := read(t, l).Pods[1].Containers[1]; c.Stdout != "" || c.Stderr != "" {
+	if c := mustRead(t, l).Pods[1].Containers[1]; c.Stdout != "" || c.Stderr != "" {
 		t.Errorf("pipes: %q %q", c.Stdout, c.Stderr)
 	}
 }

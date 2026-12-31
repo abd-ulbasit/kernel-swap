@@ -147,15 +147,32 @@ func (s *seen) Run(_ context.Context, _ []byte, name string, args ...string) ([]
 
 // If Jump comes back, the jump did not happen, and everybody must run again.
 func TestJump(t *testing.T) {
-	for fail, want := range map[int]string{0: "sync 0|sync 1|kexec -e 1", 1: "sync 0", 2: "sync 0|sync 1", 3: "sync 0|sync 1|kexec -e 1"} {
+	real := jumpNow
+	t.Cleanup(func() { jumpNow = real })
+	for name, c := range map[string]struct {
+		fail   int   // the failing command
+		answer error // of the kernel
+		want   string
+		say    string
+	}{
+		"the first sync fails":      {1, nil, "sync 0", errSeen.Error()},
+		"the second sync fails":     {2, nil, "sync 0|sync 1", errSeen.Error()},
+		"the kernel refuses":        {0, errSeen, "sync 0|sync 1|jump 1", errSeen.Error()},
+		"the kernel does not do it": {0, nil, "sync 0|sync 1|jump 1", "still runs"},
+	} {
 		root, freeze := machine(t)
-		s := &seen{freeze: freeze, fail: fail}
+		s := &seen{freeze: freeze, fail: c.fail}
+		jumpNow = func() error {
+			data, err := os.ReadFile(freeze)
+			s.lines = append(s.lines, "jump "+string(data))
+			return errors.Join(err, c.answer)
+		}
 		err := Jump(t.Context(), s, root)
-		if err == nil || errors.Is(err, errSeen) != (fail > 0) || strings.Join(s.lines, "|") != want {
-			t.Errorf("failing call %d: %v, %q", fail, err, s.lines)
+		if err == nil || errors.Is(err, errSeen) != (c.fail > 0 || c.answer != nil) || strings.Join(s.lines, "|") != c.want || !strings.Contains(err.Error(), c.say) {
+			t.Errorf("%s: %v, %q", name, err, s.lines)
 		}
 		if data, _ := os.ReadFile(freeze); string(data) != "0" {
-			t.Errorf("failing call %d: the others stay frozen", fail)
+			t.Errorf("%s: the others stay frozen", name)
 		}
 	}
 }
