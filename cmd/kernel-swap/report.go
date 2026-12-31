@@ -30,16 +30,17 @@ func checkPods(ctx context.Context, m machine, kernel string, out io.Writer) int
 		code = 3
 		fmt.Fprintf(out, "%s: will not, because %s\n", v.Pod, strings.Join(v.Reasons, "; "))
 	}
-	if kernel == "" {
-		return code
-	}
+	// Also without a kernel: a node with a NetworkPolicy refuses every swap, whatever its pods are like.
 	reasons, err := m.MachineReasons(ctx, n, kernel)
 	if err != nil {
 		return report(out, err)
 	}
 	for _, r := range reasons {
 		code = 3
-		fmt.Fprintln(out, r)
+		fmt.Fprintln(out, "no swap on this machine, because", r)
+	}
+	if kernel == "" {
+		fmt.Fprintln(out, "the new kernel was not looked at: name it with --to")
 	}
 	return code
 }

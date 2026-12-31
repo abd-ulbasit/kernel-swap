@@ -91,6 +91,22 @@ func TestReadyMachine(t *testing.T) {
 	}
 }
 
+// "kernel-swap check" without a kernel still has to say what stops every swap here.
+func TestMachineWithoutAKernel(t *testing.T) {
+	w := ready(t)
+	freeIs(t, need)
+	if got := w.machine(""); len(got) != 0 {
+		t.Errorf("reasons: %q", got)
+	}
+	w.f.Answer("criu --version", []byte("Version: 4.2\n"), nil)
+	if got := w.machine(""); len(got) != 1 || !strings.Contains(got[0], "4.2") {
+		t.Errorf("reasons: %q", got)
+	}
+	if got := w.machine("a/b"); len(got) != 2 {
+		t.Errorf("reasons: %q", got)
+	}
+}
+
 func TestMachineReasons(t *testing.T) {
 	remove := func(path string) func(*testing.T, *world) {
 		return func(t *testing.T, w *world) {

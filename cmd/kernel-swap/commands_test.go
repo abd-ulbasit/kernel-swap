@@ -78,15 +78,18 @@ func TestStatus(t *testing.T) {
 func TestCheckCommand(t *testing.T) {
 	f := newFake()
 	var out bytes.Buffer
-	if code := checkPods(context.Background(), f, "", &out); code != 0 || out.String() != "default/db-0: will survive\n" {
+	if code := checkPods(context.Background(), f, "", &out); code != 0 || out.String() != "default/db-0: will survive\nthe new kernel was not looked at: name it with --to\n" {
 		t.Errorf("%d %q", code, &out)
 	}
 	untouched(t, f, "check")
-	f = newFake()
-	f.reasons = []string{"no criu"}
-	out.Reset()
-	if code := checkPods(context.Background(), f, "7.3", &out); code != 3 || !strings.Contains(out.String(), "no criu") {
-		t.Errorf("%d %q", code, &out)
+	for _, kernel := range []string{"7.3", ""} { // a machine that cannot swap says so in both cases
+		f = newFake()
+		f.reasons = []string{"no criu"}
+		out.Reset()
+		if code := checkPods(context.Background(), f, kernel, &out); code != 3 || !strings.Contains(out.String(), "because no criu\n") ||
+			strings.Contains(out.String(), "--to") != (kernel == "") {
+			t.Errorf("%q: %d %q", kernel, code, &out)
+		}
 	}
 }
 

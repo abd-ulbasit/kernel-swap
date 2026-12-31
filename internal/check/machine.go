@@ -45,8 +45,12 @@ var freeBytes = func(dir string) (uint64, error) {
 }
 
 // Machine lists why no swap to kernel can start, with the images in dir. No reasons: it can.
+// With kernel "" it looks at everything but the new kernel.
 func Machine(ctx context.Context, r run.Runner, l node.Layout, n node.Node, kernel, dir string) []string {
-	out := kernelReasons(l, kernel)
+	var out []string
+	if kernel != "" {
+		out = kernelReasons(l, kernel)
+	}
 	out = append(out, toolReasons(ctx, r)...)
 	out = append(out, hostReasons(l)...)
 	out = append(out, firewallReasons(ctx, r)...)
