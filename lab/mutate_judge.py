@@ -11,7 +11,7 @@ J = [('if way not in ("swap", "reboot", "kexec")', "if False"), ("sorted(kind(p[
      ("if same != len(WANT) or", "if"), (' or len(a["pods"]) != len(WANT)', ""), ('elif sorted(kind(p["name"]) for p in a["pods"]) != sorted(WANT) or', "elif"), (' or not all(p["ready"] for p in a["pods"])', ""),
      ('if way != "swap" and same', "if False"), ('not h["error"] and ', ""), ('not h["holes"] and ', ""), ('h["ids"] == 1 and ', ""), ('h["good"] > 50 and ', ""), (' and h["last_at"] > c["seconds"] - 5', ""),
      ("s[0] + s[1] > t and ", ""), (" and s[0] < t + 30", ""), ("if not gap:", "if False:"), ("if other:", "if False:"), ("len(gap[:1])", "len(gap)"),
-     ('.get("crc") != ["crc-ok", "crc-ok"]', '.get("crc") == []'), ('if way == "swap" and c["held"].get', 'if c["held"].get'), ("len(held) != len(APPS)", "not held"), ('if way == "swap" and len(held)', "if len(held)"),
+     ('.get("crc") != ["crc-ok", "crc-ok"]', '.get("crc") == []'), ('if way == "swap" and c["held"].get', 'if c["held"].get'), ("len(held) != len(HELD)", "not held"), ("len(held) != len(HELD)", "len(held) < len(APPS)"), ('if way == "swap" and len(held)', "if len(held)"),
      ("if s[0] > t]", "]"), ("if not ch or", "if"), (" or not ch[-1][1]", ""), (" or ch[0][1]", ""), ("ch[-1][0] - ch[0][0]", "ch[-1][0]"), ("max(waits) if", "min(waits) if"), ("max(outs)", "min(outs)"), ('m["ready"] - m["trigger"]', 'm["ready"]'),
      ('"; ".join(why) or "ok"', '"ok"'), ('sys.exit(row["result"] != "ok")', "sys.exit(0)")]
 C = [("confirmed < 20", "False"), ("rows[:confirmed] != list(range(1, confirmed + 1))", "False"), ("rows != list(range(1, len(rows) + 1))", "False"), ("len(rows) > confirmed + 1", "False"), ("len(rows) > confirmed + 1", "len(rows) > confirmed"), ("confirmed < 20", "confirmed < 200")]

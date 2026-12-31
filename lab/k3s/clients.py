@@ -1,7 +1,9 @@
-# Four clients outside the machine. Each keeps ONE connection open and asks for a number that must grow by exactly one per answer,
-# plus an identity that a restarted program cannot repeat. A second set opens a new connection every 0.2 s, to time the outage a restart causes.
+# Five clients outside the machine. Each keeps ONE connection open and asks for a number that must grow by exactly one per answer,
+# plus an identity that a restarted program cannot repeat. The fifth, push, only listens: a stream from the memory pod through port 80, so through the load balancer pod of k3s
+# and Traefik. Nobody but the server speaks there, so nothing the client sends can repair a translation that was lost on the way. A second set opens a new connection every 0.2 s, to time the outage a restart causes.
 # usage: clients.py <host> <stop file> <max seconds>   prints one JSON object. The outside clock is used: the machine's own clock jumps.
 import base64, hashlib, hmac, json, os, re, socket, struct, sys, threading, time
+WEB = os.environ.get("WEB", "192.168.127.3:80")                       # the node's second address, see node.sh
 PORTS = dict(memory=31300, podinfo=31198, valkey=31379, postgres=31432); T0 = time.time(); now = lambda: round(time.time() - T0, 3)
 def connect(host, port, wait): s = socket.create_connection((host, port), timeout=10); s.settimeout(wait); s.setsockopt(6, 1, 1); return s, s.makefile("rb")
 def need(b):
@@ -58,6 +60,16 @@ def memory(host, wait=150):
     def ask(): r = line(b"x\n"); return int(r[0]), r[1] + "@" + r[2]
     ask.check = lambda: line(b"crc\n")[5]                         # reads all of the pod's memory and compares its checksum
     return ask
+def push(_, wait=150):
+    host, port = WEB.split(":"); s, f = connect(host, int(port), wait); s.sendall(b"GET /push HTTP/1.1\r\nHost: x\r\n\r\n"); status = need(f.readline())
+    if b" 200 " not in status: raise RuntimeError(status.decode(errors="replace").strip())
+    while need(f.readline()) != b"\r\n": pass
+    def lines():
+        rest = b""                                                  # a proxy may cut the stream into other pieces than the server did
+        while n := int(need(f.readline()), 16): *whole, rest = (rest + need(f.read(n))).split(b"\n"); f.readline(); yield from whole
+    stream = lines()
+    def ask(): n, pid, token = need(next(stream, b"")).decode().split(); return int(n), f"{pid}@{token}"
+    return ask
 def hello(host, app):
     "One new connection, one answer. It must not move the counters that the held connections watch."
     if app == "postgres": return postgres(host, 2)()                # its table belongs to this one connection
@@ -65,11 +77,11 @@ def hello(host, app):
     # An open connection alone proves nothing: a relay on the way accepts it while the machine is down.
     ask = dict(memory=b"hi\n", podinfo=b"GET /healthz HTTP/1.0\r\n\r\n", valkey=b"PING\r\n")[app]
     with s: s.sendall(ask); assert need(f.readline()).split()[-1] in (b"OK", b"+PONG", b"-")
-APPS = dict(memory=memory, podinfo=http, valkey=valkey, postgres=postgres)
+APPS = dict(memory=memory, podinfo=http, valkey=valkey, postgres=postgres); HELD = dict(APPS, push=push)
 def hold(host, app, stop, out):
     o = out[app] = dict(good=0, first=None, last=None, id=None, ids=0, holes=0, slow=[], error=""); before = None
     try:
-        ask = APPS[app](host); check = getattr(ask, "check", None); o["at"] = now()
+        ask = HELD[app](host); check = getattr(ask, "check", None); o["at"] = now()
         if check: o["crc"] = [check()]
         while not stop():
             a = time.time(); n, i = ask(); d = time.time() - a
@@ -89,6 +101,6 @@ def fresh(host, app, stop, out):
         time.sleep(.2)
 if __name__ == "__main__":
     host, flag, limit = sys.argv[1], sys.argv[2], float(sys.argv[3]); stop = lambda: os.path.exists(flag) or time.time() - T0 > limit; held, new = {}, {}
-    ts = [threading.Thread(target=f, args=(host, a, stop, o), daemon=True) for a in APPS for f, o in ((hold, held), (fresh, new))]; [t.start() for t in ts]
+    ts = [threading.Thread(target=f, args=(host, a, stop, o), daemon=True) for f, o, which in ((hold, held, HELD), (fresh, new, APPS)) for a in which]; [t.start() for t in ts]
     while not stop(): time.sleep(.1)
     [t.join(5) for t in ts]; print(json.dumps(dict(start=round(T0, 3), seconds=now(), held=held, new=new)))

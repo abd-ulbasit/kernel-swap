@@ -9,7 +9,9 @@ A=$($vm ssh uname -m); i=1; while [ -e "$RAW/$A-$way-$i" ]; do i=$((i+1)); done;
 facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null; }
 row() { touch "$O/stop"; wait; uptime > "$O/host.txt"; echo "run ${GITHUB_RUN_ID:-local}" >> "$O/host.txt"; rm -f "$O/stop"
   $vm ssh 'journalctl -b -o short-monotonic --no-pager -u k3s | tail -60; ls /var/lib/kernel-swap 2>/dev/null; cat /var/lib/kernel-swap-log/log.txt 2>/dev/null' > "$O/guest.txt" 2>&1
-  "$PY" -I "$R/lab/k3s/judge.py" "$O" "$(basename "$O")" "$way" "$CSV"; exit; }
+  "$PY" -I "$R/lab/k3s/judge.py" "$O" "$(basename "$O")" "$way" "$CSV"; code=$?
+  [ $code = 0 ] || $vm ssh 'tar cz -C /var/lib/kernel-swap-log .' > "$O/tool-log.tgz"      # with the whole log of CRIU, if that is what failed
+  exit $code; }
 facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/clients.py" "$H" "$O/stop" 600 > "$O/clients.json" 2> "$O/clients.err" & sleep 8
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 load="kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-line=\"\$(sed 's/BOOT_IMAGE=[^ ]* //' /proc/cmdline)\""

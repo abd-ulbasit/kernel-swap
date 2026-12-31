@@ -27,4 +27,27 @@ class Test(unittest.TestCase):
             p.stdout.readline(); clients.PORTS["memory"] = port; ask = clients.memory("127.0.0.1", 5)
             a = ask(); clients.hello("127.0.0.1", "memory"); b = ask(); self.assertEqual((b[0], b[1]), (a[0] + 1, a[1])); self.assertEqual(ask.check(), "crc-ok")
         finally: p.kill(); p.wait(); p.stdout.close()
+    def holder(self):
+        s = socket.create_server(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+        p = subprocess.Popen([sys.executable, "-I", "-c", START, os.path.join(H, "../guest/holder.py"), str(port), "1"], stdout=subprocess.PIPE); p.stdout.readline(); return p, port
+    def test_push_counts_and_ends(self):
+        p, port = self.holder()
+        try: clients.WEB = f"127.0.0.1:{port}"; ask = clients.push("127.0.0.1", 5); a, b = ask(), ask(); self.assertEqual((a[0], b), (1, (2, a[1])))
+        finally: p.kill(); p.wait(); p.stdout.close()
+        with self.assertRaises(Exception):
+            for _ in range(100): ask()               # what was sent before may still come, but it must end
+    def test_push_in_other_pieces(self):
+        "A proxy cuts the stream where it likes, also in the middle of a line. And an answer of the proxy itself is no stream."
+        good = b"HTTP/1.1 200 OK\r\nA: b\r\n\r\n3\r\n1 7\r\nc\r\n x\n2 7 x\n3 7\r\n3\r\n x\n\r\n0\r\n\r\n"
+        for text, want in ((good, [(1, "7@x"), (2, "7@x"), (3, "7@x")]), (b"HTTP/1.1 404 Not Found\r\n\r\n", None)):
+            s = socket.create_server(("127.0.0.1", 0)); clients.WEB = "127.0.0.1:%d" % s.getsockname()[1]
+            def serve(): c, _ = s.accept(); c.recv(999); c.sendall(text); c.close()
+            t = threading.Thread(target=serve); t.start()
+            if want is None: self.assertRaises(RuntimeError, clients.push, "127.0.0.1", 5)
+            else: ask = clients.push("127.0.0.1", 5); self.assertEqual([ask() for _ in want], want); self.assertRaises(EOFError, ask)
+            t.join(); s.close()
+    def test_neighbor_ends_when_the_other_container_is_gone(self):
+        p, port = self.holder(); n = subprocess.Popen([sys.executable, "-I", os.path.join(H, "../guest/neighbor.py"), str(port)], stderr=subprocess.PIPE)
+        try: time.sleep(1.5); self.assertIsNone(n.poll()); p.kill(); self.assertEqual(n.wait(5), 1)
+        finally: [(x.kill(), x.wait()) for x in (p, n)]; p.stdout.close(); n.stderr.close()
 if __name__ == "__main__": unittest.main()

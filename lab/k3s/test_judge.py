@@ -7,7 +7,7 @@ def pod(name, i): return dict(ns="x", name=f"{name}-{i}", uid=f"u{i}", phase="Ru
 def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slow=[[8.0, 12.5]], error="", at=.1, last_at=60)
 GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
             after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
-            clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres")}}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
+            clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres", "push")}}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
             marks=dict(trigger=1008.0, ready=1025.0, to="7.3.11-300.fc45.x86_64", cpus="0-3", verify=dict(result="ok", changes=[])))
 class T(unittest.TestCase):
     def run_it(self, way="swap", drop=(), **change):
@@ -21,7 +21,7 @@ class T(unittest.TestCase):
     def bad(self, word, way="swap", **k):
         r = self.run_it(way, **k); self.assertNotEqual(r["result"], "ok", word); self.assertIn(word, r["result"])
     def test_good(self):
-        r = self.run_it(); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"], r["ready_s"]), ("ok", 9, 4, 12.5, 11.9, 17.0))
+        r = self.run_it(); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"], r["ready_s"]), ("ok", 9, 5, 12.5, 11.9, 17.0))
     def test_missing_file(self):
         for f in ("before", "after", "clients", "marks"):
             with self.subTest(f): self.assertIn("no " + f, self.run_it(drop=(f,))["result"])
@@ -75,7 +75,7 @@ class T(unittest.TestCase):
         for c in (["crc-ok", "CRC-BAD"], ["CRC-BAD", "crc-ok"], ["crc-ok"], []):
             with self.subTest(c): self.bad("memory", clients=lambda x: x["held"]["memory"].update(crc=c))
         self.bad("memory", clients=lambda x: x["held"]["memory"].pop("crc"))
-    def test_missing_app(self): self.bad("held", clients=lambda x: x["held"].pop("postgres"))
+    def test_missing_app(self): self.bad("held", clients=lambda x: x["held"].pop("postgres")); self.bad("held", clients=lambda x: x["held"].pop("push"))
     def test_slow_again_after_the_swap(self): self.bad("slow", clients=lambda x: x["held"]["podinfo"]["slow"].append([40.0, 4.9]))
     def test_no_gap_means_no_jump_was_seen(self): self.bad("gap", clients=lambda x: x["held"]["podinfo"].update(slow=[]))
     def test_gap_before_the_trigger(self): self.bad("slow", clients=lambda x: x["held"]["podinfo"]["slow"].insert(0, [2.0, 3.0]))
