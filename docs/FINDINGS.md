@@ -33,7 +33,7 @@ Clients that scale their window, which is nearly all of them, are not affected. 
 | unpatched | yes | 65,792 bytes | 344 to 370 | 0.7 s |
 | patched | yes | 65,792 bytes | 328 to 358 | 0.9 s |
 
-Three valid runs each, four for the third row. An earlier pair of runs with Fedora's own build shows the same ([stock-4.3.1.txt](../results/raw/criu-window/stock-4.3.1.txt)); its good half had one wait of 2.1 s, while a compiler was running beside it. Raw: [criu-window](../results/raw/criu-window). Repeat it with `lab/guest/window.sh`. One extra run is marked NOT VALID there: the test did not wait for its own server, which is corrected.
+Three valid runs each, four for the third row. An earlier pair of runs with Fedora's own build shows the same ([stock-4.3.1.txt](../results/raw/criu-window/stock-4.3.1.txt)); its good half had one wait of 2.1 s. Raw: [criu-window](../results/raw/criu-window). Repeat it with `lab/guest/window.sh`. One extra run is marked NOT VALID there: the test did not wait for its own server, which is corrected.
 The measured swaps use a network that scales windows and an unchanged CRIU.
 
 ## The client waits longer than the machine is away

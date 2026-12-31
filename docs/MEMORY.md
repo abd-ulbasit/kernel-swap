@@ -17,7 +17,7 @@ The kernel's live update interface (`/dev/liveupdate`, options `kho=on liveupdat
 | 256 MiB | 15 ms | 46 ms | 0 MiB | same | 1 of 1 | [inplace-arm-256m](../results/raw/inplace-arm-256m) |
 | 1,024 MiB | 131 to 166 ms | 132 to 171 ms | up to 4 MiB | same | 2 of 2 | [inplace-arm-1024m](../results/raw/inplace-arm-1024m) |
 
-ARM, 4 CPUs, between 7.2.11 and 7.3.11 in both directions. One more run at 1,024 MiB was cut short by hand. Repeat it with `lab/inplace.sh`.
+ARM, between 7.2.11 and 7.3.11 in both directions. One more run at 1,024 MiB handed over in 66 ms with 9 MiB extra, and was then cut short by hand, so it is not in the table. Repeat it with `lab/inplace.sh`.
 
 **Limits:** the interface's format changes between kernel versions, so not every pair of kernels fits. [src] No huge pages. [src] Files with a name in `/dev/shm` are refused. [src] A program that restores this way needs new code in CRIU. [src]
 
@@ -41,4 +41,4 @@ ARM, 4 CPUs, between 7.2.11 and 7.3.11 in both directions. One more run at 1,024
 | Copy into memory files, hand those over | as much as the largest pod | no | Pull request 3152 |
 | A fixed area of memory that looks like a disk | all pod memory, always | x86 only | Not tried |
 
-The first three are measured in [results](../results/runs.csv) as far as they were run.
+Measured so far: only the first one, up to 250 MiB. See [results](../results/runs.csv).

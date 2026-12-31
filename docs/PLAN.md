@@ -51,4 +51,4 @@ Each package can be built and tested without a virtual machine, except the last 
 ## Test node
 
 k3s 1.37.4 with its own CoreDNS, metrics-server, local-path, Traefik and load balancer pod, plus podinfo, Valkey and Postgres. Clients outside the machine hold connections through the swap.
-It runs on x86 on GitHub's runners with KVM, and on ARM on a Mac.
+It will run on x86 on GitHub's runners with KVM, and on ARM on a Mac.
