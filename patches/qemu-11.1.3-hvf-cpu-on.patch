@@ -1,0 +1,42 @@
+Switched-off CPUs come back at their old address under hvf.
+
+arm_set_cpu_on_async_work() resets QEMU's copy of the registers, but after CPU_OFF that copy is not marked
+as the newer one, so hvf keeps running with the registers it already has. The CPU then returns from its
+CPU_OFF call, and Linux stops in cpu_die(). Loading the state first marks the copy as the one to use.
+
+--- a/target/arm/arm-powerctl.c
++++ b/target/arm/arm-powerctl.c
+@@ -15,6 +15,7 @@
+ #include "arm-powerctl.h"
+ #include "qemu/log.h"
+ #include "qemu/main-loop.h"
++#include "system/hw_accel.h"
+ #include "system/tcg.h"
+ #include "target/arm/multiprocessing.h"
+ #include "trace.h"
+@@ -52,6 +53,12 @@
+     ARMCPU *target_cpu = ARM_CPU(target_cpu_state);
+     struct CpuOnInfo *info = (struct CpuOnInfo *) data.host_ptr;
+ 
++    /*
++     * Load the accelerator's registers first. This marks QEMU's copy as the
++     * one to use, so the reset below reaches a CPU that was switched off.
++     */
++    cpu_synchronize_state(target_cpu_state);
++
+     /* Initialize the cpu we are turning on */
+     cpu_reset(target_cpu_state);
+     arm_emulate_firmware_reset(target_cpu_state, info->target_el);
+@@ -180,6 +187,12 @@
+ {
+     ARMCPU *target_cpu = ARM_CPU(target_cpu_state);
+ 
++    /*
++     * Load the accelerator's registers first. This marks QEMU's copy as the
++     * one to use, so the reset below reaches a CPU that was switched off.
++     */
++    cpu_synchronize_state(target_cpu_state);
++
+     /* Initialize the cpu we are turning on */
+     cpu_reset(target_cpu_state);
+     target_cpu_state->halted = 0;
