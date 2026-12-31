@@ -41,4 +41,4 @@ ARM, between 7.2.11 and 7.3.11 in both directions. One more run at 1,024 MiB han
 | Copy into memory files, hand those over | as much as the largest pod | no | Pull request 3152 |
 | A fixed area of memory that looks like a disk | all pod memory, always | x86 only | Not tried |
 
-Measured so far: only the first one, up to 250 MiB. See [results](../results/runs.csv).
+Measured so far: the first three, on x86, see [RESULTS.md](RESULTS.md). At 5,000 MiB and 1 GB/s the machine was away for 17.5 to 17.8 s with the first, 12.4 to 13.1 s with the second and 12.9 to 13.0 s with the third.

@@ -1,6 +1,6 @@
 # Findings
 
-Each one with its raw output. Dates are 2026.
+Each one with its raw output. 
 
 ## QEMU on Apple's hypervisor starts a CPU at the wrong place
 
@@ -41,3 +41,17 @@ The measured swaps use a network that scales windows and an unchanged CRIU.
 A client that sends while the machine is away tries again after a time that doubles with each try. So it can stay silent for up to about as long again after the machine is back. In one run the machine was ready and the client still waited 11.7 s.
 The waits come in steps for the same reason. Our client waited 25.7, 51.3 or 102.7 s, while the machine was away for anything from 14 to 98 s.
 The table therefore has two numbers: `down_s`, how long the machine was away, and `pause_s`, how long the client waited.
+
+**A way to end the wait.** Right after the traffic is open again, the machine sends the client a small ICMP message, "host unreachable", that quotes the client's own unanswered packet. By [RFC 6069](https://www.rfc-editor.org/rfc/rfc6069) the client then takes one doubling back, and Linux sends at once if the shorter time is already over. Twelve of these undo any doubling. CRIU's image holds the number that has to be quoted.
+
+| Test | Without | With | Raw |
+|---|---|---|---|
+| One kernel, server away for 8, 14 and 21 s | answer 0.1 to 12.3 s after the road was open, 7 runs | 0.1 to 0.5 s, 7 runs | [arm-one-kernel.txt](../results/raw/nudge/arm-one-kernel.txt) |
+| k3s, client comes in through a NodePort, away for 9 and 16 s | 3.4 to 10.3 s, 3 runs | 0.1 to 0.7 s, 5 runs | [arm-nodeport.txt](../results/raw/nudge/arm-nodeport.txt) |
+| Real jumps on x86, 250 to 5,000 MiB | | every client went on within 0.3 s, 60 runs | [runs-1gb.csv](../results/runs-1gb.csv) |
+
+Only Linux clients were tested. A client behind something that drops ICMP waits as before.
+
+## After a plain reboot, Kubernetes forgets the CPU weight of pods
+
+Not our finding: [Kubernetes issue 144927](https://github.com/kubernetes/kubernetes/issues/144927), opened on 14 December 2026. It matters here because a swap would save the wrong value and keep it. After a normal reboot every pod group had a CPU weight of 100, whatever the pod asks for. At the next start of k3s the node counted that as 2,537 thousandths of a CPU per pod and threw podinfo out with `OutOfcpu`, on a node that was nearly idle. The tool corrects the weights before it saves anything.

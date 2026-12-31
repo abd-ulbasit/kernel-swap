@@ -4,7 +4,7 @@ Change the Linux kernel under running programs, and let them keep their memory a
 
 The steps: freeze a program with [CRIU](https://criu.org), save it to disk, start the other kernel with `kexec`, and bring the same program back. The goal is one command that does this for every pod of a single-node k3s machine.
 
-**Status: measuring whether it is worth building. There is no command yet.** This repository holds the test lab, its raw results and the design. `kernel-swap` is a working name.
+**Status: the method works in tests with one program. The command for k3s is being built.** `kernel-swap` is a working name. This repository holds the test lab, its raw results, the design and the code.
 
 The code is written by Claude, an AI model, under the direction of the owner of this repository.
 
@@ -14,10 +14,14 @@ One program that stands in for a pod: it holds random memory, a secret token tha
 
 | Machine | CPUs | Memory | Good runs | Machine away |
 |---|---|---|---|---|
-| ARM, QEMU on an Apple M1 Pro | 4 | 250 MiB | 6 of 6 | 14 to 49 s |
-| ARM, QEMU on an Apple M1 Pro | 1 | 250 MiB | 3 of 3 | 35 to 98 s |
+| x86, GitHub runner, disk held at 1 GB/s | 4 | 1,000 MiB | 3 of 3 | 9.0 to 9.4 s |
+| x86, GitHub runner, disk held at 1 GB/s | 4 | 5,000 MiB | 3 of 3 | 17.5 to 17.8 s |
+| the same, copied ahead while the program still runs | 4 | 5,000 MiB | 3 of 3 | 12.9 to 13.0 s |
+| x86, GitHub runner, its own slow disk | 4 | 8,192 MiB | 3 of 3 | 61.0 to 61.2 s |
+| ARM, QEMU on a busy Mac | 4 | 250 MiB | 6 of 6 | 14.0 to 48.5 s |
 
-These times are not worth much: the computer was busy with other work, which is why the same swap took 14 s and 49 s. Every row with its parts is in [results/runs.csv](results/runs.csv), every raw file in [results/raw](results/raw).
+All 105 runs, with 1, 2 and 4 CPUs and up to 8 GiB, are in [docs/RESULTS.md](docs/RESULTS.md), with the verdict on the rules that would have stopped this project. About 6 s of each x86 run is the new kernel starting.
+For comparison, an ordinary k3s node on the same runners, with eight pods: after a normal reboot its apps answered again after 41 to 46 s, after `kexec` without saving anything after 37 to 44 s, and all pods had started anew ([results/k3s.csv](results/k3s.csv)).
 
 Shared memory can even stay in place, without a copy: 1 GiB was handed over in under 0.2 s. No program uses that here yet. See [docs/MEMORY.md](docs/MEMORY.md).
 
@@ -25,9 +29,10 @@ Several CPUs on ARM need a corrected QEMU. The fault is in QEMU, not in the meth
 
 ## What does not work, or was not tested
 
-- Not tested yet: x86, more than 250 MiB, Kubernetes pods, real hardware, power cuts in the middle of a swap.
+- Not tested yet: the finished command, real hardware, power cuts in the middle of a swap.
+- On a disk of 0.1 to 0.3 GB/s, 8 GiB of memory took 39 to 61 s. The disk decides.
 - Go programs that listen with multipath TCP cannot be saved by CRIU ([issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)).
-- A client can wait longer than the machine is away, because TCP doubles the time between its retries.
+- A client can wait up to twice as long as the machine is away, because TCP doubles the time between its retries. For Linux clients there is a way to end that wait at once, see [docs/FINDINGS.md](docs/FINDINGS.md).
 - Do not use this on a machine you care about.
 
 ## Run it
