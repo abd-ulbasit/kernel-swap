@@ -16,9 +16,10 @@ CLIENT = "replies 90 | first: 1 pid 50 kernel 7.2.11-300.fc45 cpus 4 - | last: 9
 class T(unittest.TestCase):
     def row(self, client=CLIENT, serial=SERIAL):
         with tempfile.TemporaryDirectory() as d:
-            open(d + "/client.txt", "w").write(client); open(d + "/serial.txt", "w").write(serial)
+            for name, text in (("client.txt", client), ("serial.txt", serial)):
+                with open(d + "/" + name, "w") as h: h.write(text)
             subprocess.run([sys.executable, "-I", HERE + "/phases.py", d, "x-1", "aarch64", "4", "10", "disk", "private", d + "/o.csv"], check=True, stdout=subprocess.DEVNULL)
-            return next(csv.DictReader(open(d + "/o.csv")))
+            with open(d + "/o.csv") as h: return next(csv.DictReader(h))
     def test_good(self):
         r = self.row(); self.assertEqual(r["result"], "ok"); self.assertEqual(r["pause_s"], "7.58")
         self.assertEqual((r["save_s"], r["sync_s"], r["jump_s"], r["boot_s"], r["restore_s"], r["reconnect_s"], r["image_mib"]), ("1.0", "0.2", "1.0", "4.0", "1.0", "0.2", "10"))
@@ -30,4 +31,7 @@ class T(unittest.TestCase):
     def test_connection_lost(self): self.bad("client", client=CLIENT.replace("error: None", "error: ConnectionResetError(54)"))
     def test_no_client(self): self.bad("no replies", client="")
     def test_restore_failed(self): self.bad("RESTORE-FAIL", serial=SERIAL + "107.6 @@ RESTORE-FAIL Error x\n")
+    def test_aborted_before_the_jump(self): self.bad("ABORT", serial=SERIAL + "100.2 @@ ABORT dump Error y\n")
+    def test_longest_gap_is_the_pause(self):
+        r = self.row(client=CLIENT.replace("[(100.12", "[(90.0, 90.6, 0.6), (100.12")); self.assertEqual((r["pause_s"], r["reconnect_s"]), ("7.58", "0.2"))
 unittest.main()
