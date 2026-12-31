@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
+	"github.com/abd-ulbasit/kernel-swap/internal/output"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
@@ -42,6 +43,23 @@ func (s saver) checkpoint(t target) error {
 		"--work-path", work, "--tcp-established", "--file-locks", t.c.ID)
 	if err != nil {
 		return failed{s.explain(t, filepath.Join(work, "dump.log"), err), err}
+	}
+	return nil
+}
+
+// output keeps the lines that wait for k3s in the container's pipes. A sandbox has none.
+func (s saver) output(t target) error {
+	for name, pipe := range map[string]string{"stdout": t.c.Stdout, "stderr": t.c.Stderr} {
+		if pipe == "" {
+			continue
+		}
+		file := filepath.Join(s.dir, output.File(t.c.ID, name))
+		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+			return err
+		}
+		if err := output.Keep(pipe, file); err != nil {
+			return fmt.Errorf("pod %s, container %q: %w", t.pod, t.c.Name, err)
+		}
 	}
 	return nil
 }

@@ -26,11 +26,22 @@ import (
 	"github.com/containerd/ttrpc"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/anypb"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/output"
 )
 
-// Starter starts one container from its bundle. An empty image starts it fresh, as for a sandbox.
+// Container is one to start.
+type Container struct {
+	ID, Bundle     string
+	Image          string // CRIU's folder, "" starts it fresh, as for a sandbox
+	Stdout, Stderr string // its named pipes, "" for none
+	// Files with what it had printed and k3s had not read, "" for none.
+	KeptStdout, KeptStderr string
+}
+
+// Starter starts one container from its bundle.
 type Starter interface {
-	Start(ctx context.Context, bundle, id, image, stdout, stderr string) (pid int, err error)
+	Start(ctx context.Context, c Container) (pid int, err error)
 }
 
 // Containerd starts shims the way containerd does. It holds the containers' pipes open until Close.
@@ -46,41 +57,50 @@ type Containerd struct {
 const namespace = "k8s.io"
 
 // Start starts the shim, creates the task and starts it. It returns the process number.
-func (c *Containerd) Start(ctx context.Context, bundle, id, image, stdout, stderr string) (int, error) {
+func (c *Containerd) Start(ctx context.Context, x Container) (int, error) {
 	timeout := c.Timeout
 	if timeout == 0 {
 		timeout = time.Minute
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	pid, err := c.start(ctx, bundle, id, image, stdout, stderr)
+	pid, err := c.start(ctx, x)
 	if err != nil {
-		return 0, fmt.Errorf("start container %s: %w%s", id, err, restoreErrors(bundle))
+		return 0, fmt.Errorf("start container %s: %w%s", x.ID, err, restoreErrors(x.Bundle))
 	}
 	return pid, nil
 }
 
-func (c *Containerd) start(ctx context.Context, bundle, id, image, stdout, stderr string) (int, error) {
-	options, err := bundleOptions(bundle)
+func (c *Containerd) start(ctx context.Context, x Container) (int, error) {
+	options, err := bundleOptions(x.Bundle)
 	if err != nil {
 		return 0, err
 	}
 	// The pipes are held before the shim runs, so nothing it writes finds them without a reader.
-	pipes := []string{stdout, stderr}
+	pipes := []string{x.Stdout, x.Stderr}
 	// Only the bundle that started a shim has a log pipe.
-	log := filepath.Join(bundle, "log")
+	log := filepath.Join(x.Bundle, "log")
 	if _, err := os.Lstat(log); !errors.Is(err, fs.ErrNotExist) {
 		pipes = append(pipes, log)
 	}
 	if err := c.hold(pipes...); err != nil {
 		return 0, err
 	}
-	address, err := c.startShim(ctx, bundle, id)
+	// Before the program runs, so that its next line comes after these.
+	for pipe, file := range map[string]string{x.Stdout: x.KeptStdout, x.Stderr: x.KeptStderr} {
+		if file == "" {
+			continue
+		}
+		if err := output.PutBack(pipe, file); err != nil {
+			return 0, err
+		}
+	}
+	address, err := c.startShim(ctx, x.Bundle, x.ID)
 	if err != nil {
 		return 0, err
 	}
 	return createTask(ctx, address, &task.CreateTaskRequest{
-		ID: id, Bundle: bundle, Checkpoint: image, Stdout: stdout, Stderr: stderr, Options: options,
+		ID: x.ID, Bundle: x.Bundle, Checkpoint: x.Image, Stdout: x.Stdout, Stderr: x.Stderr, Options: options,
 	})
 }
 

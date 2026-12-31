@@ -15,7 +15,7 @@ row() { touch "$O/stop"; wait; uptime > "$O/host.txt"; echo "run ${GITHUB_RUN_ID
 facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/clients.py" "$H" "$O/stop" 600 > "$O/clients.json" 2> "$O/clients.err" & sleep 8
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 load="kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-line=\"\$(sed 's/BOOT_IMAGE=[^ ]* //' /proc/cmdline)\""
-if [ "$way" = busy ]; then way=swap; $vm ssh "bash /root/busy.sh start" || row; fi
+if [ "$way" = busy ]; then way=swap; $vm ssh "bash /root/busy.sh start" || row; else $vm ssh "systemctl -q stop busy 2>/dev/null || :"; fi   # one is left when a busy swap was taken back
 trigger=$(now); verify=null
 case $way in
 reboot) $vm ssh 'nohup systemctl reboot >/dev/null 2>&1 &';;

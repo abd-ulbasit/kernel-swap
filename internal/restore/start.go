@@ -14,7 +14,9 @@ import (
 
 	"github.com/abd-ulbasit/kernel-swap/internal/hold"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
+	"github.com/abd-ulbasit/kernel-swap/internal/output"
 	"github.com/abd-ulbasit/kernel-swap/internal/save"
+	"github.com/abd-ulbasit/kernel-swap/internal/shim"
 )
 
 // atOnce is how many containers are started at a time.
@@ -44,7 +46,7 @@ func (x restorer) sandboxes(pids map[int]int) error {
 		if err := rewriteConfig(s.c, nil); err != nil {
 			return err
 		}
-		pid, err := x.s.Start(x.ctx, s.c.Bundle, s.c.ID, "", s.c.Stdout, s.c.Stderr)
+		pid, err := x.s.Start(x.ctx, x.container(s.c))
 		if err != nil {
 			return fmt.Errorf("pod %s/%s, sandbox: %w", s.pod.Namespace, s.pod.Name, err)
 		}
@@ -53,6 +55,18 @@ func (x restorer) sandboxes(pids map[int]int) error {
 		pids[s.c.Pid] = pid
 		return nil
 	})
+}
+
+// container is c with what it had printed before the jump. save wrote a file for each pipe.
+func (x restorer) container(c node.Container) shim.Container {
+	out := shim.Container{ID: c.ID, Bundle: c.Bundle, Stdout: c.Stdout, Stderr: c.Stderr}
+	if c.Stdout != "" {
+		out.KeptStdout = x.image(output.File(c.ID, "stdout"))
+	}
+	if c.Stderr != "" {
+		out.KeptStderr = x.image(output.File(c.ID, "stderr"))
+	}
+	return out
 }
 
 // containers brings the programs back. Those of one pod that talk to each other wait until all are there.
@@ -83,7 +97,9 @@ func (x restorer) restoreAll(pids map[int]int) error {
 	return save.Each(atOnce, x.kind(false), func(s started) error {
 		err := rewriteConfig(s.c, pids)
 		if err == nil {
-			_, err = x.s.Start(x.ctx, s.c.Bundle, s.c.ID, x.image(filepath.Join("images", s.c.ID)), s.c.Stdout, s.c.Stderr)
+			c := x.container(s.c)
+			c.Image = x.image(filepath.Join("images", s.c.ID))
+			_, err = x.s.Start(x.ctx, c)
 		}
 		if err != nil {
 			return fmt.Errorf("pod %s/%s, container %q: %w", s.pod.Namespace, s.pod.Name, s.c.Name, err)

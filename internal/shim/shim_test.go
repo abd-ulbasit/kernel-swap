@@ -112,7 +112,7 @@ func (f *fixture) put(t *testing.T, name, text string) {
 }
 
 func (f *fixture) start(image string) (int, error) {
-	return f.c.Start(context.Background(), f.bundle, "abc", image, f.stdout, f.stderr)
+	return f.c.Start(context.Background(), Container{ID: "abc", Bundle: f.bundle, Image: image, Stdout: f.stdout, Stderr: f.stderr})
 }
 
 func TestStart(t *testing.T) {
@@ -186,6 +186,34 @@ func TestPipesAreHeldOpenAndNotRead(t *testing.T) {
 	if w, err := os.OpenFile(f.stdout, os.O_WRONLY|syscall.O_NONBLOCK, 0); err == nil {
 		w.Close()
 		t.Error("still open after Close")
+	}
+}
+
+// What it had printed before the jump comes first in its log.
+func TestStartPutsKeptOutputBack(t *testing.T) {
+	f := newFixture(t)
+	f.put(t, "kept-out", "line 1\nhal")
+	f.put(t, "kept-err", "oh\n")
+	x := Container{ID: "abc", Bundle: f.bundle, Stdout: f.stdout, Stderr: f.stderr,
+		KeptStdout: filepath.Join(f.dir, "kept-out"), KeptStderr: filepath.Join(f.dir, "kept-err")}
+	if _, err := f.c.Start(context.Background(), x); err != nil {
+		t.Fatal(err)
+	}
+	for pipe, want := range map[string]string{f.stdout: "line 1\nhal", f.stderr: "oh\n"} {
+		r, err := os.OpenFile(pipe, os.O_RDWR|syscall.O_NONBLOCK, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.SetReadDeadline(time.Now().Add(time.Second))
+		buf := make([]byte, 100)
+		if n, _ := r.Read(buf); string(buf[:n]) != want {
+			t.Errorf("%s: %q, want %q", pipe, buf[:n], want)
+		}
+		r.Close()
+	}
+	x.KeptStderr = filepath.Join(f.dir, "none")
+	if _, err := f.c.Start(context.Background(), x); err == nil || !strings.Contains(err.Error(), "none") {
+		t.Errorf("a missing file: %v", err)
 	}
 }
 

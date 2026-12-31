@@ -67,6 +67,16 @@ Not our finding: [Kubernetes issue 144927](https://github.com/kubernetes/kuberne
 
 A second agent found this by reading the comparison and asking what it does not look at. The tool now saves and compares both kinds, for IPv4 and IPv6, on the node and in every pod network, and the judge of the test runs looks at them without asking the tool.
 
+## A pod can lose its log and still look untouched
+
+1 January 2027. On x86 the first swap was judged good, and the second one failed at the save: CRIU could not find where the output of one container goes ([raw](../results/raw/pod-log/second-swap-x86.json)). So the first swap had broken something without a word. There were two causes, both in this tool:
+
+- **The log ended.** containerd makes a folder with two named pipes for each container, and one more beside it for every `kubectl exec` and every health check that runs a command. The tool took the newest folder. When a health check ran at that moment, it found no pipe there and restored the container with its output going to `/dev/null`. Postgres and podinfo ran on, ready and without a restart, but `kubectl logs` would never have shown a new line.
+- **The log had a hole.** Between the stop of k3s and the pause of the pods, programs go on printing. The lines wait in the pipe, which is memory of the old kernel. 6 of 275 numbered lines were gone ([raw](../results/raw/pod-log/hole-arm.txt)).
+
+**What the tool does now:** it looks for the pipes by the container's own ID and refuses a pod without them. It saves what waits in the pipes and puts it back before the program runs again (`internal/output`). It compares what each container prints to. The judge of the test runs reads a log of numbered lines and wants every one.
+**Not tested:** what k3s itself has in its hands in the moment it is stopped. That is the same at every restart of k3s.
+
 ## A bare "kexec -e" on a busy virtio disk can stop the machine for ever
 
 1 January 2027. The third real jump with the tool did not come back. The old kernel had shut its disk down, switched off one of four CPUs, and then waited. The memory of the machine shows where ([all waiting tasks](../results/raw/jump-hang/stacks.txt)):

@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
@@ -105,9 +106,25 @@ func (w *world) pod(t *testing.T, name, sandbox, container string) node.Pod {
 		c := node.Container{ID: id, Kind: []string{"sandbox", "container"}[i], Name: []string{"", "app"}[i],
 			Bundle: filepath.Join(w.l.Tasks(), id), Pid: 100 + len(id)}
 		must(t, os.MkdirAll(filepath.Join(c.Bundle, "rootfs"), 0o755))
+		if i == 1 {
+			c.Stdout, c.Stderr = pipe(t, id+" out\n"), pipe(t, id+" err\n")
+		}
 		p.Containers = append(p.Containers, c)
 	}
 	return p
+}
+
+// pipe is a named pipe with text in it, held open as the shim does.
+func pipe(t *testing.T, text string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "pipe")
+	must(t, syscall.Mkfifo(path, 0o600))
+	f, err := os.OpenFile(path, os.O_RDWR|syscall.O_NONBLOCK, 0)
+	must(t, err)
+	t.Cleanup(func() { f.Close() })
+	_, err = f.WriteString(text)
+	must(t, err)
+	return path
 }
 
 // mounts: the root disk, one tmpfs volume, a bind from the disk and a bind of a part of the tmpfs.

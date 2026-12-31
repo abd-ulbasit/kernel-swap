@@ -49,6 +49,7 @@ k3s stays enabled the whole time. A unit in front of it either restores or destr
 | Several CPUs | Three jumps in a row, 1 and 4 CPUs | Counted before the jump | The surviving process reports them on the new kernel |
 | Memory | Checksum of all pod memory | A restarted process makes a new one | A random token that lives only in memory, and a counter without holes |
 | Connections | A client outside the machine | Open but crawling | Any later reply over 1 s fails the run |
+| Logs | A container prints a numbered line each second | `kubectl logs` answers, but lines are missing or none comes after the swap | Line 1 to the last one, none missing, and 60 more than before |
 | Pause | How long the machine was away, and how long a client waited | The guest clock jumps. A client's wait moves in steps, because TCP doubles its retry time | One clock outside the machine, both numbers side by side, with the computer's load |
 | All pods | Same container ID and restart count | A lost pod drops out of the list | The expected list is fixed outside the machine before the first run |
 | Power cuts | Kill the machine at every step | It looks fine but ran twice | Postgres must keep every committed row and never go back in time |
@@ -75,7 +76,8 @@ tool that keeps Kubernetes pods and their memory in place through a Linux kernel
 Loud ones: a volume mount not rebuilt, shared memory not saved, a leaked firewall table, multipath TCP. Silent ones: CPU weights reset to 100,
 lost NAT ports, a 4-byte TCP window. The comparison must catch each silent one, and each is planted in a test.
 
-**A pod is more than its processes.** Found by a third review and carried over too: address translation inside a pod's own network (k3s's load balancer pods do that), and kernel settings of the machine that an init container set.
+**A pod is more than its processes.** Found by a third review and by the lab, and carried over too: address translation inside a pod's own network (k3s's load balancer pods do that), and kernel settings of the machine that an init container set.
+And its log: lines that wait for k3s in a pipe, which is memory of the old kernel.
 Containers of one pod come back one after the other. Until the last one is there, their loopback is closed, or the first one would be told that nobody listens.
 
 ## What the attack changed

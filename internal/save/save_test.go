@@ -136,6 +136,32 @@ func TestSaveWritesTheRest(t *testing.T) {
 	}
 }
 
+// The lines wait in the pipe until k3s reads them. The jump would throw them away.
+func TestSaveKeepsWhatWasPrinted(t *testing.T) {
+	w := newWorld(t)
+	w.n.Pods[1].Containers[1].Stderr = ""
+	must(t, w.save(Options{}))
+	for file, want := range map[string]string{"c1.stdout": "c1 out\n", "c1.stderr": "c1 err\n", "c2.stdout": "c2 out\n"} {
+		if got := get(t, filepath.Join(w.dir, "output", file)); got != want {
+			t.Errorf("%s: %q", file, got)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(w.dir, "output", "s1.stdout")); err == nil {
+		t.Error("a sandbox prints nothing")
+	}
+}
+
+func TestSaveSaysWhosePipeIsGone(t *testing.T) {
+	w := newWorld(t)
+	before := originals(t, w)
+	must(t, os.Remove(w.n.Pods[1].Containers[1].Stderr))
+	err := w.save(Options{})
+	if err == nil || !strings.Contains(err.Error(), "default/b") || !strings.Contains(err.Error(), "app") {
+		t.Errorf("%v", err)
+	}
+	nothingLeft(t, w, before)
+}
+
 func nothingLeft(t *testing.T, w *world, originals map[string]string) {
 	t.Helper()
 	if len(w.paused) != 0 {

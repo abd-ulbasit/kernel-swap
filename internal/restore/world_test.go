@@ -17,6 +17,7 @@ import (
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/plan"
 	"github.com/abd-ulbasit/kernel-swap/internal/save"
+	"github.com/abd-ulbasit/kernel-swap/internal/shim"
 )
 
 var boom = errors.New("boom")
@@ -207,13 +208,15 @@ func (w *world) Run(_ context.Context, stdin []byte, name string, args ...string
 	return nil, nil
 }
 
-func (w *world) Start(_ context.Context, bundle, id, image, stdout, stderr string) (int, error) {
+func (w *world) Start(_ context.Context, c shim.Container) (int, error) {
+	id := c.ID
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if err := w.step(fmt.Sprintf("start %s image=%s", id, strings.TrimPrefix(image, w.dir))); err != nil {
+	if err := w.step(fmt.Sprintf("start %s image=%s", id, strings.TrimPrefix(c.Image, w.dir))); err != nil {
 		return 0, err
 	}
-	if !strings.HasSuffix(bundle, id) || !strings.HasSuffix(stdout, id+"-out") || !strings.HasSuffix(stderr, id+"-err") {
+	if !strings.HasSuffix(c.Bundle, id) || !strings.HasSuffix(c.Stdout, id+"-out") || !strings.HasSuffix(c.Stderr, id+"-err") ||
+		c.KeptStdout != filepath.Join(w.dir, "output", id+".stdout") || c.KeptStderr != filepath.Join(w.dir, "output", id+".stderr") {
 		return 0, errors.New("wrong arguments")
 	}
 	return w.pids[id], nil

@@ -77,8 +77,14 @@ func Resume(ctx, r, l, n, dir) error              // goes on after errors
 // from internal/firewall), binds.json, cgroups.json, settings.json, conntrack, conntrack.<pod network> and the tars.
 func Binds(l, n) ([]Bind, error)                  // refuses a volume whose disk only k3s mounts; internal/check asks it too
 
+// internal/output: what containers printed while k3s was away. It waits in named pipes, which end with the kernel.
+func File(id, name string) string                 // its place below the images folder
+func Keep(pipe, file string) error                // copies it and leaves it waiting, for a swap that is taken back
+func PutBack(pipe, file string) error             // into the pipe of the restored container, before it runs
+
 // internal/shim
-type Starter interface { Start(ctx, bundle, id, image, stdout, stderr string) (pid int, err error) } // image "": a sandbox, started fresh
+type Container struct { ID, Bundle, Image, Stdout, Stderr, KeptStdout, KeptStderr string } // Image "": a sandbox, started fresh
+type Starter interface { Start(ctx, c Container) (pid int, err error) }
 type Containerd struct { Bin, Socket string; Env []string; Timeout time.Duration }                  // holds the pipes open until Close()
 
 // internal/restore
