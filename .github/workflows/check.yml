@@ -11,9 +11,10 @@ jobs:
       - run: python3 -I lab/test_phases.py
       - run: python3 -I lab/test_fit.py
       - run: python3 -I lab/test_groups.py
+      - run: python3 -I lab/k3s/test_judge.py
       - run: python3 -I lab/mutate_phases.py
-      - run: for f in lab/*.sh lab/guest/*.sh; do bash -n "$f" || exit 1; done
-      - run: shellcheck -S error lab/*.sh lab/guest/*.sh
+      - run: for f in lab/*.sh lab/guest/*.sh lab/k3s/*.sh; do bash -n "$f" || exit 1; done
+      - run: shellcheck -S error lab/*.sh lab/guest/*.sh lab/k3s/*.sh
       - name: The table says what the raw files say
         run: |
           cp results/*.csv /tmp/ && lab/rejudge.sh >/dev/null

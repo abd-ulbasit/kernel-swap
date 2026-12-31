@@ -1,0 +1,78 @@
+# Three clients outside the machine. Each keeps ONE connection open and asks for a number that must grow by exactly one per answer,
+# plus an identity that a restarted program cannot repeat. A second set opens a new connection every 0.2 s, to time the outage a restart causes.
+# usage: clients.py <host> <stop file> <max seconds>   prints one JSON object. The outside clock is used: the machine's own clock jumps.
+import base64, hashlib, hmac, json, os, re, socket, struct, sys, threading, time
+PORTS = dict(podinfo=31198, valkey=31379, postgres=31432); T0 = time.time(); now = lambda: round(time.time() - T0, 3)
+def connect(host, port, wait): s = socket.create_connection((host, port), timeout=10); s.settimeout(wait); s.setsockopt(6, 1, 1); return s, s.makefile("rb")
+def need(b):
+    if not b: raise EOFError("connection closed")
+    return b
+def http(host, wait=150):
+    s, f = connect(host, PORTS["podinfo"], wait)
+    def ask():
+        s.sendall(b"GET /metrics HTTP/1.1\r\nHost: x\r\n\r\n"); need(f.readline()); size, chunked = 0, False
+        while (h := need(f.readline()).lower()) != b"\r\n":
+            if h.startswith(b"content-length"): size = int(h.split(b":")[1])
+            if h.startswith(b"transfer-encoding") and b"chunked" in h: chunked = True
+        if chunked:
+            body = b""
+            while n := int(need(f.readline()), 16): body += f.read(n); f.readline()
+            f.readline()
+        else: body = f.read(size)
+        return int(float(re.search(rb'promhttp_metric_handler_requests_total\{code="200"\} (\S+)', body)[1])), "-"
+    return ask
+def valkey(host, wait=150):
+    s, f = connect(host, PORTS["valkey"], wait)
+    def ask():
+        s.sendall(b"INCR lab\r\nINFO server\r\n"); n = int(need(f.readline())[1:]); info = f.read(int(need(f.readline())[1:]) + 2)
+        return n, re.search(rb"run_id:(\w+)", info)[1].decode()
+    return ask
+def postgres(host, wait=150):
+    s, f = connect(host, PORTS["postgres"], wait)
+    def msg(): t = need(f.read(1)); return t, f.read(struct.unpack(">i", f.read(4))[0] - 4)
+    def send(t, d): s.sendall(t + struct.pack(">i", len(d) + 4) + d)
+    b = b"user\0postgres\0database\0postgres\0\0"; s.sendall(struct.pack(">ii", len(b) + 8, 196608) + b)
+    H = lambda k, m: hmac.new(k, m, "sha256").digest(); nonce = base64.b64encode(os.urandom(12)).decode(); bare = "n=,r=" + nonce
+    while True:                                                    # SCRAM login with the test password x
+        t, d = msg()
+        if t == b"E": raise RuntimeError(d.decode(errors="replace"))
+        if t == b"Z": break
+        if t == b"R" and d[:4] == b"\0\0\0\x0a": m = ("n,," + bare).encode(); send(b"p", b"SCRAM-SHA-256\0" + struct.pack(">i", len(m)) + m)
+        if t == b"R" and d[:4] == b"\0\0\0\x0b":
+            sf = d[4:].decode(); a = dict(x.split("=", 1) for x in sf.split(",")); key = H(hashlib.pbkdf2_hmac("sha256", b"x", base64.b64decode(a["s"]), int(a["i"])), b"Client Key")
+            wo = "c=biws,r=" + a["r"]; sig = H(hashlib.sha256(key).digest(), f"{bare},{sf},{wo}".encode()); send(b"p", (wo + ",p=" + base64.b64encode(bytes(x ^ y for x, y in zip(key, sig))).decode()).encode())
+    def q(sql):
+        send(b"Q", sql.encode() + b"\0"); out = []
+        while True:
+            t, d = msg()
+            if t == b"D": out.append(d[6:6 + struct.unpack(">i", d[2:6])[0]].decode())
+            if t == b"E": raise RuntimeError(d.decode(errors="replace"))
+            if t == b"Z": return out
+    q("begin"); q("create temp table lab(i int)")                  # an open transaction: it exists only in this one server process
+    def ask(): q("insert into lab values (1)"); n, i = q("select count(*)||' '||pg_backend_pid()||'@'||pg_postmaster_start_time()::text from lab")[0].split(" ", 1); return int(n), i
+    return ask
+APPS = dict(podinfo=http, valkey=valkey, postgres=postgres)
+def hold(host, app, stop, out):
+    o = out[app] = dict(good=0, first=None, last=None, id=None, ids=0, holes=0, slow=[], error=""); before = None
+    try:
+        ask = APPS[app](host); o["at"] = now()
+        while not stop():
+            a = time.time(); n, i = ask(); d = time.time() - a
+            if before is not None and n != before + 1: o["holes"] += 1
+            if i != o["id"]: o["id"] = i; o["ids"] += 1
+            if d > 1: o["slow"].append([round(a - T0, 3), round(d, 3)])
+            before = o["last"] = n; o["first"] = n if o["first"] is None else o["first"]; o["good"] += 1; o["last_at"] = now(); time.sleep(.05)
+    except Exception as e: o["error"] = f"{type(e).__name__}: {e}"[:200]; o["error_at"] = now()
+def fresh(host, app, stop, out):
+    "When did a new connection stop working, and when did it work again? Every change is kept."
+    o = out[app] = dict(changes=[]); good = None
+    while not stop():
+        try: APPS[app](host, 2)(); g = True
+        except Exception: g = False
+        if g != good: o["changes"].append([now(), g]); good = g
+        time.sleep(.2)
+if __name__ == "__main__":
+    host, flag, limit = sys.argv[1], sys.argv[2], float(sys.argv[3]); stop = lambda: os.path.exists(flag) or time.time() - T0 > limit; held, new = {}, {}
+    ts = [threading.Thread(target=f, args=(host, a, stop, o), daemon=True) for a in APPS for f, o in ((hold, held), (fresh, new))]; [t.start() for t in ts]
+    while not stop(): time.sleep(.1)
+    [t.join(5) for t in ts]; print(json.dumps(dict(start=round(T0, 3), seconds=now(), held=held, new=new)))

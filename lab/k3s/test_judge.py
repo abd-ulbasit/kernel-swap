@@ -1,0 +1,55 @@
+# Every kind of broken result must be called broken. One good result is built here, then damaged in one place at a time.
+import copy, json, os, sys, tempfile, unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import judge
+PODS = "coredns local-path-provisioner metrics-server podinfo postgres svclb-traefik traefik valkey".split()
+def pod(name, i): return dict(ns="x", name=f"{name}-{i}", uid=f"u{i}", phase="Running", ready=True, ip=f"10.42.0.{i}", containers=[[f"c{i}", 0]])
+def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slow=[[8.0, 12.5]], error="", at=.1, last_at=60)
+GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
+            after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
+            clients=dict(start=1000.0, seconds=60, held={a: held() for a in ("podinfo", "valkey", "postgres")}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("podinfo", "valkey", "postgres")}),
+            marks=dict(trigger=1008.0, ready=1025.0))
+class T(unittest.TestCase):
+    def run_it(self, way="swap", drop=(), **change):
+        d = copy.deepcopy(GOOD)
+        for k, f in change.items(): f(d[k])
+        with tempfile.TemporaryDirectory() as t:
+            for k, v in d.items():
+                if k not in drop:
+                    with open(f"{t}/{k}.json", "w") as h: json.dump(v, h)
+            return judge.judge(t, way)
+    def bad(self, word, way="swap", **k):
+        r = self.run_it(way, **k); self.assertNotEqual(r["result"], "ok", word); self.assertIn(word, r["result"])
+    def test_good(self):
+        r = self.run_it(); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"], r["ready_s"]), ("ok", 8, 3, 12.5, 11.9, 17.0))
+    def test_missing_file(self):
+        for f in ("before", "after", "clients", "marks"):
+            with self.subTest(f): self.assertIn("no " + f, self.run_it(drop=(f,))["result"])
+    def test_same_kernel(self): self.bad("kernel", after=lambda a: a.update(kernel="7.2.11-300.fc45.x86_64"))
+    def test_no_new_boot(self): self.bad("boot", after=lambda a: a.update(boot="b1"))
+    def test_lost_cpus(self): self.bad("cpus", after=lambda a: a.update(cpus="0"))
+    def test_missing_pod_before(self): self.bad("expected", before=lambda b: b["pods"].pop(), after=lambda b: b["pods"].pop())
+    def test_lost_pod(self): self.bad("pods", after=lambda a: a["pods"].pop(3))
+    def test_pod_with_other(self):
+        for name, f in dict(uid=lambda p: p.update(uid="z"), ip=lambda p: p.update(ip="1.1.1.1"), container=lambda p: p["containers"][0].__setitem__(0, "z"), restart=lambda p: p["containers"][0].__setitem__(1, 1), notready=lambda p: p.update(ready=False)).items():
+            with self.subTest(name): self.bad("pods", after=lambda a: f(a["pods"][2]))
+    def test_extra_pod(self): self.bad("pods", after=lambda a: a["pods"].append(pod("podinfo", 99)))
+    def test_connection(self):
+        for name, c in dict(cut=dict(error="EOFError"), hole=dict(holes=1), other_process=dict(ids=2), stopped_early=dict(last_at=30), few=dict(good=3), never=dict(good=0, slow=[], first=None)).items():
+            with self.subTest(name): self.bad("held", clients=lambda x: x["held"]["valkey"].update(c))
+    def test_missing_app(self): self.bad("held", clients=lambda x: x["held"].pop("postgres"))
+    def test_slow_again_after_the_swap(self): self.bad("slow", clients=lambda x: x["held"]["podinfo"]["slow"].append([40.0, 4.9]))
+    def test_no_gap_means_no_jump_was_seen(self): self.bad("gap", clients=lambda x: x["held"]["podinfo"].update(slow=[]))
+    def test_gap_before_the_trigger(self): self.bad("slow", clients=lambda x: x["held"]["podinfo"]["slow"].insert(0, [2.0, 3.0]))
+    def test_new_connections_never_back(self): self.bad("new", clients=lambda x: x["new"]["podinfo"]["changes"].pop())
+    def test_new_connections_flap(self):
+        r = self.run_it(clients=lambda x: x["new"]["podinfo"]["changes"].extend([[30.0, False], [33.0, True]])); self.assertEqual(r["outage_s"], 24.9)
+    def test_reboot_needs_no_same_pods_but_all_ready(self):
+        cut = lambda x: [h.update(error="EOFError") for h in x["held"].values()]; new = lambda a: [p["containers"].__setitem__(0, ["n" + p["uid"], 1]) for p in a["pods"]]
+        r = self.run_it("reboot", clients=cut, after=new); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"]), ("ok", 0, 0, ""))
+        self.bad("stale", "reboot", clients=cut)   # after a reboot the API repeats the old status for a while
+        self.bad("pods", "reboot", clients=cut, after=lambda a: (new(a), a["pods"][0].update(ready=False))); self.bad("pods", "reboot", clients=cut, after=lambda a: (new(a), a["pods"].pop()))
+        self.assertEqual(self.run_it("reboot", clients=cut, after=lambda a: (new(a), a.update(kernel=GOOD["before"]["kernel"])))["result"], "ok"); self.bad("boot", "reboot", clients=cut, after=lambda a: (new(a), a.update(boot="b1")))
+    def test_unknown_way(self):
+        with self.assertRaises(SystemExit): self.run_it("magic")
+if __name__ == "__main__": unittest.main()

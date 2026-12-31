@@ -1,0 +1,29 @@
+#!/bin/bash
+# Runs inside the throwaway machine: an ordinary single-node k3s with its own services and three public Helm charts.
+# Everything is pinned. Go programs get GODEBUG=multipathtcp=0, because CRIU cannot save a multipath TCP listener (CRIU issue 2655).
+set -eux
+V=v1.37.4+k3s1; B=https://github.com/k3s-io/k3s/releases/download/${V/+/%2B}
+case $(uname -m) in
+x86_64) F=k3s I=k3s-airgap-images-amd64.tar.zst S=ad6b0a993104a25431e33689048daa021c446e0dbe084da22ab3efe4cea65107 T=9bd1081c012605c23abab108706f6b6e6a21901018c7525ae189893dbfe7dc08;;
+aarch64) F=k3s-arm64 I=k3s-airgap-images-arm64.tar.zst S=01b36617b995c4f796072a711c52eb82631cb7340e0de07884b80ff6125118f0 T=4aa44e292d7f1cc3b55d9f1973dee4112302915a43f65c336ed9ae3ca021120a;; esac
+mkdir -p /var/lib/rancher/k3s/agent/images /etc/rancher/k3s /var/lib/rancher/k3s/server/manifests; cd /root
+get() { [ -s "$2" ] || curl -sSfL --retry 5 -o "$2" "$1"; echo "$3  $2" | sha256sum -c -; }
+get "$B/$F" /usr/local/bin/k3s "$S"; chmod +x /usr/local/bin/k3s; get "$B/$I" "/var/lib/rancher/k3s/agent/images/$I" "$T"
+curl -sSfL --retry 5 -o install.sh "https://raw.githubusercontent.com/k3s-io/k3s/${V/+/%2B}/install.sh"
+printf 'node-ip: %s\nwrite-kubeconfig-mode: "644"\n' "$(ip -4 route get 1.1.1.1 | grep -o 'src [0-9.]*' | cut -d' ' -f2)" > /etc/rancher/k3s/config.yaml
+chart() { printf 'apiVersion: helm.cattle.io/v1\nkind: HelmChart\nmetadata: { name: %s, namespace: kube-system }\nspec:\n  repo: %s\n  chart: %s\n  version: "%s"\n  targetNamespace: default\n  valuesContent: |\n%s\n---\n' "$1" "$2" "$1" "$3" "$(sed 's/^/    /')"; }
+{ chart podinfo https://stefanprodan.github.io/podinfo 7.1.0 <<< 'service: { type: NodePort, nodePort: 31198 }'
+  chart valkey https://valkey.io/valkey-helm/ 1.1.1 <<< 'service: { type: NodePort, nodePort: 31379 }'
+  chart postgres https://groundhog2k.github.io/helm-charts/ 1.6.10 <<< 'service: { type: NodePort, nodePort: 31432 }
+settings: { superuserPassword: { value: x } }
+storage: { requestedSize: 1Gi, className: local-path }'; } > /var/lib/rancher/k3s/server/manifests/apps.yaml   # password x: a test machine that lives for minutes
+INSTALL_K3S_SKIP_DOWNLOAD=true INSTALL_K3S_SKIP_SELINUX_RPM=true INSTALL_K3S_SKIP_START=true sh install.sh; systemctl start k3s
+k() { k3s kubectl "$@"; }
+until_ok() { for i in $(seq 1 150); do "$@" >/dev/null 2>&1 && return; sleep 2; done; k get pods -A; echo "gave up on: $*"; exit 1; }
+for d in kube-system/coredns kube-system/local-path-provisioner kube-system/metrics-server kube-system/traefik default/podinfo; do
+  until_ok k -n "${d%/*}" get deploy "${d#*/}"; k -n "${d%/*}" set env "deploy/${d#*/}" GODEBUG=multipathtcp=0; done
+until_ok k get deploy valkey; until_ok k get statefulset postgres
+for d in kube-system/deploy/coredns kube-system/deploy/local-path-provisioner kube-system/deploy/metrics-server kube-system/deploy/traefik default/deploy/podinfo default/deploy/valkey default/statefulset/postgres; do
+  k -n "${d%%/*}" rollout status "${d#*/}" --timeout=300s; done
+until_ok sh -c '[ "$(k3s kubectl get pods -A --no-headers | grep -vc Completed)" = 8 ]'   # old copies of the changed pods are gone
+k get pods -A -o wide; ss -tlnp | grep -c MPTCP || true; free -m; df -h / | tail -1; echo K3S-READY

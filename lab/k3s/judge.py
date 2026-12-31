@@ -1,0 +1,43 @@
+# Decides if a run on the k3s node was good, and adds one row to a table. "The pod is Running" is not enough:
+# same pod, same container, no added restart, same address, and a client whose one connection went on in the same process without a hole.
+# usage: judge.py <raw folder> <run name> <way: swap|reboot|kexec> <table.csv>
+import csv, json, os, sys
+WANT = ("coredns", "local-path-provisioner", "metrics-server", "podinfo", "postgres", "svclb-traefik", "traefik", "valkey")   # fixed here, so a lost pod cannot leave the list
+APPS = ("podinfo", "valkey", "postgres"); COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
+def kind(name): return max((w for w in WANT if name.startswith(w + "-")), key=len, default=name)
+def judge(folder, way):
+    if way not in ("swap", "reboot", "kexec"): raise SystemExit(f"unknown way {way}")
+    d, why = {}, []
+    for k in ("before", "after", "clients", "marks"):
+        try:
+            with open(f"{folder}/{k}.json") as h: d[k] = json.load(h)
+        except (OSError, ValueError): return dict(way=way, result=f"no {k}")
+    b, a, c, m = d["before"], d["after"], d["clients"], d["marks"]; t = m["trigger"] - c["start"]
+    if sorted(kind(p["name"]) for p in b["pods"]) != sorted(WANT) or not all(p["ready"] for p in b["pods"]): why.append("not the expected pods before")
+    if a["boot"] == b["boot"]: why.append("same boot")
+    if way != "reboot" and a["kernel"] == b["kernel"]: why.append("same kernel")
+    if a["cpus"] != b["cpus"]: why.append(f"cpus {b['cpus']} became {a['cpus']}")
+    key = lambda p: json.dumps([p[x] for x in ("ns", "name", "uid", "ip", "ready", "containers")]); same = len({key(p) for p in b["pods"]} & {key(p) for p in a["pods"]})
+    if way == "swap":
+        if same != len(WANT) or len(a["pods"]) != len(WANT): why.append(f"pods unchanged {same} of {len(WANT)}, now {len(a['pods'])}")
+    elif sorted(kind(p["name"]) for p in a["pods"]) != sorted(WANT) or not all(p["ready"] for p in a["pods"]): why.append("pods not all ready after")
+    if way != "swap" and same: why.append(f"stale status, {same} pods look untouched")
+    held = [x for x in APPS if (h := c["held"].get(x)) and not h["error"] and not h["holes"] and h["ids"] == 1 and h["good"] > 50 and h["last_at"] > c["seconds"] - 5]; waits = []
+    for x in held if way == "swap" else ():
+        gap = [s for s in c["held"][x]["slow"] if s[0] + s[1] > t and s[0] < t + 30]; other = len(c["held"][x]["slow"]) - len(gap[:1])
+        if not gap: why.append(f"{x}: no gap at the swap")
+        if other: why.append(f"{x}: slow {other} more times")
+        waits += [s[1] for s in gap[:1]]
+    if way == "swap" and len(held) != len(APPS): why.append(f"held connections {held}")
+    outs = []
+    for x in APPS:
+        ch = [s for s in c["new"].get(x, dict(changes=[]))["changes"] if s[0] > t]
+        if not ch or not ch[-1][1] or ch[0][1]: why.append(f"{x}: new connections {ch[-3:]}"); continue
+        outs.append(ch[-1][0] - ch[0][0])
+    return dict(way=way, result="; ".join(why) or "ok", kernels=f"{b['kernel'].split('-')[0]}>{a['kernel'].split('-')[0]}", cpus=a["cpus"], pods_same=same, held_same=len(held),
+                longest_wait_s=max(waits) if waits else "", outage_s=round(max(outs), 1) if outs else "", ready_s=round(m["ready"] - m["trigger"], 1))
+if __name__ == "__main__":
+    folder, run, way, table = sys.argv[1:5]; row = dict(run=run, **judge(folder, way)); new = not os.path.exists(table)
+    with open(table, "a", newline="") as h:
+        w = csv.DictWriter(h, COLS, lineterminator="\n"); new and w.writeheader(); w.writerow(row)
+    print(row); sys.exit(row["result"] != "ok")
