@@ -23,4 +23,5 @@ setsid python3 -I echo.py </dev/null >echo.log 2>&1 & sleep 1; P=$(ss -ltnpH 'sp
 ip netns exec c python3 -I ask.py > ask.out 2>&1 & C=$!; sleep 3
 look() { ss -tinH state established 'sport = :7400' | grep -o -E 'wscale:[0-9,]+|rcv_wnd:[0-9]+|snd_wnd:[0-9]+' | tr '\n' ' '; ip netns exec c ss -tinH state established 'dport = :7400' | grep -o -E 'snd_wnd:[0-9]+' | sed 's/^/client-may-send /'; }
 b=$(look); rm -rf im; mkdir im; $CR dump -t "$P" -D im --tcp-established --shell-job -o d.log && $CR restore -d -D im --tcp-established --shell-job -o r.log; rc=$?; sleep 2; a=$(look); wait $C
-echo "$($CR --version | head -1) | client scaling $ws | criu exit $rc | before: $b | after: $a | $(cat ask.out)"; kill -9 "$P" 2>/dev/null; ip netns del c
+[ $rc = 0 ] || echo "NOT VALID, criu failed: $(cat im/*.log | grep -m1 Error)"
+echo "$CR $($CR --version | head -1) | client scaling $ws | criu exit $rc | before: $b | after: $a | $(cat ask.out)"; kill -9 "$P" 2>/dev/null; ip netns del c

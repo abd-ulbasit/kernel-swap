@@ -1,0 +1,4 @@
+/root/window.sh: line 26: 14530 Killed                     setsid python3 -I echo.py < /dev/null > echo.log 2>&1
+Version: 4.3.1 | client scaling 0 | criu exit 0 | before: snd_wnd:65000 rcv_wnd:65160 client-may-send snd_wnd:65160 | after: snd_wnd:65500 rcv_wnd:81920 client-may-send snd_wnd:5 | replies 55 slow replies (s) [0.6, 45.5]
+/root/window.sh: line 26: 15654 Killed                     setsid python3 -I echo.py < /dev/null > echo.log 2>&1
+Version: 4.3.1 | client scaling 1 | criu exit 0 | before: wscale:8,8 snd_wnd:65792 rcv_wnd:65792 client-may-send snd_wnd:65792 | after: wscale:8,8 snd_wnd:65792 rcv_wnd:65792 client-may-send snd_wnd:65792 | replies 204 slow replies (s) [2.1]
