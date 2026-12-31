@@ -19,7 +19,7 @@ new) a=$1; d=$V/$a; mkdir -p "$d/seed"
 start) a=$1 n=$2 m=$3; shift 3; d=$V/$a
   [ -f "$V/pid" ] && kill -0 "$(cat "$V/pid")" 2>/dev/null && { echo "a machine is already running" >&2; exit 1; }
   if [ "$a" = aarch64 ]; then
-    M=(qemu-system-aarch64 -M "${MACH:-virt,gic-version=3}" -accel "${ACCEL:-hvf}" -cpu "${CPU:-host}"
+    M=("${QEMU:-qemu-system-aarch64}" -M "${MACH:-virt,gic-version=3}" -accel "${ACCEL:-hvf}" -cpu "${CPU:-host}"
       -drive if=pflash,format=raw,readonly=on,file=/opt/homebrew/share/qemu/edk2-aarch64-code.fd -drive "if=pflash,format=raw,file=$d/vars.fd")
   else M=(qemu-system-x86_64 -M "${MACH:-q35}" -accel "${ACCEL:-tcg,thread=multi}" -cpu "${CPU:-max}"); fi
   FWD=hostfwd=tcp:127.0.0.1:$P-:22; for p in ${PORTS:-7300}; do FWD=$FWD,hostfwd=tcp:127.0.0.1:$p-:$p; done
