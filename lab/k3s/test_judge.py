@@ -69,7 +69,7 @@ class T(unittest.TestCase):
             with self.subTest(when): self.bad(when + ": output", **{when: lambda f: f["output"].__setitem__(3, "c3 pipe /dev/null")}); self.bad(when + ": output", **{when: lambda f: f["output"].pop()})
         self.bad("after: output", "kexec", after=lambda f: f["output"].__setitem__(3, "c3 /dev/null pipe"))
     def test_log_goes_on(self):
-        for log in ([1, 99, 99], [1, 101, 100], [2, 101, 100], [0, 0, 0], [1, 40, 40]):
+        for log in ([1, 99, 99], [1, 101, 100], [2, 101, 100], [2, 101, 101], [0, 0, 0], [1, 40, 40]):
             with self.subTest(log): self.bad("log lines", after=lambda f: f.update(log=log))
     def test_dns_and_web(self):
         for k in ("before", "after"):
