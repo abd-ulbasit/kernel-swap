@@ -1,0 +1,21 @@
+1070 981 0:109 / / ro,relatime - overlay overlay rw,seclabel,lowerdir=/var/lib/rancher/k3s/agent/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/1/fs,upperdir=/var/lib/rancher/k3s/agent/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/2/fs,workdir=/var/lib/rancher/k3s/agent/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/2/work,uuid=on
+1071 1070 0:118 / /proc rw,nosuid,nodev,noexec,relatime - proc proc rw
+1072 1070 0:119 / /dev rw,nosuid - tmpfs tmpfs rw,seclabel,size=65536k,mode=755,inode64
+1073 1072 0:120 / /dev/pts rw,nosuid,noexec,relatime - devpts devpts rw,seclabel,gid=5,mode=620,ptmxmode=666
+1074 1072 0:116 / /dev/mqueue rw,nosuid,nodev,noexec,relatime - mqueue mqueue rw,seclabel
+1075 1070 0:121 / /sys ro,nosuid,nodev,noexec,relatime - sysfs sysfs ro,seclabel
+1076 1072 0:108 / /dev/shm ro,nosuid,nodev,noexec,relatime master:870 - tmpfs shm rw,seclabel,size=65536k,inode64
+1077 1070 0:36 /var/lib/rancher/k3s/agent/containerd/io.containerd.grpc.v1.cri/sandboxes/20965a4041e9b2f1887e67cca234bf6bdc279b1982429d49d10c042ce6d5323b/resolv.conf /etc/resolv.conf ro,nosuid,nodev,noexec,relatime master:171 - btrfs /dev/vda2 rw,seclabel,compress=zstd:1,discard=async,space_cache=v2,subvolid=259,subvol=/var
+982 1071 0:118 /bus /proc/bus ro,nosuid,nodev,noexec,relatime - proc proc rw
+983 1071 0:118 /fs /proc/fs ro,nosuid,nodev,noexec,relatime - proc proc rw
+984 1071 0:118 /irq /proc/irq ro,nosuid,nodev,noexec,relatime - proc proc rw
+985 1071 0:118 /sys /proc/sys ro,nosuid,nodev,noexec,relatime - proc proc rw
+986 1071 0:118 /sysrq-trigger /proc/sysrq-trigger ro,nosuid,nodev,noexec,relatime - proc proc rw
+987 1071 0:122 / /proc/acpi ro,relatime - tmpfs tmpfs ro,seclabel,size=4k,nr_inodes=1,inode64
+988 1071 0:119 /null /proc/interrupts rw,nosuid - tmpfs tmpfs rw,seclabel,size=65536k,mode=755,inode64
+989 1071 0:119 /null /proc/kcore rw,nosuid - tmpfs tmpfs rw,seclabel,size=65536k,mode=755,inode64
+991 1071 0:119 /null /proc/keys rw,nosuid - tmpfs tmpfs rw,seclabel,size=65536k,mode=755,inode64
+992 1071 0:119 /null /proc/latency_stats rw,nosuid - tmpfs tmpfs rw,seclabel,size=65536k,mode=755,inode64
+993 1071 0:119 /null /proc/timer_list rw,nosuid - tmpfs tmpfs rw,seclabel,size=65536k,mode=755,inode64
+994 1075 0:122 / /sys/firmware ro,relatime - tmpfs tmpfs ro,seclabel,size=4k,nr_inodes=1,inode64
+995 1071 0:122 / /proc/scsi ro,relatime - tmpfs tmpfs ro,seclabel,size=4k,nr_inodes=1,inode64
