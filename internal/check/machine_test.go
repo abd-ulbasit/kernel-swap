@@ -7,9 +7,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
@@ -51,7 +53,7 @@ func ready(t *testing.T) *world {
 			w.write(t, filepath.Join("sys/fs/cgroup", c.Cgroup, "memory.stat"), "anon 5\nshmem 20480\nshmem_thp 7\n")
 		}
 	}
-	for _, m := range w.n.Tmpfs {
+	for _, m := range slices.Concat(w.n.Tmpfs, w.n.Binds) {
 		if err := os.MkdirAll(w.l.Path(m.Target), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -121,6 +123,18 @@ func TestMachineReasons(t *testing.T) {
 		{"own nft table", func(_ *testing.T, w *world) {
 			w.f.Answer("nft ", []byte(`{"nftables":[{"table":{"family":"inet","name":"firewalld"}}]}`), nil)
 		}, []string{"host", "firewalld"}},
+		{"NetworkPolicy", func(_ *testing.T, w *world) {
+			w.f.Answer("iptables-legacy-save", []byte("*filter\n-A X -m set --match-set S src -j DROP\nCOMMIT\n"), nil)
+		}, []string{"IP sets", "NetworkPolicy"}},
+		{"volume of a storage driver", func(t *testing.T, w *world) {
+			const target = "/var/lib/kubelet/pods/u/volumes/kubernetes.io~csi/pvc-1/mount"
+			data, err := os.ReadFile(w.l.Path("/proc/self/mountinfo"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			w.write(t, "proc/self/mountinfo", string(data)+"970 1 8:16 / /var/lib/kubelet/plugins/x/globalmount rw - ext4 /dev/sdb rw\n971 1 8:16 / "+target+" rw - ext4 /dev/sdb rw\n")
+			w.n.Binds = append(w.n.Binds, node.Mount{Source: "/dev/sdb", Target: target, Type: "ext4", Root: "/"})
+		}, []string{"pvc-1", "only k3s mounts", "globalmount"}},
 		{"nft cannot be asked", tool("nft -j"), []string{"nft"}},
 		{"odd criu", criu("hello"), []string{"criu", "version"}},
 		{"selinux", write("sys/fs/selinux/enforce", "1"), []string{"SELinux", "enforcing"}},
@@ -129,7 +143,7 @@ func TestMachineReasons(t *testing.T) {
 	for _, name := range []string{"criu", "conntrack", "nft", "kexec", "tar"} {
 		cases = append(cases, c{"no " + name, tool(name + " --version"), []string{name, "not found"}})
 	}
-	for _, o := range []string{"CONFIG_CHECKPOINT_RESTORE", "CONFIG_KEXEC_FILE", "CONFIG_NF_CT_NETLINK"} {
+	for _, o := range []string{"CONFIG_CHECKPOINT_RESTORE", "CONFIG_KEXEC_FILE", "CONFIG_NF_CT_NETLINK", "CONFIG_TIME_NS"} {
 		cases = append(cases, c{"no " + o, func(t *testing.T, w *world) {
 			data, _ := os.ReadFile(w.l.Path("/boot/config-" + kernel))
 			text := strings.Replace(string(data), o+"=", "# "+o+" is not set ", 1)
@@ -229,6 +243,19 @@ func TestWarnings(t *testing.T) {
 		f.FailNth(n, errors.New("broke"))
 		if got := Warnings(context.Background(), f); len(got) != 1 || !strings.Contains(got[0], "cannot tell") {
 			t.Errorf("call %d: %q", n, got)
+		}
+	}
+}
+
+func TestOldKernel(t *testing.T) {
+	for release, ok := range map[string]bool{
+		"5.14.0": true, "5.14.0-503.el9.x86_64": true, "6.1.0-9-amd64": true, "7.2.11-300.fc45.aarch64": true, "10.0": true,
+		"5.13.19": false, "5.4.0-200-generic": false, "4.18.0": false, "5": false, "x.y": false, "vanilla": false,
+	} {
+		w := ready(t)
+		says := slices.ContainsFunc(kernelReasons(w.l, release), func(r string) bool { return strings.Contains(r, "older than 5.14") })
+		if says == ok {
+			t.Errorf("%s: called old: %v", release, says)
 		}
 	}
 }

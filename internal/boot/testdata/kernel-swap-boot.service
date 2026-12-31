@@ -12,7 +12,8 @@ KillMode=process
 # Long enough to read 8 GiB of images twice from a disk that does 20 MB/s.
 TimeoutStartSec=1800
 ExecStart=/usr/local/bin/kernel-swap boot
-# Whatever happened, a timeout too, the machine must not stay cut off.
+# Whatever happened, a timeout too, the machine must not stay cut off. This opens the traffic. If the
+# program was killed half way through a restore, it restarts the machine instead.
 ExecStopPost=-/usr/local/bin/kernel-swap hold off
 
 [Install]

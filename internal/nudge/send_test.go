@@ -3,6 +3,7 @@ package nudge
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/netip"
 	"os"
 	"slices"
@@ -92,5 +93,46 @@ func TestSendWithNothingToSendOpensNothing(t *testing.T) {
 	n, err := Send(context.Background(), &run.Fake{}, own, saved(t, 7))
 	if n != 0 || err != nil || *closed || !slices.Equal(*log, nil) {
 		t.Error(n, err, *closed, *log)
+	}
+}
+
+// many gives n clients and n numbers, and counts the packets.
+func many(t *testing.T, n int) (*run.Fake, []string, *int) {
+	t.Helper()
+	var table strings.Builder
+	var dirs []string
+	for i := range n {
+		fmt.Fprintf(&table, "tcp      6 9 ESTABLISHED src=10.9.0.2 dst=192.168.127.2 sport=%d dport=31198 src=10.42.0.16 dst=10.42.0.1 sport=1 dport=2 use=1\n", 20000+i)
+		dirs = append(dirs, saved(t, uint32(i*1000))...)
+	}
+	f := &run.Fake{}
+	f.Answer("conntrack -L", []byte(table.String()), nil)
+	sends := 0
+	was := openSender
+	t.Cleanup(func() { openSender = was })
+	openSender = func() (func(netip.Addr, []byte) error, func(), error) {
+		return func(netip.Addr, []byte) error { sends++; return nil }, func() {}, nil
+	}
+	return f, dirs, &sends
+}
+
+func TestNudgeStopsWhenCancelled(t *testing.T) {
+	f, dirs, sends := many(t, 20)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := Send(ctx, f, own, dirs); !errors.Is(err, context.Canceled) || *sends > 0 {
+		t.Errorf("%v, %d packets after the cancel", err, *sends)
+	}
+}
+
+// k3s waits for the nudge, and the packets grow with the square of the connections.
+func TestNudgeHasALimit(t *testing.T) {
+	f, dirs, sends := many(t, 129)
+	if n, err := Send(t.Context(), f, own, dirs); err != nil || n != 129 || *sends != 129*129*rounds {
+		t.Errorf("129 connections: %d clients, %v, %d packets", n, err, *sends)
+	}
+	f, dirs, sends = many(t, 130)
+	if _, err := Send(t.Context(), f, own, dirs); err == nil || *sends > 0 || !strings.Contains(err.Error(), "130 clients") {
+		t.Errorf("130 connections: %v, %d packets", err, *sends)
 	}
 }

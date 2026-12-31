@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
@@ -105,25 +106,42 @@ func (t taker) cgroup(out Facts, prefix, level string) error {
 	return nil
 }
 
-// sum is the size and CRC-32C of a file, or where a link points. Other things are named by kind:
-// opening a pipe would hang.
-func sum(path string, mode fs.FileMode) (string, error) {
+// sum is the owner, size and CRC-32C of a file, or where a link points. Other things are named by kind.
+//
+// Why so careful: the pod runs and owns the folder. Between the listing and the opening it can put
+// a pipe there, which would hang us with all traffic blocked, or a link to a file of the host.
+func sum(root *os.Root, name string, mode fs.FileMode) (string, error) {
 	if mode&fs.ModeSymlink != 0 {
-		target, err := os.Readlink(path)
+		target, err := root.Readlink(name)
 		return "link to " + target, err
 	}
 	if !mode.IsRegular() {
-		return "not a file: " + mode.String(), nil
+		return "not a file: " + mode.Type().String(), nil
 	}
-	f, err := os.Open(path)
+	f, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return "", err
 	}
 	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "not a file: " + info.Mode().Type().String(), nil
+	}
 	h := crc32.New(castagnoli)
 	size, err := io.Copy(h, f)
 	if err != nil {
-		return "", fmt.Errorf("read %s: %w", path, err)
+		return "", fmt.Errorf("read %s: %w", name, err)
 	}
-	return fmt.Sprintf("size=%d crc=%08x", size, h.Sum32()), nil
+	return fmt.Sprintf("size=%d crc=%08x %s", size, h.Sum32(), rights(info)), nil
+}
+
+func rights(info fs.FileInfo) string {
+	owner := "?"
+	if s, ok := info.Sys().(*syscall.Stat_t); ok {
+		owner = fmt.Sprintf("%d:%d", s.Uid, s.Gid)
+	}
+	return "mode=" + info.Mode().String() + " owner=" + owner
 }

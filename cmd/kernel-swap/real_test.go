@@ -14,6 +14,7 @@ import (
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/plan"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
+	"github.com/abd-ulbasit/kernel-swap/internal/save"
 )
 
 func must(t *testing.T, err error) {
@@ -112,12 +113,16 @@ func TestNotPrepared(t *testing.T) {
 func TestFactsSeeWhatIsRestored(t *testing.T) {
 	f := &run.Fake{}
 	f.Answer("conntrack", []byte("-A -p tcp -s 1\n-A -p udp -s 2\n"), nil)
-	f.Answer("other", []byte("-p udp\n"), nil)
+	f.Answer("nsenter", []byte("-A -p tcp -s 1\n-A -p udp -s 2\n"), nil)
 	r := asRestored{f}
-	for name, want := range map[string]string{"conntrack": "-A -p tcp -s 1\n", "other": "-p udp\n"} {
-		got, err := r.Run(context.Background(), nil, name)
+	for line, want := range map[string]string{
+		"conntrack -L": "-A -p tcp -s 1\n", "nsenter --net=x conntrack -L": "-A -p tcp -s 1\n",
+		"nsenter --net=x ss": "-A -p tcp -s 1\n-A -p udp -s 2\n",
+	} {
+		words := strings.Fields(line)
+		got, err := r.Run(context.Background(), nil, words[0], words[1:]...)
 		if err != nil || string(got) != want {
-			t.Errorf("%s: %q %v", name, got, err)
+			t.Errorf("%s: %q %v", line, got, err)
 		}
 	}
 }
@@ -242,6 +247,7 @@ func TestEarlyHoldAndRestoreLogTheirSteps(t *testing.T) {
 	if code := change(context.Background(), m, arguments{name: "hold"}, &bytes.Buffer{}); code != 0 {
 		t.Fatal(code)
 	}
+	put(t, filepath.Join(m.dir, save.SettingsFile), "{}")
 	m.Restore(context.Background(), &plan.Plan{})
 	log := get(filepath.Join(m.logDir, "log.txt"))
 	for _, want := range []string{" step early-hold\n", " step modules\n", " step state\n"} {

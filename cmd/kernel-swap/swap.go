@@ -50,6 +50,10 @@ func look(ctx context.Context, m machine, kernel string) (n node.Node, reasons [
 
 func swap(ctx context.Context, m machine, kernel string, dry bool, out io.Writer) int {
 	begin(m, "check")
+	if m.Work() != "" {
+		fmt.Fprintf(out, "An earlier swap was killed. \"systemctl start k3s\" takes it back. %s\n", untouchedWords)
+		return 1
+	}
 	first, reasons, from, err := look(ctx, m, kernel)
 	if err != nil {
 		fmt.Fprintf(out, "cannot check the node: %v\n%s\n", err, untouchedWords)
@@ -116,6 +120,8 @@ func saveSteps(m machine, first node.Node, p *plan.Plan, out io.Writer) []step {
 		}},
 		{name: "images", do: without(m.NewImages), undo: without(m.DestroyImages)},
 		{name: "load", do: func(ctx context.Context) error { return m.LoadKernel(ctx, p.To, p.ID) }, disarm: disarm(m)},
+		// Whoever starts k3s after this program was killed knows by it that pods may be paused.
+		{name: "begin-work", do: without(func() error { return m.BeginWork(saving) }), undo: without(m.EndWork)},
 		{name: "stop-k3s", do: m.StopK3s, undo: m.StartK3s},
 		{name: "hold", do: m.Hold, undo: m.Unhold},
 		// With k3s stopped the pods cannot change any more, so what is read now is what is saved.

@@ -6,6 +6,7 @@ package firewall
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -16,6 +17,9 @@ import (
 
 // Rules is keyed by flavour. The value is what <key>-save prints, without comments and counters.
 type Rules map[string]string
+
+// ErrSets: k3s writes such rules for a NetworkPolicy.
+var ErrSets = errors.New("the firewall rules use IP sets, as those of a NetworkPolicy do, and those are not carried over")
 
 var flavours = []string{"iptables-nft", "iptables-legacy", "ip6tables-nft", "ip6tables-legacy"}
 
@@ -89,6 +93,10 @@ func tidy(text string) (string, error) {
 			// Rules that count with nfacct name a counter the new kernel does not have.
 			if strings.Contains(line+" ", " -m nfacct ") {
 				continue
+			}
+			// The sets live outside of the rules, and a load of rules without their sets fails.
+			if strings.Contains(line, " --match-set ") {
+				return "", fmt.Errorf("%w: %q", ErrSets, line)
 			}
 		default:
 			return "", fmt.Errorf("not a line of a save: %q", line)

@@ -47,6 +47,7 @@ func newWorld(t *testing.T) *world {
 	}
 	w.outputs["conntrack -L -o save"] = saved(t, "conntrack-save.txt")
 	w.outputs["iptables-legacy-save"] = saved(t, "iptables-save.txt")
+	w.outputs["ip -j addr"] = saved(t, "addr.host.json")
 	w.outputs["ip -j addr show dev cni0"] = oneLink(t, saved(t, "addr.host.json"), "cni0")
 	for _, p := range n.Pods {
 		w.pretend(t, p)
@@ -192,6 +193,7 @@ func TestWhatIsTaken(t *testing.T) {
 	w.write(t, shmFile(t, w), "hello")
 	f := w.take(t)
 	pg := w.pod(t, "postgres").Containers[1]
+	me := fmt.Sprintf("%d:%d", os.Getuid(), group(t, w.l.Path(shmFile(t, w))))
 	for key, want := range map[string]string{
 		"host/cpus":                                                                  "0-3",
 		pgKey + "container/postgres/id":                                              pg.ID,
@@ -201,7 +203,7 @@ func TestWhatIsTaken(t *testing.T) {
 		pgKey + "container/(sandbox)/process/1":                                      `"/pause"`,
 		pgKey + "cgroup/" + pg.Cgroup + "/memory.max":                                "max",
 		"host/cgroup/kubepods.slice/kubepods-besteffort.slice/cpu.idle":              "0",
-		pgKey + "shm/PostgreSQL.1":                                                   "size=5 crc=9a71bb4c",
+		pgKey + "shm/PostgreSQL.1":                                                   "size=5 crc=9a71bb4c mode=-rw-r--r-- owner=" + me,
 		pgKey + "listen/0.0.0.0:5432":                                                "LISTEN",
 		"pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:38730>10.43.0.1:443": "ESTAB wscale:9,9",
 	} {
@@ -274,7 +276,7 @@ func TestTakingTwiceGivesNoChange(t *testing.T) {
 
 // calls is what one Take runs: per pod ss, addresses, routes, four saves and the sysctls;
 // for the host conntrack, four saves and the bridge.
-func calls(w *world) int { return 8*len(w.n.Pods) + 6 }
+func calls(w *world) int { return 9*len(w.n.Pods) + 7 }
 
 func TestOneCommandPerPodNetwork(t *testing.T) {
 	w := newWorld(t)

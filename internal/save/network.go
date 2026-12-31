@@ -119,6 +119,9 @@ func (s saver) network() error {
 		if pod.Firewall, err = firewall.Save(s.ctx, s.r, pod.NetNS); err != nil {
 			return fmt.Errorf("network of pod %s/%s: %w", p.Namespace, p.Name, err)
 		}
+		if err := s.podConntrack(pod.NetNS); err != nil {
+			return fmt.Errorf("network of pod %s/%s: %w", p.Namespace, p.Name, err)
+		}
 		out.Pods = append(out.Pods, pod)
 	}
 	if out.NodeAddrs, err = s.nodeAddrs(); err != nil {

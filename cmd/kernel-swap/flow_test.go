@@ -20,7 +20,7 @@ func doSwap(f *fake, dry bool) (int, string) {
 	return code, out.String()
 }
 
-var changing = []string{"FixWeights", "NewImages", "DestroyImages", "LoadKernel", "StopK3s", "Hold", "Save", "Seal", "Jump"}
+var changing = []string{"FixWeights", "NewImages", "DestroyImages", "LoadKernel", "BeginWork", "StopK3s", "Hold", "Save", "Seal", "Jump"}
 
 func untouched(t *testing.T, f *fake, when string) {
 	t.Helper()
@@ -42,7 +42,7 @@ func asBefore(t *testing.T, f *fake, when string) {
 func TestSwapOrder(t *testing.T) {
 	f := newFake()
 	code, out := doSwap(f, false)
-	want := []string{"ReadNode", "MachineReasons", "Verdicts", "Kernel", "Record", "FixWeights", "WaitWeights", "NewImages", "LoadKernel", "StopK3s",
+	want := []string{"ReadNode", "MachineReasons", "Verdicts", "Kernel", "Record", "FixWeights", "WaitWeights", "NewImages", "LoadKernel", "BeginWork", "StopK3s",
 		"Hold", "ReadNode#2", "MachineReasons#2", "Verdicts#2", "Facts", "Save", "Seal", "Jump"}
 	if code != 0 || !slices.Equal(f.events, want) {
 		t.Fatalf("code %d, %s\n%v", code, out, f.events)
@@ -108,7 +108,7 @@ func TestSwapUndoOrder(t *testing.T) {
 	f.fail = "Jump"
 	doSwap(f, false)
 	after := f.events[slices.Index(f.events, "Jump")+1:]
-	want := []string{"UnloadKernel", "DiscardPlan", "Resume", "Unhold", "StartK3s", "DestroyImages", "Record#2"}
+	want := []string{"UnloadKernel", "DiscardPlan", "Resume", "Unhold", "StartK3s", "EndWork", "DestroyImages", "Record#2"}
 	if !slices.Equal(after, want) {
 		t.Errorf("way back: %v", after)
 	}
@@ -200,7 +200,7 @@ func doBoot(t *testing.T, f *fake) string {
 func TestBootGood(t *testing.T) {
 	f := newFake()
 	doBoot(t, f)
-	want := []string{"OpenPlan", "MarkUsed", "Hold", "Restore", "ReadNode", "Facts", "WaitAddress", "Unhold", "Nudge", "MarkDone", "DropImages", "Record", "CloseShims"}
+	want := []string{"OpenPlan", "MarkUsed", "Hold", "BeginWork", "Restore", "ReadNode", "Facts", "EndWork", "WaitAddress", "Unhold", "Nudge", "MarkDone", "DropImages", "Record", "CloseShims"}
 	if !slices.Equal(f.events, want) {
 		t.Fatalf("%v", f.events)
 	}
@@ -211,7 +211,7 @@ func TestBootGood(t *testing.T) {
 
 func rolledBack(t *testing.T, f *fake, when string) {
 	t.Helper()
-	if f.restored || f.held || f.images {
+	if f.restored || f.held || f.images || f.work != "" {
 		t.Errorf("%s: restored %v, held %v, images %v: %v", when, f.restored, f.held, f.images, f.events)
 	}
 	abort, open := slices.Index(f.events, "Abort"), slices.Index(f.events, "Unhold")
@@ -222,7 +222,7 @@ func rolledBack(t *testing.T, f *fake, when string) {
 
 func TestBootFailsAtEachStepBeforeTrafficOpens(t *testing.T) {
 	for _, panics := range []bool{false, true} {
-		for _, step := range []string{"Hold", "Restore"} {
+		for _, step := range []string{"Hold", "BeginWork", "Restore"} {
 			f := newFake()
 			f.fail, f.panics = step, panics
 			out := doBoot(t, f)
@@ -258,7 +258,7 @@ func TestBootCancelledStillAborts(t *testing.T) {
 
 // After the compare passed, a failing step must not take the pods down.
 func TestBootFailuresAfterAccept(t *testing.T) {
-	for _, step := range []string{"WaitAddress", "Nudge", "MarkDone", "DropImages", "Record", "CloseShims"} {
+	for _, step := range []string{"EndWork", "WaitAddress", "Unhold", "Nudge", "MarkDone", "DropImages", "Record", "CloseShims"} {
 		for _, panics := range []bool{false, true} {
 			f := newFake()
 			f.fail, f.panics = step, panics

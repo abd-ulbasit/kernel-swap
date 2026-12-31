@@ -23,15 +23,33 @@ func (s saver) conntrack() error {
 	return s.write(ConntrackFile, []byte(kept))
 }
 
+// everywhere: inside a pod's own network every open connection is the pod's.
+var everywhere = []string{"0.0.0.0/0", "::/0"}
+
+// podConntrack saves what one pod network knows of its connections. k3s's load balancer pods and
+// the proxies of a service mesh translate addresses in there. Without the entry, what the server
+// sends next finds no way to the client.
+func (s saver) podConntrack(netns string) error {
+	data, err := s.r.Run(s.ctx, nil, "nsenter", "--net=/run/netns/"+netns, "conntrack", "-L", "-o", "save")
+	if err != nil {
+		return err
+	}
+	kept, err := keptEntries(string(data), everywhere)
+	if err != nil || kept == "" {
+		return err
+	}
+	return s.write(PodConntrackFile(netns), []byte(kept))
+}
+
 // keptEntries are the TCP entries a pod needs: all with translated addresses, and the open ones
 // to or from the pod network. Open ones of the host itself are left out: their programs are gone,
 // and one that is made again after the jump would make the load fail.
-func keptEntries(text string, bridge []string) (string, error) {
+func keptEntries(text string, networks []string) (string, error) {
 	var pods []netip.Prefix
-	for _, a := range bridge {
+	for _, a := range networks {
 		p, err := netip.ParsePrefix(a)
 		if err != nil {
-			return "", fmt.Errorf("address of the bridge: %w", err)
+			return "", fmt.Errorf("address of the pod network: %w", err)
 		}
 		pods = append(pods, p.Masked())
 	}

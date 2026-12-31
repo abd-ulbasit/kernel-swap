@@ -88,6 +88,8 @@ func (m *real) Last() (result, error) {
 	return r, err
 }
 
+var errBusy = errors.New("another kernel-swap is at work")
+
 // lock keeps a second swap or boot out. The kernel drops it when the process ends.
 func (m *real) lock() (func(), error) {
 	if err := os.MkdirAll(m.logDir, 0o700); err != nil {
@@ -99,7 +101,40 @@ func (m *real) lock() (func(), error) {
 	}
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		f.Close()
-		return nil, fmt.Errorf("another kernel-swap is at work: %w", err)
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			return nil, errBusy
+		}
+		return nil, err
 	}
 	return func() { f.Close() }, nil
+}
+
+const workFile = "/run/kernel-swap/work"
+
+func (m *real) BeginWork(kind string) error {
+	file := m.l.Path(workFile)
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(file, []byte(kind), 0o600)
+}
+
+func (m *real) EndWork() error {
+	err := os.Remove(m.l.Path(workFile))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+// Work is what was begun and did not end. A mark that cannot be read counts as the worse one.
+func (m *real) Work() string {
+	data, err := os.ReadFile(m.l.Path(workFile))
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return ""
+	case string(data) != saving: // also when it cannot be read: a restart is the safe answer
+		return restoring
+	}
+	return saving
 }

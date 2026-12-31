@@ -1,6 +1,9 @@
 package facts
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // Losses keeps the changes that a program cannot have caused by going on running.
 //
@@ -13,26 +16,33 @@ import "strings"
 func Losses(changes []Change, after Facts) []Change {
 	var out []Change
 	for _, c := range changes {
-		if lost(c, after) {
+		if lost(c, changes, after) {
 			out = append(out, c)
 		}
 	}
 	return out
 }
 
-func lost(c Change, after Facts) bool {
+func lost(c Change, all []Change, after Facts) bool {
 	if pair, ok := strings.CutPrefix(c.Key, "host/nat/tcp/"); ok {
 		return translationLost(pair, c, after)
 	}
 	pod, kind, rest := split(c.Key)
 	switch kind {
-	case "tcp", "udp":
+	case "tcp":
 		return worse(c)
+	case "udp":
+		return serverGone(rest, c)
+	case "nat":
+		return podTranslationLost(pod, strings.TrimPrefix(rest, "tcp/"), c, all)
 	case "container":
 		_, fact, _ := strings.Cut(rest, "/")
-		return fact == "process/1" || fact != "processes" && !strings.HasPrefix(fact, "process/")
+		if fact == "processes" {
+			return c.After == "0"
+		}
+		return fact == "process/1" || !strings.HasPrefix(fact, "process/")
 	case "shm":
-		return emptied(pod+"shm/", after)
+		return strings.HasPrefix(c.After, "size=0 ") || emptied(pod+"shm/", after)
 	case "volume":
 		// Kubernetes fills the others and the pod only reads them.
 		if folder, ok := strings.CutPrefix(rest, "kubernetes.io~empty-dir/"); ok {
@@ -92,4 +102,29 @@ func translationLost(pair string, c Change, after Facts) bool {
 // plain makes one form of addresses: a socket for IPv6 that also takes IPv4 shows 10.0.0.1 as [::ffff:10.0.0.1].
 func plain(pair string) string {
 	return strings.NewReplacer("[::ffff:", "", "[", "", "]", "").Replace(pair)
+}
+
+// firstPassingPort: from here on the kernel gives out ports for a while, to a program that asks a DNS
+// server for example. A socket below it was opened by a server, which keeps it.
+const firstPassingPort = 32768
+
+func serverGone(local string, c Change) bool {
+	port, err := strconv.Atoi(local[strings.LastIndex(local, ":")+1:])
+	return c.After == missing && !strings.Contains(local, ">") && (err != nil || port < firstPassingPort)
+}
+
+// podTranslationLost: the entry in the pod's own network is gone or leads elsewhere. No traffic
+// reaches it while this is compared, so only a program of the pod can have closed the connection,
+// and then its socket is gone as well. k3s's load balancer pods have no socket for it at all.
+func podTranslationLost(pod, pair string, c Change, all []Change) bool {
+	if c.Before == missing {
+		return false
+	}
+	for _, other := range all {
+		socket, ok := strings.CutPrefix(other.Key, pod+"tcp/")
+		if ok && !strings.HasPrefix(other.After, "ESTAB") && (plain(socket) == plain(pair) || plain(socket) == plain(c.Before)) {
+			return false
+		}
+	}
+	return true
 }

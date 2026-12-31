@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
 // The files Save writes into the folder. restore reads them.
@@ -17,6 +19,7 @@ const (
 	ConntrackFile = "conntrack"
 	CgroupFile    = "cgroups.json"
 	BindFile      = "binds.json"
+	SettingsFile  = "settings.json"
 	RunTar        = "run.tar"
 	FlannelTar    = "flannel.tar"
 )
@@ -100,4 +103,22 @@ func (s saver) cgroups() error {
 		return err
 	}
 	return s.writeJSON(CgroupFile, values)
+}
+
+// PodConntrackFile holds the connections that a pod's own network translates. netns is its name.
+func PodConntrackFile(netns string) string { return ConntrackFile + "." + netns }
+
+// settings keeps the machine's kernel settings that containers may have changed.
+func (s saver) settings() error {
+	out := map[string]string{}
+	for _, name := range node.HostSettings {
+		value, ok, err := node.ReadSetting(s.l, name)
+		if err != nil {
+			return err
+		}
+		if ok {
+			out[name] = value
+		}
+	}
+	return s.writeJSON(SettingsFile, out)
 }

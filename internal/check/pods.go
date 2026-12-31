@@ -52,7 +52,7 @@ func podReasons(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) ([
 		reasons = append(reasons, more...)
 	}
 	for _, c := range p.Containers {
-		more, err := containerReasons(l, c)
+		more, err := containerReasons(l, c, p.Containers[0].Pid)
 		if err != nil {
 			return nil, fmt.Errorf("container %s: %w", c.ID, err)
 		}
@@ -72,9 +72,17 @@ func networkReasons(ctx context.Context, r run.Runner, netns string) ([]string, 
 	if err != nil {
 		return nil, err
 	}
+	more, err := interfaceReasons(ctx, r, netns)
+	if err != nil {
+		return nil, err
+	}
+	reasons = append(reasons, more...)
 	foreign, err := firewall.Foreign(ctx, r, filepath.Base(netns))
 	if foreign != "" {
 		reasons = append(reasons, foreign)
+	}
+	if _, saveErr := firewall.Save(ctx, r, filepath.Base(netns)); saveErr != nil {
+		reasons = append(reasons, saveErr.Error())
 	}
 	return reasons, err
 }
@@ -105,7 +113,8 @@ func socketReasons(data []byte) ([]string, error) {
 }
 
 // containerReasons looks at one container's config.json and at what it has mounted.
-func containerReasons(l node.Layout, c node.Container) ([]string, error) {
+// sandbox is the process whose namespaces the pod shares.
+func containerReasons(l node.Layout, c node.Container, sandbox int) ([]string, error) {
 	name := "container " + c.Name
 	if c.Kind == "sandbox" {
 		name = "the sandbox"
@@ -119,7 +128,7 @@ func containerReasons(l node.Layout, c node.Container) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	reasons, err := specReasons(name, data, apparmor)
+	reasons, err := specReasons(name, data, apparmor, sandbox)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", config, err)
 	}
@@ -171,14 +180,14 @@ type spec struct {
 	Process     struct{ ApparmorProfile string }
 	Annotations map[string]string
 	Linux       struct {
-		Namespaces []struct{ Type string }
+		Namespaces []struct{ Type, Path string }
 		Devices    []device
 		Resources  struct{ Devices []device }
 	}
 }
 
 // specReasons reads what a config.json asks for that a swap cannot bring back.
-func specReasons(name string, data []byte, apparmor bool) ([]string, error) {
+func specReasons(name string, data []byte, apparmor bool, sandbox int) ([]string, error) {
 	var s spec
 	if err := json.Unmarshal(data, &s); err != nil {
 		return nil, err
@@ -202,6 +211,10 @@ func specReasons(name string, data []byte, apparmor bool) ([]string, error) {
 	for _, ns := range s.Linux.Namespaces {
 		if ns.Type == "user" {
 			out = append(out, name+" has its own user namespace, which is not tested")
+		}
+		// "kubectl debug --target" does this. Only the sandbox's namespaces are there again in time.
+		if strings.HasPrefix(ns.Path, "/proc/") && !strings.HasPrefix(ns.Path, fmt.Sprintf("/proc/%d/ns/", sandbox)) {
+			out = append(out, name+" uses the "+ns.Type+" namespace of another container")
 		}
 	}
 	for key := range s.Annotations {

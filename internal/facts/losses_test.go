@@ -6,6 +6,7 @@ const p = "pod/default/web-0/"
 
 func TestLosses(t *testing.T) {
 	const nat, reply = "host/nat/tcp/192.168.127.1:5000>192.168.127.2:31198", "10.42.0.16:9898>10.42.0.1:31001"
+	const podNAT, podReply = p + "nat/tcp/192.168.127.1:5000>10.42.0.9:7300", "10.43.0.7:7300>10.42.0.9:5000"
 	for name, c := range map[string]struct {
 		before, after Facts
 		loss          bool
@@ -14,7 +15,22 @@ func TestLosses(t *testing.T) {
 		"a pod tries the API again":                 {Facts{}, Facts{p + "tcp/10.42.0.4:59866>10.43.0.1:443": "SYN-SENT"}, false},
 		"a health check inside the pod came round":  {Facts{p + "tcp/127.0.0.1:52360>127.0.0.1:8080": "ESTAB wscale:9,9"}, Facts{p + "tcp/127.0.0.1:40540>127.0.0.1:8080": "ESTAB wscale:9,9"}, false},
 		"a program closed a connection":             {Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7"}, Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "FIN-WAIT-1"}, false},
-		"a DNS client asks from another port":       {Facts{p + "udp/*:4000": "UNCONN"}, Facts{p + "udp/*:4001": "UNCONN"}, false},
+		"a DNS client asks from another port":       {Facts{p + "udp/*:32768": "UNCONN"}, Facts{p + "udp/*:40001": "UNCONN"}, false},
+		"a DNS server lost its own socket":          {Facts{p + "udp/[::]:53": "UNCONN"}, Facts{}, true},
+		"so did a server on the last such port":     {Facts{p + "udp/*:32767": "UNCONN"}, Facts{}, true},
+		"it now has two of them":                    {Facts{p + "udp/*:53": "UNCONN"}, Facts{p + "udp/*:53": "UNCONN x2"}, false},
+		"a DNS client got its answer":               {Facts{p + "udp/10.42.0.4:5353>10.43.0.10:53": "ESTAB"}, Facts{}, false},
+		"no process is left":                        {Facts{p + "container/a/processes": "1"}, Facts{p + "container/a/processes": "0"}, true},
+		"shared memory came back empty":             {Facts{p + "shm/x": "size=10 crc=1"}, Facts{p + "shm/x": "size=0 crc=0"}, true},
+		"load balancer pod lost its translation":    {Facts{podNAT: podReply}, Facts{}, true},
+		"it leads elsewhere":                        {Facts{podNAT: podReply}, Facts{podNAT: "10.43.0.8:7300>10.42.0.9:5000"}, true},
+		"a new one in the pod":                      {Facts{}, Facts{podNAT: podReply}, false},
+		"the proxy closed the connection":           {Facts{podNAT: podReply, p + "tcp/10.43.0.7:7300>10.42.0.9:5000": "ESTAB wscale:7,7"}, Facts{}, false},
+		"the caller closed the connection":          {Facts{podNAT: podReply, p + "tcp/[::ffff:192.168.127.1]:5000>[::ffff:10.42.0.9]:7300": "ESTAB wscale:7,7"}, Facts{}, false},
+		"the caller is in another pod":              {Facts{podNAT: podReply, "pod/default/web-1/tcp/192.168.127.1:5000>10.42.0.9:7300": "ESTAB wscale:7,7"}, Facts{}, true},
+		"the caller's window grew":                  {Facts{podNAT: podReply, p + "tcp/192.168.127.1:5000>10.42.0.9:7300": "ESTAB wscale:7,7 window small"}, Facts{p + "tcp/192.168.127.1:5000>10.42.0.9:7300": "ESTAB wscale:7,7"}, true},
+		"another connection closed":                 {Facts{podNAT: podReply, p + "tcp/10.43.0.7:7300>10.42.0.9:5001": "ESTAB wscale:7,7"}, Facts{}, true},
+		"a setting of the machine is lost":          {Facts{"host/sysctl/vm.max_map_count": "262144"}, Facts{"host/sysctl/vm.max_map_count": "65530"}, true},
 		"the window became small":                   {Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7"}, Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7 window small"}, true},
 		"the window scale changed":                  {Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7"}, Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,9"}, true},
 		"the window grew":                           {Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7 window small"}, Facts{p + "tcp/1.1.1.1:5>2.2.2.2:6": "ESTAB wscale:7,7"}, false},

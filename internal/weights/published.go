@@ -30,6 +30,7 @@ type apiPod struct {
 	Metadata struct{ Namespace, Name string }
 	Spec     struct {
 		Resources                  requests
+		Overhead                   struct{ CPU string }
 		Containers, InitContainers []container
 	}
 	Status struct {
@@ -38,14 +39,26 @@ type apiPod struct {
 	}
 }
 
-// stale lists the pods that Kubernetes counts with more CPU than they ask for.
-func stale(pods []byte) ([]string, error) {
+func getPods(ctx context.Context, r run.Runner) ([]byte, error) {
+	return r.Run(ctx, nil, "k3s", "kubectl", "get", "pods", "-A", "-o", "json")
+}
+
+func readPods(data []byte) ([]apiPod, error) {
 	var list struct{ Items []apiPod }
-	if err := json.Unmarshal(pods, &list); err != nil {
+	if err := json.Unmarshal(data, &list); err != nil {
 		return nil, fmt.Errorf("read the list of pods: %w", err)
 	}
+	return list.Items, nil
+}
+
+// stale lists the pods that Kubernetes counts with more CPU than they ask for.
+func stale(pods []byte) ([]string, error) {
+	list, err := readPods(pods)
+	if err != nil {
+		return nil, err
+	}
 	var out []string
-	for _, p := range list.Items {
+	for _, p := range list {
 		if p.Status.Phase == "Succeeded" || p.Status.Phase == "Failed" {
 			continue
 		}
@@ -65,25 +78,34 @@ func stale(pods []byte) ([]string, error) {
 	return out, nil
 }
 
-// asks is the request of the pod itself or the sum of what runs in it. An init container that
-// restarts always is a sidecar and runs too.
+// asks is how much CPU the pod asks for, in thousandths, by the rule of Kubernetes: the sum of what
+// runs, or what one init container needs beside the sidecars before it, if that is more. A request
+// of the pod as a whole replaces both. The overhead of its runtime comes on top.
+// https://github.com/kubernetes/component-helpers/blob/v0.35.0/resource/helpers.go (PodRequests)
 func (p apiPod) asks() (int64, error) {
-	running := p.Spec.Containers
+	var errs []error
+	read := func(s string) int64 {
+		m, err := milli(s)
+		errs = append(errs, err)
+		return m
+	}
+	running, sidecars, start := int64(0), int64(0), int64(0)
+	for _, c := range p.Spec.Containers {
+		running += read(c.Resources.Requests.CPU)
+	}
 	for _, c := range p.Spec.InitContainers {
-		if c.RestartPolicy == "Always" {
-			running = append(running, c)
+		m := read(c.Resources.Requests.CPU)
+		if c.RestartPolicy == "Always" { // a sidecar: it goes on running
+			running, sidecars, m = running+m, sidecars+m, 0
 		}
+		start = max(start, sidecars+m)
 	}
-	sum := int64(0)
-	for _, c := range running {
-		m, err := milli(c.Resources.Requests.CPU)
-		if err != nil {
-			return 0, err
-		}
-		sum += m
+	total := max(running, start)
+	if own := p.Spec.Resources.Requests.CPU; own != "" {
+		total = read(own)
 	}
-	own, err := milli(p.Spec.Resources.Requests.CPU)
-	return max(own, sum), err
+	total += read(p.Spec.Overhead.CPU)
+	return total, errors.Join(errs...)
 }
 
 // milli reads an amount of CPU as Kubernetes writes it: "100m", "2" or "0.5".
@@ -111,7 +133,7 @@ func WaitPublished(ctx context.Context, r run.Runner, limit, pause time.Duration
 	ctx, cancel := context.WithTimeoutCause(ctx, limit, fmt.Errorf("not right after %v", limit))
 	defer cancel()
 	for {
-		pods, err := r.Run(ctx, nil, "k3s", "kubectl", "get", "pods", "-A", "-o", "json")
+		pods, err := getPods(ctx, r)
 		var wrong []string
 		if err == nil {
 			wrong, err = stale(pods)

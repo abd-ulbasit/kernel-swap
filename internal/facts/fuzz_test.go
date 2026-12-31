@@ -39,7 +39,7 @@ func FuzzConntrack(f *testing.F) {
 func FuzzAddr(f *testing.F) {
 	seed(f, "addr.host.json")
 	f.Add([]byte(`[{"ifname":"a"}]`))
-	f.Fuzz(func(t *testing.T, data []byte) { parseAddr(data) })
+	f.Fuzz(func(t *testing.T, data []byte) { parseAddr(data); addresses(data) })
 }
 
 func FuzzRoute(f *testing.F) {

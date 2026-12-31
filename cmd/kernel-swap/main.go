@@ -100,6 +100,13 @@ func env(l node.Layout) []string {
 // systemPath is for a caller without a PATH.
 const systemPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
 
+// saveLimit is how long one command may take, also the save of one container. restoreLimit is longer:
+// after the jump there is no way back.
+const (
+	saveLimit    = 10 * time.Minute
+	restoreLimit = 15 * time.Minute
+)
+
 func command(ctx context.Context, args []string, out io.Writer) int {
 	a, err := parse(args)
 	if err != nil {
@@ -107,7 +114,7 @@ func command(ctx context.Context, args []string, out io.Writer) int {
 		return 2
 	}
 	l := node.Layout{Root: "/"}
-	m := newMachine(l, run.Real{Limit: 10 * time.Minute, Env: env(l)}, out)
+	m := newMachine(l, run.Real{Limit: saveLimit, Env: env(l)}, out)
 	m.sshPort = a.sshPort
 	switch a.name {
 	case "check":
@@ -124,9 +131,16 @@ func command(ctx context.Context, args []string, out io.Writer) int {
 // the images of the first.
 func change(ctx context.Context, m *real, a arguments, out io.Writer) int {
 	switch {
-	case a.off: // the boot unit's last word: it must work whatever else is going on
+	case a.off:
 		begin(m, "hold-off")
-		return report(out, m.Unhold(ctx))
+		unlock, err := m.lock()
+		if errors.Is(err, errBusy) {
+			return report(out, err)
+		}
+		if err == nil { // on a disk that cannot be written it still has to work
+			defer unlock()
+		}
+		return report(out, holdOff(ctx, m, out))
 	case a.name == "hold": // runs before the others can, and must not wait
 		begin(m, "early-hold")
 		return report(out, m.Hold(ctx))
@@ -135,16 +149,12 @@ func change(ctx context.Context, m *real, a arguments, out io.Writer) int {
 		if err == nil {
 			defer unlock()
 		}
-		discard(ctx, m, err == nil)
+		discard(ctx, m, !errors.Is(err, errBusy), out)
 		return 0
 	}
 	unlock, err := m.lock()
 	if err != nil {
-		report(out, err)
-		if a.name == "boot" {
-			return 0
-		}
-		return 1
+		return report(out, err) // after "boot" systemd then runs "hold off"
 	}
 	defer unlock()
 	switch a.name {

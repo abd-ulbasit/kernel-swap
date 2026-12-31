@@ -23,7 +23,8 @@ type taker struct {
 	n   node.Node
 }
 
-// Take reads the facts now. It runs while the pods are down, so it starts few commands.
+// Take reads the facts now. It runs while clients wait, so it starts few commands.
+// The pods themselves run: they can change what is read while it is read.
 // Anything it cannot read is an error: a fact left out on both sides would look like no change.
 func Take(ctx context.Context, r run.Runner, l node.Layout, n node.Node) (Facts, error) {
 	t := taker{ctx, r, l, n}
@@ -55,6 +56,11 @@ func (t taker) allPods() ([]Facts, []error) {
 		wg.Go(func() {
 			defer func() { <-free }()
 			pods[i] = Facts{}
+			defer func() { // nobody else can catch it in here, and the pods are down
+				if v := recover(); v != nil {
+					errs[i] = fmt.Errorf("panic: %v", v)
+				}
+			}()
 			errs[i] = t.pod(pods[i], p)
 		})
 	}
@@ -117,13 +123,16 @@ func (t taker) host(out Facts) error {
 	if err := t.sharedCgroups(out); err != nil {
 		return err
 	}
-	if err := t.command(out, "host/nat/", parseConntrack, "conntrack", "-L", "-o", "save"); err != nil {
+	if err := t.hostNAT(out); err != nil {
 		return err
 	}
 	if slices.ContainsFunc(t.n.Pods, func(p node.Pod) bool { return !p.HostNetwork }) {
 		if err := t.command(out, "host/net/cni0/", parseAddr, "ip", "-j", "addr", "show", "dev", "cni0"); err != nil {
 			return err
 		}
+	}
+	if err := t.settings(out); err != nil {
+		return err
 	}
 	return t.rules(out, "host/firewall/", "")
 }

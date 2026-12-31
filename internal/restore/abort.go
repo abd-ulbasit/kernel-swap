@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/firewall"
@@ -26,9 +27,10 @@ import (
 func Abort(ctx context.Context, r run.Runner, l node.Layout, p *plan.Plan, dir string) error {
 	x := restorer{ctx: ctx, r: r, l: l, n: p.Node, dir: dir}
 	err := errors.Join(
+		// First those that could still start a process after the kill. The brackets keep the
+		// patterns from matching this command itself.
+		x.command("sh", "-c", `pkill -KILL -f "$0" || test $? = 1`, "[c]ontainerd-shim-runc-v2 -namespace k8s.io|[r]unc --root /run/containerd|[c]riu "),
 		x.killPods(),
-		// The bracket keeps the pattern from matching this command itself.
-		x.command("sh", "-c", `pkill -KILL -f "$0" || test $? = 1`, "[c]ontainerd-shim-runc-v2 -namespace k8s.io"),
 		x.unmountAll(),
 		x.removeNetworks(),
 		x.removeFolders(),
@@ -43,16 +45,22 @@ func Abort(ctx context.Context, r run.Runner, l node.Layout, p *plan.Plan, dir s
 // killPods ends every process of every pod, and waits until they are gone.
 func (x restorer) killPods() error {
 	slice := x.l.Path("/sys/fs/cgroup/kubepods.slice")
-	err := setFile(filepath.Join(slice, "cgroup.kill"), "1")
-	if errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Lstat(slice); errors.Is(err, fs.ErrNotExist) {
 		return nil // nothing was started
 	}
-	if err != nil {
+	if err := setFile(filepath.Join(slice, "cgroup.kill"), "1"); err != nil {
 		return err
 	}
 	for range 100 {
 		data, err := os.ReadFile(filepath.Join(slice, "cgroup.events"))
-		if err != nil || !strings.Contains(string(data), "populated 1") {
+		// systemd removes a group as soon as nobody is in it. Only an empty one can be removed.
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENODEV) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if strings.Contains(string(data), "populated 0") {
 			return nil
 		}
 		time.Sleep(50 * time.Millisecond)

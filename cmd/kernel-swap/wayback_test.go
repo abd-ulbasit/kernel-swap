@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -78,7 +79,6 @@ func TestBootRefusesAfterK3sRan(t *testing.T) {
 }
 
 func TestBootRetriesTheCompareNotTheRestore(t *testing.T) {
-	count := func(f *fake, name string) int { return f.count[name] }
 	for _, settle := range []int{2, 3} {
 		f := newFake()
 		f.after, f.settle = facts.Facts{"a": "2"}, settle
@@ -121,21 +121,23 @@ func TestBootMarksTheResultDone(t *testing.T) {
 func TestDiscardCommand(t *testing.T) {
 	f := newFake()
 	f.images = true
-	discard(context.Background(), f, true)
+	discard(context.Background(), f, true, io.Discard)
 	if !slices.Equal(f.events, []string{"UnloadKernel", "DiscardPlan", "DestroyImages"}) {
 		t.Errorf("%v", f.events)
 	}
 	// Another kernel-swap is at work: its images are its business.
 	f = newFake()
 	f.images = true
-	discard(context.Background(), f, false)
+	discard(context.Background(), f, false, io.Discard)
 	if !slices.Equal(f.events, []string{"UnloadKernel", "DiscardPlan"}) || !f.images {
 		t.Errorf("in use: %v", f.events)
 	}
 	f = newFake()
 	f.images, f.fail = true, "UnloadKernel"
-	discard(context.Background(), f, true)
+	discard(context.Background(), f, true, io.Discard)
 	if !f.has("DiscardPlan") || f.images {
 		t.Errorf("went no further: %v", f.events)
 	}
 }
+
+func count(f *fake, name string) int { return f.count[name] }

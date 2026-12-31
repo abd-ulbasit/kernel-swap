@@ -95,9 +95,16 @@ func newWorld(t *testing.T) *world {
 			t.Fatal(err)
 		}
 		w.f.Answer("nsenter --net="+p.NetNS+" ss -H -O -t -a -n -i -M", data, nil)
+		data, err = os.ReadFile(testdata + "/cmd/addr." + filepath.Base(p.NetNS) + ".json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.f.Answer(addrCommand(p), data, nil)
 	}
 	return w
 }
+
+func addrCommand(p node.Pod) string { return "ip -n " + filepath.Base(p.NetNS) + " -j addr show" }
 
 func (w *world) write(t *testing.T, path, text string) {
 	t.Helper()
@@ -171,6 +178,12 @@ func TestPodReasons(t *testing.T) {
 	config := func(old, new string) func(*testing.T, *world) {
 		return func(t *testing.T, w *world) { w.config(t, old, new) }
 	}
+	addr := func(links string) func(*testing.T, *world) {
+		return func(t *testing.T, w *world) {
+			p, _ := w.postgres()
+			w.f.Answer(addrCommand(p), []byte("["+links+"]"), nil)
+		}
+	}
 	cases := []struct {
 		name  string
 		plant func(*testing.T, *world)
@@ -216,6 +229,17 @@ func TestPodReasons(t *testing.T) {
 			p, _ := w.postgres()
 			w.f.Answer("nsenter --net=/run/netns/"+filepath.Base(p.NetNS)+" nft ", []byte(`{"nftables":[{"table":{"family":"inet","name":"mine"}}]}`), nil)
 		}, []string{"inet mine"}},
+		{"NetworkPolicy inside the pod", func(t *testing.T, w *world) {
+			p, _ := w.postgres()
+			w.f.Answer("nsenter --net=/run/netns/"+filepath.Base(p.NetNS)+" iptables-legacy-save", []byte("*filter\n-A X -m set --match-set S src -j DROP\nCOMMIT\n"), nil)
+		}, []string{"IP sets", "NetworkPolicy"}},
+		{"kubectl debug --target", config(`"namespaces":[`, `"namespaces":[{"type":"pid","path":"/proc/9014/ns/pid"},`), []string{"pid namespace of another container", "postgres"}},
+		{"a namespace with a name", config(`"namespaces":[`, `"namespaces":[{"type":"network","path":"/var/run/netns/x"},`), nil},
+		{"second interface", addr(`{"ifname":"lo","addr_info":[]},{"ifname":"eth0","addr_info":[]},{"ifname":"wg0","addr_info":[]}`), []string{"wg0"}},
+		{"a tunnel the kernel made", addr(`{"ifname":"lo"},{"ifname":"tunl0"},{"ifname":"eth0"}`), []string{"tunl0"}},
+		{"IPv6", addr(`{"ifname":"lo","addr_info":[{"local":"127.0.0.1"},{"local":"::1"}]},{"ifname":"eth0","addr_info":[{"local":"10.42.0.5"},{"local":"fe80::1"},{"local":"fd42::5"}]}`), []string{"eth0", "fd42::5"}},
+		{"another address on loopback", addr(`{"ifname":"lo","addr_info":[{"local":"127.0.0.1"},{"local":"10.0.0.1"}]},{"ifname":"eth0"}`), []string{"lo", "10.0.0.1"}},
+		{"link-local on loopback", addr(`{"ifname":"lo","addr_info":[{"local":"fe80::1"}]},{"ifname":"eth0"}`), []string{"lo", "fe80::1"}},
 		{"kubectl exec", func(t *testing.T, w *world) { w.process(t, 12000, 1951, "sh\x00-i\x00") }, []string{"12000", "sh -i", "close", "postgres"}},
 		{"a child of the container", func(t *testing.T, w *world) { w.process(t, 12000, 9014, "sh") }, nil},
 		{"a child of the pod's sandbox", func(t *testing.T, w *world) { w.process(t, 12000, 6307, "sh") }, nil},
@@ -298,8 +322,15 @@ func TestPodsFailsWhenItCannotLook(t *testing.T) {
 			w.f.Answer("nsenter", []byte("what is this\n"), nil)
 			w.n.Pods[1].NetNS = "x"
 		},
-		"config": func(t *testing.T, w *world) { w.config(t, "{", "[") },
-		"mounts": func(_ *testing.T, w *world) { os.Remove(w.l.Path("/proc/9014/mountinfo")) },
+		"addresses":      func(_ *testing.T, w *world) { w.f.Answer(addrCommand(w.n.Pods[1]), nil, errors.New("no ip")) },
+		"address output": func(_ *testing.T, w *world) { w.f.Answer(addrCommand(w.n.Pods[1]), []byte("{"), nil) },
+		"not an address": func(_ *testing.T, w *world) {
+			w.f.Answer(addrCommand(w.n.Pods[1]), []byte(`[{"ifname":"lo"},{"ifname":"eth0","addr_info":[{"local":"x"}]}]`), nil)
+		},
+		"no eth0":     func(_ *testing.T, w *world) { w.f.Answer(addrCommand(w.n.Pods[1]), []byte(`[{"ifname":"lo"}]`), nil) },
+		"no loopback": func(_ *testing.T, w *world) { w.f.Answer(addrCommand(w.n.Pods[1]), []byte(`[{"ifname":"eth0"}]`), nil) },
+		"config":      func(t *testing.T, w *world) { w.config(t, "{", "[") },
+		"mounts":      func(_ *testing.T, w *world) { os.Remove(w.l.Path("/proc/9014/mountinfo")) },
 	} {
 		w := newWorld(t)
 		noWait(t, nil)
@@ -312,7 +343,16 @@ func TestPodsFailsWhenItCannotLook(t *testing.T) {
 
 func FuzzSpec(f *testing.F) {
 	f.Add([]byte(`{"linux":{"devices":[{"path":"/dev/x"}],"resources":{"devices":[{"allow":true}]},"namespaces":[{"type":"user"}]},"annotations":{"a":"b"}}`))
-	f.Fuzz(func(t *testing.T, data []byte) { specReasons("c", data, true) })
+	f.Fuzz(func(t *testing.T, data []byte) { specReasons("c", data, true, 1) })
+}
+
+func FuzzInterfaces(f *testing.F) {
+	f.Add([]byte(`[{"ifname":"lo","addr_info":[{"local":"::1"}]},{"ifname":"eth0"}]`))
+	f.Fuzz(func(t *testing.T, data []byte) {
+		r := &run.Fake{}
+		r.Answer("ip", data, nil)
+		interfaceReasons(t.Context(), r, "x")
+	})
 }
 
 func FuzzMultipath(f *testing.F) {

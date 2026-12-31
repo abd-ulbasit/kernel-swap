@@ -83,7 +83,7 @@ func (s saver) all(parallel int) error {
 	if err := Each(parallel, list, s.checkpoint); err != nil {
 		return err
 	}
-	for _, step := range []func() error{s.memoryMounts, s.folders, s.conntrack, s.network, s.cgroups, s.binds} {
+	for _, step := range []func() error{s.memoryMounts, s.folders, s.settings, s.conntrack, s.network, s.cgroups, s.binds} {
 		if err := step(); err != nil {
 			return err
 		}

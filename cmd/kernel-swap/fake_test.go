@@ -18,7 +18,7 @@ var boom = errors.New("boom")
 // fake is a machine that only keeps track of what state it is in. A step that is told to fail
 // does its work first and then fails: the worst case for the way back.
 type fake struct {
-	paused, held, k3sStopped, images, loaded, restored bool
+	paused, held, k3sStopped, images, loaded, restored, restarted bool
 
 	events []string
 	trace  []string // events and the step lines of the log, in order
@@ -27,6 +27,8 @@ type fake struct {
 	fail   string // the event that fails, such as "Save" or "ReadNode#2"
 	fail2  string // a second one
 	k3sRan bool
+	work   string
+	shut   bool // the traffic can never be opened
 	stuck  bool // unload and discard always fail
 	// settle: from this look at the facts on, they are as before. 0: never.
 	settle   int
@@ -124,8 +126,11 @@ func (f *fake) StartK3s(ctx context.Context) error {
 func (f *fake) Hold(ctx context.Context) error { f.held = true; return f.do(ctx, "Hold") }
 func (f *fake) Unhold(ctx context.Context) error {
 	err := f.do(ctx, "Unhold")
-	if ctx.Err() == nil {
+	if ctx.Err() == nil && !f.shut {
 		f.held = false
+	}
+	if f.shut {
+		return boom
 	}
 	return err
 }
@@ -155,6 +160,13 @@ func (f *fake) DiscardPlan() error {
 		return boom
 	}
 	return f.do(nil, "DiscardPlan")
+}
+func (f *fake) Work() string                { return f.work }
+func (f *fake) BeginWork(kind string) error { f.work = kind; return f.do(nil, "BeginWork") }
+func (f *fake) EndWork() error              { f.work = ""; return f.do(nil, "EndWork") }
+func (f *fake) Restart(ctx context.Context) error {
+	f.restarted = true
+	return f.do(ctx, "Restart")
 }
 func (f *fake) K3sRan() bool                   { return f.k3sRan }
 func (f *fake) Seal(p *plan.Plan) error        { f.sealed = p; return f.do(nil, "Seal") }

@@ -14,7 +14,7 @@ func TestRestoreSteps(t *testing.T) {
 	w := newWorld(t)
 	var steps []string
 	must(t, Restore(context.Background(), w, w.l, w.p, w.dir, w, func(s string) { steps = append(steps, s) }))
-	want := []string{"modules", "state", "flannel", "mounts", "tmpfs", "binds", "network", "forwarding",
+	want := []string{"modules", "settings", "state", "flannel", "mounts", "tmpfs", "binds", "network", "forwarding",
 		"iptables", "conntrack", "sandboxes", "containers", "cgroups"}
 	if !slices.Equal(steps, want) || !slices.Equal(StepNames(), want) {
 		t.Fatalf("steps: %q", steps)
@@ -22,6 +22,7 @@ func TestRestoreSteps(t *testing.T) {
 	l := w.l.Path
 	lines := []string{
 		"modprobe -a overlay br_netfilter veth nf_conntrack",
+		"sysctl -qw vm.max_map_count=262144",
 		"tar -C " + l("/run/k3s/containerd") + " -xpf " + w.dir + "/run.tar --numeric-owner",
 		"tar -C " + l("/run/flannel") + " -xpf " + w.dir + "/flannel.tar --numeric-owner",
 		"env --chdir=" + l(snapshots) + " mount -t overlay -o relatime,lowerdir=1/fs:2/fs overlay " + l(w.p.Node.Overlays[0].Target),
@@ -50,6 +51,7 @@ func TestRestoreSteps(t *testing.T) {
 		"iptables-nft-save",
 		"iptables-nft-restore",
 		"conntrack -R " + w.dir + "/conntrack",
+		"nsenter --net=/run/netns/cni-a conntrack -R " + w.dir + "/conntrack.cni-a",
 		"start s1 image=",
 		"start c1 image=/images/c1",
 	}
@@ -63,6 +65,11 @@ func TestRestoreSteps(t *testing.T) {
 			t.Errorf("%q is too early", line)
 		}
 		last = i
+	}
+	for _, e := range []string{"vm.swappiness", "vm.not_here", "cni-b conntrack", "kernel_swap_loopback", " nft "} {
+		if w.at(e) >= 0 {
+			t.Errorf("%q is not needed here", e)
+		}
 	}
 	if w.at("veth12 type bridge_slave") >= 0 {
 		t.Error("hairpin on a port that had none")

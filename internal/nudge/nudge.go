@@ -30,6 +30,10 @@ type Client struct{ Client, Node netip.AddrPort }
 // rounds is how often each message is sent. Each one takes back one doubling: 12 doublings of 0.2 s are 13 minutes.
 const rounds = 12
 
+// maxPackets keeps k3s from waiting for us: which number belongs to which client is not known here,
+// so each client gets all of them, and that grows with the square. It is enough for 129 connections.
+const maxPackets = 200_000
+
 // openSender is a variable so that a test can see what is sent.
 var openSender = rawSender
 
@@ -53,9 +57,15 @@ func Send(ctx context.Context, r run.Runner, own []netip.Addr, images []string) 
 		return 0, fmt.Errorf("open a raw socket for the nudge: %w", err)
 	}
 	defer done()
+	if n := len(clients) * len(seqs) * rounds; n > maxPackets {
+		return 0, fmt.Errorf("%d clients and %d numbers are too many to nudge: %d packets. They come back a bit later by themselves", len(clients), len(seqs), n)
+	}
 	var errs []error
 	for range rounds {
 		for _, c := range clients {
+			if err := ctx.Err(); err != nil {
+				return 0, errors.Join(append(errs, err)...)
+			}
 			for _, q := range seqs {
 				if err := send(c.Client.Addr(), Packet(c, q)); err != nil {
 					errs = append(errs, fmt.Errorf("nudge %s: %w", c.Client, err))

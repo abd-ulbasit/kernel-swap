@@ -44,7 +44,7 @@ func newMachine(l node.Layout, r run.Runner, out io.Writer) *real {
 	return &real{l: l, r: r, out: out, patience: time.Minute,
 		dir: l.Path("/var/lib/kernel-swap"), logDir: l.Path("/var/lib/kernel-swap-log"),
 		shims: &shim.Containerd{Bin: filepath.Join(l.Bin(), "containerd-shim-runc-v2"),
-			Socket: l.Path(save.Containerd + "/containerd.sock"), Env: env(l), Timeout: 5 * time.Minute}}
+			Socket: l.Path(save.Containerd + "/containerd.sock"), Env: env(l), Timeout: restoreLimit}}
 }
 
 func (m *real) command(ctx context.Context, name string, args ...string) error {
@@ -170,7 +170,7 @@ type asRestored struct{ run.Runner }
 
 func (a asRestored) Run(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 	out, err := a.Runner.Run(ctx, stdin, name, args...)
-	if name == "conntrack" {
+	if name == "conntrack" || name == "nsenter" && slices.Contains(args, "conntrack") {
 		var tcp strings.Builder
 		for line := range strings.Lines(string(out)) {
 			if strings.Contains(line, "-p tcp ") {
@@ -296,4 +296,17 @@ func (m *real) DiscardPlan() error { return plan.Discard(m.dir) }
 func (m *real) K3sRan() bool {
 	_, err := os.Lstat(m.l.Path("/run/k3s"))
 	return !errors.Is(err, os.ErrNotExist)
+}
+
+// Restart does not wait for programs that cannot be stopped: one of them is why it is called. The
+// second way skips even the disks. It keeps trying, because k3s must not start instead.
+func (m *real) Restart(ctx context.Context) error {
+	for {
+		for _, args := range [][]string{{"reboot", "--force"}, {"reboot", "--force", "--force"}} {
+			err := m.command(ctx, "systemctl", args...)
+			if stop := wait(ctx, m.patience); stop != nil {
+				return errors.Join(stop, err)
+			}
+		}
+	}
 }

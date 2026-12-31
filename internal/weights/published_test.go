@@ -31,13 +31,45 @@ func TestStale(t *testing.T) {
 		"no request, nothing published":   {`{"items":[{"metadata":{"name":"x"},"spec":{"containers":[{}]},"status":{"phase":"Running"}}]}`, nil},
 		"a sidecar asks too": {`{"items":[{"metadata":{"namespace":"n","name":"x"},"spec":{"initContainers":[{"restartPolicy":"Always","resources":{"requests":{"cpu":"2"}}}],"containers":[{"resources":{"requests":{"cpu":"1"}}}]},
 "status":{"phase":"Running","resources":{"requests":{"cpu":"3"}}}}]}`, nil},
-		"a finished init container does not": {`{"items":[{"metadata":{"namespace":"n","name":"x"},"spec":{"initContainers":[{"resources":{"requests":{"cpu":"2"}}}],"containers":[{"resources":{"requests":{"cpu":"1"}}}]},
-"status":{"phase":"Running","resources":{"requests":{"cpu":"3"}}}}]}`, []string{"n/x: asks for 1000m CPU, is counted as 3000m"}},
+		"a finished init container counts if it is larger": {`{"items":[{"metadata":{"namespace":"n","name":"x"},"spec":{"initContainers":[{"resources":{"requests":{"cpu":"2"}}}],"containers":[{"resources":{"requests":{"cpu":"1"}}}]},
+"status":{"phase":"Running","resources":{"requests":{"cpu":"3"}}}}]}`, []string{"n/x: asks for 2000m CPU, is counted as 3000m"}},
 		"the pod itself asks": {`{"items":[{"metadata":{"namespace":"n","name":"x"},"spec":{"resources":{"requests":{"cpu":"4"}},"containers":[{}]},"status":{"phase":"Running","resources":{"requests":{"cpu":"4"}}}}]}`, nil},
 	} {
 		got, err := stale([]byte(c.pods))
 		if err != nil || !slices.Equal(got, c.want) {
 			t.Errorf("%s: got %q, %v, want %q", name, got, err, c.want)
+		}
+	}
+}
+
+func TestAsksFollowsKubernetes(t *testing.T) {
+	c := func(cpu, restart string) container {
+		out := container{RestartPolicy: restart}
+		out.Resources.Requests.CPU = cpu
+		return out
+	}
+	for name, x := range map[string]struct {
+		init, run []container
+		own, over string
+		want      int64
+	}{
+		"the sum of the containers":               {nil, []container{c("1", ""), c("500m", "")}, "", "", 1500},
+		"a smaller init container":                {[]container{c("1", "")}, []container{c("1500m", "")}, "", "", 1500},
+		"a larger one":                            {[]container{c("2", "")}, []container{c("1500m", "")}, "", "", 2000},
+		"two of them run one after the other":     {[]container{c("2", ""), c("2", "")}, []container{c("1", "")}, "", "", 2000},
+		"with the sidecar that started before it": {[]container{c("1", "Always"), c("2", "")}, []container{c("1", "")}, "", "", 3000},
+		"but not with the one that started later": {[]container{c("2", ""), c("1", "Always")}, []container{c("100m", "")}, "", "", 2000},
+		"a sidecar that asks for more than all":   {[]container{c("2", "Always")}, []container{c("100m", "")}, "", "", 2100},
+		"a sidecar runs on":                       {[]container{c("1", "Always")}, []container{c("1", "")}, "", "", 2000},
+		"the pod's own request replaces the rest": {nil, []container{c("2", "")}, "500m", "", 500},
+		"the overhead comes on top":               {nil, []container{c("1", "")}, "", "250m", 1250},
+		"also on top of the pod's own request":    {nil, nil, "1", "250m", 1250},
+		"nobody asks for anything":                {nil, []container{c("", "")}, "", "", 0},
+	} {
+		p := apiPod{}
+		p.Spec.InitContainers, p.Spec.Containers, p.Spec.Resources.Requests.CPU, p.Spec.Overhead.CPU = x.init, x.run, x.own, x.over
+		if got, err := p.asks(); err != nil || got != x.want {
+			t.Errorf("%s: %d %v, want %d", name, got, err, x.want)
 		}
 	}
 }
@@ -85,6 +117,18 @@ func TestWaitPublished(t *testing.T) {
 	if err := WaitPublished(ctx, &answers{out: []string{bad}}, time.Hour, time.Hour); !errors.Is(err, context.Canceled) {
 		t.Errorf("got %v, want the cancel", err)
 	}
+}
+
+func FuzzRequested(f *testing.F) {
+	f.Add([]byte(list(pod("a", "Running", "100m", "2537m"))))
+	f.Fuzz(func(t *testing.T, b []byte) {
+		got, _ := requested(b)
+		for name, milli := range got {
+			if w := Want(milli); w < 1 || w > 10000 {
+				t.Errorf("%s: %d gives the weight %d", name, milli, w)
+			}
+		}
+	})
 }
 
 func FuzzStale(f *testing.F) {

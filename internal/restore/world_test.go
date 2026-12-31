@@ -32,6 +32,7 @@ const (
 // world is a new kernel right after the jump: a test folder, a Runner that changes it the way
 // the real programs would, and a shim starter.
 type world struct {
+	before func(event string)
 	l      node.Layout
 	p      *plan.Plan
 	dir    string
@@ -87,6 +88,9 @@ func newWorld(t *testing.T) *world {
 	w.p.Node.Binds = []node.Mount{{Target: kubelet + "data"}, {Target: kubelet + "subpath"}}
 	put(t, l.Path("/proc/self/mountinfo"), rootMount)
 	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/cgroup.kill"), "")
+	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/cgroup.events"), "populated 0\nfrozen 0\n")
+	put(t, l.Path("/proc/sys/vm/max_map_count"), "65530\n")
+	put(t, l.Path("/proc/sys/vm/swappiness"), "60\n")
 	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/cpu.weight"), "100\n")
 	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/p.slice/memory.max"), "max\n")
 	w.images(t)
@@ -128,6 +132,8 @@ func (w *world) images(t *testing.T) {
 	})
 	write(save.CgroupFile, map[string]string{"kubepods.slice/cpu.weight": "157", "kubepods.slice/p.slice/memory.max": "max"})
 	put(t, filepath.Join(w.dir, save.ConntrackFile), "-A -p tcp\n")
+	put(t, filepath.Join(w.dir, save.PodConntrackFile("cni-a")), "-A -p tcp\n")
+	write(save.SettingsFile, map[string]string{"vm.max_map_count": "262144", "vm.swappiness": "60", "vm.not_here": "1"})
 }
 
 // bundles is what unpacking run.tar brings back.
@@ -151,6 +157,9 @@ func (w *world) bundles() {
 }
 
 func (w *world) step(event string) error {
+	if w.before != nil {
+		w.before(event)
+	}
 	w.events = append(w.events, event)
 	if len(w.events) == w.failAt || w.fail != "" && strings.Contains(event, w.fail) {
 		return fmt.Errorf("%s: %w", event, boom)

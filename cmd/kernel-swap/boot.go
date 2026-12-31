@@ -23,20 +23,22 @@ func try(m machine, out io.Writer, name string, do func() error) error {
 	return err
 }
 
-// bootSteps restores the pods or destroys their images. It always returns 0: k3s must start.
+// bootSteps restores the pods or destroys their images. It returns 1 only if clients may still be
+// cut off: then systemd runs the unit's last word, "hold off". k3s starts either way.
 func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
-	unhold := func() error { return m.Unhold(context.WithoutCancel(ctx)) }
 	defer func() {
 		if v := recover(); v != nil {
 			fmt.Fprintf(out, "panic: %v\n", v)
-			try(m, out, "open", unhold)
+			code = 1
 		}
 	}()
+	if m.Work() != "" { // not a boot: somebody started the unit again after a program was killed
+		return report(out, holdOff(ctx, m, out))
+	}
 	// k3s has been at work on these files since the boot: the images are older than they are.
 	if m.K3sRan() {
 		begin(m, "k3s-ran")
-		nothingToRestore(m, out, unhold, errors.New("k3s already ran since this kernel started"))
-		return 0
+		return nothingToRestore(ctx, m, out, errors.New("k3s already ran since this kernel started"))
 	}
 	begin(m, "read-plan")
 	p, err := m.OpenPlan()
@@ -46,8 +48,7 @@ func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
 		err = m.MarkUsed()
 	}
 	if err != nil {
-		nothingToRestore(m, out, unhold, err)
-		return 0
+		return nothingToRestore(ctx, m, out, err)
 	}
 	r := result{From: p.From, To: p.To, Facts: p.Facts}
 	changes, lost, err := restoreAndCompare(ctx, m, p, out)
@@ -62,17 +63,22 @@ func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
 	}
 	m.Log("%s", r.Outcome)
 	fmt.Fprintln(out, r.Outcome)
-	finish(ctx, m, p, r, out)
-	return 0
+	if r.Outcome == "ok" {
+		err = accept(ctx, m, r, out)
+	} else {
+		err = takeDown(ctx, m, p, r, out)
+	}
+	try(m, out, "close-pipes", m.CloseShims)
+	return report(out, err)
 }
 
-func nothingToRestore(m machine, out io.Writer, unhold func() error, why error) {
+func nothingToRestore(ctx context.Context, m machine, out io.Writer, why error) int {
 	m.Log("nothing to restore: %v", why)
 	fmt.Fprintf(out, "nothing to restore: %v\n", why)
 	if m.HasImages() {
 		try(m, out, "delete", m.DestroyImages)
 	}
-	try(m, out, "open", unhold)
+	return report(out, open(ctx, m, out))
 }
 
 // restoreAndCompare is the one place that turns a panic during the restore into an abort.
@@ -82,6 +88,10 @@ func restoreAndCompare(ctx context.Context, m machine, p *plan.Plan, out io.Writ
 		// The early unit did this already. If it failed, traffic must not reach a half built node.
 		begin(m, "boot-hold")
 		if err := m.Hold(ctx); err != nil {
+			return err
+		}
+		// If this program is killed from here on, the next one knows that pods may run.
+		if err := m.BeginWork(restoring); err != nil {
 			return err
 		}
 		if err := m.Restore(ctx, p); err != nil {
@@ -100,13 +110,20 @@ const looks = 3
 
 var lookAgain = time.Second
 
+func wait(ctx context.Context, d time.Duration) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(d):
+		return nil
+	}
+}
+
 func compare(ctx context.Context, m machine, p *plan.Plan, out io.Writer) (changes []facts.Change, lost int, err error) {
 	for i := range looks {
 		if i > 0 {
-			select {
-			case <-ctx.Done():
-				return changes, lost, ctx.Err()
-			case <-time.After(lookAgain):
+			if err := wait(ctx, lookAgain); err != nil {
+				return changes, lost, err
 			}
 		}
 		var losses []facts.Change
@@ -145,40 +162,47 @@ func lookAt(ctx context.Context, m machine, p *plan.Plan) (changes, lost []facts
 	return changes, facts.Losses(changes, now), nil
 }
 
-// finish opens the traffic, after the pods passed or after they were taken down.
-func finish(ctx context.Context, m machine, p *plan.Plan, r result, out io.Writer) {
-	whole := context.WithoutCancel(ctx)
-	ok := r.Outcome == "ok"
-	if ok {
-		try(m, out, "wait-address", func() error { return m.WaitAddress(ctx) })
-	} else {
-		try(m, out, "abort", func() error { return m.Abort(whole, p) })
+// accept lets the clients in, after the pods passed. From here on nothing takes the pods down
+// again. The error says that clients cannot reach them.
+func accept(ctx context.Context, m machine, r result, out io.Writer) error {
+	try(m, out, "end-work", m.EndWork)
+	address := try(m, out, "wait-address", func() error { return m.WaitAddress(ctx) })
+	opened := open(ctx, m, out)
+	// Right after the traffic is open, and while the saved connections are still on disk.
+	try(m, out, "nudge", func() error {
+		clients, err := m.Nudge(ctx)
+		m.Log("nudged %d clients", clients)
+		return err
+	})
+	marked := try(m, out, "mark-done", m.MarkDone)
+	try(m, out, "delete", m.DropImages)
+	if err := errors.Join(address, opened); err != nil {
+		r.Outcome = "the pods are back, but clients may not reach them: " + err.Error()
 	}
-	try(m, out, "open", func() error { return m.Unhold(whole) })
-	if ok {
-		// Right after the traffic is open, and while the saved connections are still on disk.
-		try(m, out, "nudge", func() error {
-			clients, err := m.Nudge(ctx)
-			m.Log("nudged %d clients", clients)
-			return err
-		})
-		r.Done = try(m, out, "mark-done", m.MarkDone) == nil
-		try(m, out, "delete", m.DropImages)
-	} else {
-		try(m, out, "delete", m.DestroyImages)
-	}
-	r.When = time.Now().UTC()
-	try(m, out, "record", func() error { return m.Record(r) })
-	try(m, out, "close-pipes", m.CloseShims)
+	r.Done = errors.Join(address, opened, marked) == nil
+	record(m, r, out)
+	return opened
 }
 
-// discard runs before every start of k3s: a plan or a loaded kernel must never meet newer files.
-// The images go only if no other kernel-swap is at work on them.
-func discard(ctx context.Context, m machine, free bool) {
-	try(m, io.Discard, "discard", func() error {
-		return errors.Join(safely(func() error { return m.UnloadKernel(ctx) }), safely(m.DiscardPlan))
-	})
-	if free && m.HasImages() {
-		try(m, io.Discard, "delete", m.DestroyImages)
+// takeDown removes all that was restored, so that k3s can start as after a normal boot. If it
+// cannot, the traffic stays blocked and the machine restarts: a second database beside the first
+// on the same files is the worst that can happen.
+func takeDown(ctx context.Context, m machine, p *plan.Plan, r result, out io.Writer) error {
+	ctx = context.WithoutCancel(ctx)
+	err := try(m, out, "abort", func() error { return m.Abort(ctx, p) })
+	if err != nil {
+		r.Outcome += "; " + errHalf.Error()
+		record(m, r, out)
+		return restart(ctx, m, out)
 	}
+	try(m, out, "end-work", m.EndWork)
+	opened := open(ctx, m, out)
+	try(m, out, "delete", m.DestroyImages)
+	record(m, r, out)
+	return opened
+}
+
+func record(m machine, r result, out io.Writer) {
+	r.When = time.Now().UTC()
+	try(m, out, "record", func() error { return m.Record(r) })
 }

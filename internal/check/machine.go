@@ -15,12 +15,14 @@ import (
 	"github.com/abd-ulbasit/kernel-swap/internal/firewall"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
+	"github.com/abd-ulbasit/kernel-swap/internal/save"
 )
 
 // kernelOptions are what the second kernel needs built in or as modules, to start and to restore.
 var kernelOptions = []string{
 	"CONFIG_CHECKPOINT_RESTORE", "CONFIG_KEXEC_FILE", "CONFIG_NF_CT_NETLINK", "CONFIG_NF_TABLES",
 	"CONFIG_UNIX_DIAG", "CONFIG_INET_DIAG", "CONFIG_PACKET_DIAG", "CONFIG_NETLINK_DIAG", "CONFIG_OVERLAY_FS",
+	"CONFIG_TIME_NS", // without it CRIU does not carry the clocks of the programs over, and says nothing
 }
 
 // spare is the disk that must stay free beyond what the pods hold.
@@ -48,6 +50,9 @@ func Machine(ctx context.Context, r run.Runner, l node.Layout, n node.Node, kern
 	out = append(out, toolReasons(ctx, r)...)
 	out = append(out, hostReasons(l)...)
 	out = append(out, firewallReasons(ctx, r)...)
+	if _, err := save.Binds(l, n); err != nil {
+		out = append(out, err.Error())
+	}
 	return append(out, diskReasons(l, n, dir)...)
 }
 
@@ -57,6 +62,9 @@ func kernelReasons(l node.Layout, kernel string) []string {
 		return []string{fmt.Sprintf("%q is not a kernel release", kernel)}
 	}
 	var out []string
+	if !atLeast(kernel, 5, 14) { // no cgroup.kill, with which a failed restore is taken down
+		out = append(out, "kernel "+kernel+" is older than 5.14")
+	}
 	// The same names boot.Load looks for.
 	for _, names := range [][]string{{"vmlinuz-" + kernel}, {"initramfs-" + kernel + ".img", "initrd.img-" + kernel}} {
 		if !anyFile(l.Path("/boot"), names) {
@@ -79,6 +87,15 @@ func kernelReasons(l node.Layout, kernel string) []string {
 		}
 	}
 	return out
+}
+
+// atLeast reads the start of a release such as "7.2.11-300.fc45.aarch64".
+func atLeast(kernel string, major, minor int) bool {
+	var a, b int
+	if n, err := fmt.Sscanf(kernel, "%d.%d", &a, &b); n != 2 || err != nil {
+		return false
+	}
+	return a > major || a == major && b >= minor
 }
 
 func anyFile(dir string, names []string) bool {
@@ -258,6 +275,9 @@ func firewallReasons(ctx context.Context, r run.Runner) []string {
 		return []string{err.Error()}
 	case foreign != "":
 		return []string{"the host: " + foreign}
+	}
+	if _, err := firewall.Save(ctx, r, ""); err != nil {
+		return []string{err.Error()}
 	}
 	return nil
 }

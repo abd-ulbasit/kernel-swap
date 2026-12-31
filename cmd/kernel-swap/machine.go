@@ -46,6 +46,10 @@ type machine interface {
 	Jump(context.Context) error
 	DiscardPlan() error
 	K3sRan() bool
+	BeginWork(string) error
+	EndWork() error
+	Work() string // what was begun and did not end
+	Restart(context.Context) error
 	OpenPlan() (*plan.Plan, error)
 	MarkUsed() error
 	Restore(context.Context, *plan.Plan) error

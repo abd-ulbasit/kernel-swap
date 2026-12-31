@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// network takes what is inside the pod's network: one command each for sockets, addresses and routes.
+// network takes what is inside the pod's network: sockets, addresses, routes, translated connections, rules.
 func (t taker) network(out Facts, prefix, netns string) error {
 	enter := "--net=" + netns
 	if err := t.command(out, prefix, parseSS, "nsenter", enter, "ss", "-H", "-O", "-t", "-u", "-a", "-n", "-i"); err != nil {
@@ -19,6 +19,9 @@ func (t taker) network(out Facts, prefix, netns string) error {
 		return err
 	}
 	if err := t.command(out, prefix+"net/", parseRoute, "nsenter", enter, "ip", "-j", "route"); err != nil {
+		return err
+	}
+	if err := t.command(out, prefix+"nat/", parseConntrack, "nsenter", enter, "conntrack", "-L", "-o", "save"); err != nil {
 		return err
 	}
 	return t.rules(out, prefix+"net/firewall/", filepath.Base(netns))

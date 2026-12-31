@@ -47,6 +47,17 @@ func TestPlantedFaults(t *testing.T) {
 			w.output(t, "conntrack -L -o save", nat, strings.Replace(nat, "-g 192.168.127.2 -q 10.42.0.4", "-r 10.43.0.1 -q 10.42.0.4", 1))
 			w.output(t, "conntrack -L -o save", "--reply-port-src 6443 --reply-port-dst 38730", "--reply-port-src 443 --reply-port-dst 38730")
 		}, want: []string{"host/nat/tcp/10.42.0.4:38730>10.43.0.1:443"}},
+		{name: "translation inside a pod gone", setup: func(w *world, t *testing.T) {
+			w.outputs[nsenter(w.pod(t, "svclb").NetNS, "conntrack -L -o save")] = snat
+		}, plant: func(w *world, t *testing.T) {
+			w.outputs[nsenter(w.pod(t, "svclb").NetNS, "conntrack -L -o save")] = ""
+		}, want: []string{"/nat/tcp/10.42.0.9:1000>1.2.3.4:443"}},
+		{name: "setting of the machine", setup: func(w *world, t *testing.T) { w.write(t, "proc/sys/vm/max_map_count", "262144\n") },
+			plant: func(w *world, t *testing.T) { w.write(t, "proc/sys/vm/max_map_count", "65530\n") },
+			want:  []string{"host/sysctl/vm.max_map_count"}},
+		{name: "a file in memory lost its rights", setup: func(w *world, t *testing.T) { w.write(t, shmFile(t, w), "x") },
+			plant: func(w *world, t *testing.T) { os.Chmod(w.l.Path(shmFile(t, w)), 0o600) },
+			want:  []string{"/shm/PostgreSQL.1"}},
 		{name: "NAT reply port changed", plant: func(w *world, t *testing.T) {
 			w.output(t, "conntrack -L -o save", "--reply-port-dst 38730", "--reply-port-dst 1024")
 		}, want: []string{"host/nat/tcp/10.42.0.4:38730>10.43.0.1:443"}},

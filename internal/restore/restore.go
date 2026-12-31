@@ -8,8 +8,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
+	"path"
 	"path/filepath"
+	"slices"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/firewall"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
@@ -43,6 +46,7 @@ type step struct {
 func (x restorer) steps(pids map[int]int) []step {
 	return []step{
 		{"modules", x.modules},
+		{"settings", x.settings},
 		{"state", x.containerdFolder},
 		{"flannel", x.flannel},
 		{"mounts", x.containerMounts},
@@ -51,7 +55,7 @@ func (x restorer) steps(pids map[int]int) []step {
 		{"network", x.networks},
 		{"forwarding", func() error { return x.command("sysctl", "-qw", "net.ipv4.ip_forward=1") }},
 		{"iptables", x.iptables},
-		{"conntrack", func() error { return x.command("conntrack", "-R", x.image(save.ConntrackFile)) }},
+		{"conntrack", x.conntrack},
 		{"sandboxes", func() error { return x.sandboxes(pids) }},
 		{"containers", func() error { return x.containers(pids) }},
 		{"cgroups", x.cgroups},
@@ -125,4 +129,42 @@ func (x restorer) iptables() error {
 		return err
 	}
 	return firewall.Load(x.ctx, x.r, "", net.Host)
+}
+
+// settings puts the machine's own kernel settings back, before programs that rely on them run.
+func (x restorer) settings() error {
+	var saved map[string]string
+	if err := x.readJSON(save.SettingsFile, &saved); err != nil {
+		return err
+	}
+	for _, name := range slices.Sorted(maps.Keys(saved)) {
+		now, ok, err := node.ReadSetting(x.l, name)
+		if err != nil {
+			return err
+		}
+		if !ok || now == saved[name] {
+			continue
+		}
+		if err := x.command("sysctl", "-qw", name+"="+saved[name]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// conntrack loads the connections of the host, and those of each pod network that had some.
+func (x restorer) conntrack() error {
+	if err := x.command("conntrack", "-R", x.image(save.ConntrackFile)); err != nil {
+		return err
+	}
+	for _, p := range x.n.Pods {
+		file := x.image(save.PodConntrackFile(path.Base(p.NetNS)))
+		if p.HostNetwork || !there(file) {
+			continue
+		}
+		if err := x.command("nsenter", "--net=/run/netns/"+path.Base(p.NetNS), "conntrack", "-R", file); err != nil {
+			return err
+		}
+	}
+	return nil
 }

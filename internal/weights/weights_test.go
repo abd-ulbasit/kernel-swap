@@ -2,6 +2,8 @@ package weights
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,21 +14,13 @@ import (
 )
 
 func TestWant(t *testing.T) {
-	cases := []struct {
-		shares []uint64
-		want   uint64
-	}{
-		{nil, 1}, {[]uint64{2}, 1}, {[]uint64{2, 2, 2}, 1}, {[]uint64{2, 28}, 1}, // the 2 must not add up
-		{[]uint64{102}, 4}, {[]uint64{102, 102}, 8}, {[]uint64{1024}, 39}, {[]uint64{4096}, 157}, // as the fixture's kubelet wrote them
-		{[]uint64{262144}, 10000}, {[]uint64{1 << 40}, 10000},
-	}
-	for _, c := range cases {
-		if got := Want(c.shares); got != c.want {
-			t.Errorf("Want(%v) = %d, want %d", c.shares, got, c.want)
+	for milli, want := range map[int64]uint64{
+		0: 1, 1: 1, 100: 4, 200: 8, 1000: 39, 4000: 157, // as the fixture's kubelet wrote them
+		256000: 10000, 1 << 40: 10000, -5: 1,
+	} {
+		if got := Want(milli); got != want {
+			t.Errorf("Want(%d) = %d, want %d", milli, got, want)
 		}
-	}
-	if Want([]uint64{2, 512}) != Want([]uint64{512}) || Want([]uint64{256, 256}) != Want([]uint64{512}) {
-		t.Error("2 means no request, and the rest add up")
 	}
 }
 
@@ -53,6 +47,9 @@ func slice(l node.Layout, p node.Pod) string {
 type systemd struct{ l node.Layout }
 
 func (s systemd) Run(_ context.Context, _ []byte, name string, args ...string) ([]byte, error) {
+	if name == "k3s" {
+		return api(s.l)
+	}
 	unit, value := args[len(args)-2], strings.TrimPrefix(args[len(args)-1], "CPUWeight=")
 	if want := "systemctl set-property --runtime -- " + unit + " CPUWeight=" + value; name+" "+strings.Join(args, " ") != want {
 		return nil, fmt.Errorf("unexpected %s %q", name, args)
@@ -69,8 +66,86 @@ func (s systemd) Run(_ context.Context, _ []byte, name string, args ...string) (
 func TestFixTellsSystemdEveryWeight(t *testing.T) {
 	l, n := realNode(t)
 	c := &counter{next: systemd{l}}
-	if _, err := Fix(t.Context(), c, l, n); err != nil || c.calls != len(n.Pods) {
+	if _, err := Fix(t.Context(), c, l, n); err != nil || c.calls != len(n.Pods)+1 {
 		t.Errorf("%v, %d calls for %d pods", err, c.calls, len(n.Pods))
+	}
+}
+
+// api is what Kubernetes says about the pods of the fixture. The CPU shares in the files of the
+// containers are their requests, 1024 for one CPU.
+func api(l node.Layout) ([]byte, error) {
+	n, err := node.Read(l)
+	if err != nil {
+		return nil, err
+	}
+	var items []string
+	for _, p := range n.Pods {
+		var containers []string
+		for _, c := range p.Containers[1:] {
+			data, err := os.ReadFile(filepath.Join(c.Bundle, "config.json"))
+			if err != nil {
+				return nil, err
+			}
+			var spec struct {
+				Linux struct {
+					Resources struct{ CPU struct{ Shares int64 } }
+				}
+			}
+			if err := json.Unmarshal(data, &spec); err != nil {
+				return nil, err
+			}
+			milli := int64(0)
+			if s := spec.Linux.Resources.CPU.Shares; s > 2 {
+				milli = (s*1000 + 1023) / 1024
+			}
+			containers = append(containers, fmt.Sprintf(`{"resources":{"requests":{"cpu":"%dm"}}}`, milli))
+		}
+		items = append(items, fmt.Sprintf(`{"metadata":{"namespace":%q,"name":%q},"spec":{"containers":[%s]},"status":{"phase":"Running"}}`,
+			p.Namespace, p.Name, strings.Join(containers, ",")))
+	}
+	return []byte(list(items...)), nil
+}
+
+// asks changes what Kubernetes answers.
+type asks struct {
+	next systemd
+	pods string
+	err  error
+}
+
+func (a asks) Run(ctx context.Context, in []byte, name string, args ...string) ([]byte, error) {
+	if name == "k3s" {
+		return []byte(a.pods), a.err
+	}
+	return a.next.Run(ctx, in, name, args...)
+}
+
+// An init container that ended asked for 1 CPU, so the kubelet gave the pod a weight of 39. The
+// files of the pod's containers do not show why.
+func TestFixDoesNotLowerARightWeight(t *testing.T) {
+	l, n := realNode(t)
+	n.Pods = n.Pods[:1]
+	p := n.Pods[0]
+	os.WriteFile(slice(l, p), []byte("39\n"), 0o644)
+	pods := list(`{"metadata":{"namespace":"` + p.Namespace + `","name":"` + p.Name + `"},"spec":{
+"initContainers":[{"resources":{"requests":{"cpu":"1"}}}],"containers":[{"resources":{"requests":{"cpu":"100m"}}}]}}`)
+	if changes, err := Fix(t.Context(), asks{next: systemd{l}, pods: pods}, l, n); err != nil || len(changes) > 0 {
+		t.Errorf("%q %v", changes, err)
+	}
+}
+
+func TestFixNeedsTheAnswerOfKubernetes(t *testing.T) {
+	l, n := realNode(t)
+	for name, a := range map[string]asks{
+		"no answer":       {err: errors.New("the API is not there")},
+		"not a list":      {pods: "{"},
+		"not an amount":   {pods: list(pod("a", "Running", "many", "1m"))},
+		"it knows no pod": {pods: list()},
+	} {
+		a.next = systemd{l}
+		if changes, err := Fix(t.Context(), a, l, n); err == nil || len(changes) > 0 {
+			t.Errorf("%s: %q %v", name, changes, err)
+		}
 	}
 }
 
@@ -130,7 +205,7 @@ func TestFixGoesOnAndReportsErrors(t *testing.T) {
 	os.Remove(slice(l, n.Pods[0]))
 	os.WriteFile(slice(l, n.Pods[1]), []byte("100\n"), 0o644)
 	os.WriteFile(slice(l, n.Pods[2]), []byte("100\n"), 0o644)
-	os.Remove(filepath.Join(n.Pods[3].Containers[0].Bundle, "config.json"))
+	n.Pods[3].Name += "-unknown"
 	changes, err := Fix(t.Context(), systemd{l}, l, n)
 	if err == nil || !strings.Contains(err.Error(), n.Pods[0].Name) || !strings.Contains(err.Error(), n.Pods[3].Name) {
 		t.Fatalf("errors: %v", err)

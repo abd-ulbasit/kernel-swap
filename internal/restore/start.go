@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/abd-ulbasit/kernel-swap/internal/hold"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/save"
 )
@@ -53,7 +55,31 @@ func (x restorer) sandboxes(pids map[int]int) error {
 	})
 }
 
+// containers brings the programs back. Those of one pod that talk to each other wait until all are there.
 func (x restorer) containers(pids map[int]int) error {
+	if err := x.loopback(true); err != nil {
+		return err
+	}
+	if err := x.restoreAll(pids); err != nil {
+		return err
+	}
+	return x.loopback(false)
+}
+
+// loopback blocks or opens what a pod sends to itself, in pods with more than one container.
+func (x restorer) loopback(block bool) error {
+	for _, p := range x.n.Pods {
+		if p.HostNetwork || len(p.Containers) < 3 { // the sandbox is one of them
+			continue
+		}
+		if err := hold.Loopback(x.ctx, x.r, path.Base(p.NetNS), block); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (x restorer) restoreAll(pids map[int]int) error {
 	return save.Each(atOnce, x.kind(false), func(s started) error {
 		err := rewriteConfig(s.c, pids)
 		if err == nil {

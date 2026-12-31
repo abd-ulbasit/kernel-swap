@@ -38,6 +38,8 @@ step images
 NewImages
 step load
 LoadKernel
+step begin-work
+BeginWork
 step stop-k3s
 StopK3s
 step hold
@@ -63,10 +65,13 @@ step mark-used
 MarkUsed
 step boot-hold
 Hold
+BeginWork
 Restore
 step compare
 ReadNode
 Facts
+step end-work
+EndWork
 step wait-address
 WaitAddress
 step open
@@ -114,7 +119,9 @@ func TestStepNamesAreTheDocumentedOnes(t *testing.T) {
 	}
 	run(func(f *fake) { doSwap(f, true) })
 	run(func(f *fake) { f.k3sRan = true; bootSteps(context.Background(), f, &bytes.Buffer{}) })
-	run(func(f *fake) { discard(context.Background(), f, true) })
+	run(func(f *fake) { discard(context.Background(), f, true, &bytes.Buffer{}) })
+	run(func(f *fake) { f.work = saving; discard(context.Background(), f, true, &bytes.Buffer{}) })
+	run(func(f *fake) { f.work = restoring; discard(context.Background(), f, true, &bytes.Buffer{}) })
 	logged = append(logged, "hold-off")
 	for _, fail := range []string{"", "Restore"} {
 		run(func(f *fake) { f.fail = fail; bootSteps(context.Background(), f, &bytes.Buffer{}) })

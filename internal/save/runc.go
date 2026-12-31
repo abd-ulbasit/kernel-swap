@@ -24,7 +24,13 @@ func runc(ctx context.Context, r run.Runner, l node.Layout, args ...string) ([]b
 }
 
 // checkpoint saves one paused container. --leave-running leaves it as it is: paused.
+//
+// A cancel is heeded before it, never in the middle: CRIU holds the open connections in a state in
+// which they do not work, and if it is killed nobody takes them out of it.
 func (s saver) checkpoint(t target) error {
+	if err := s.ctx.Err(); err != nil {
+		return err
+	}
 	images := filepath.Join(s.dir, "images", t.c.ID)
 	work := filepath.Join(s.dir, "work", t.c.ID)
 	for _, dir := range []string{images, work} {
@@ -32,7 +38,7 @@ func (s saver) checkpoint(t target) error {
 			return err
 		}
 	}
-	_, err := runc(s.ctx, s.r, s.l, "checkpoint", "--leave-running", "--image-path", images,
+	_, err := runc(context.WithoutCancel(s.ctx), s.r, s.l, "checkpoint", "--leave-running", "--image-path", images,
 		"--work-path", work, "--tcp-established", "--file-locks", t.c.ID)
 	if err != nil {
 		return failed{s.explain(t, filepath.Join(work, "dump.log"), err), err}
