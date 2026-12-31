@@ -1,0 +1,172 @@
+1798722978.435 [  108.995698] kexec_core: Starting new kernel
+1798722978.559 [  109.120044] psci: CPU1 killed (polled 48 ms)
+1798722978.805 [  109.365686] psci: CPU2 killed (polled 4 ms)
+1798722979.015 [  109.575366] psci: CPU3 killed (polled 10 ms)
+1798722979.097 [  109.654355] Bye!
+1798722979.442 [    0.000000] Booting Linux on physical CPU 0x0000000000 [0x610f0000]
+1798722979.449 [    0.000000] Linux version 7.3.11-300.fc45.aarch64 (mockbuild@f4302d3b24e9413aa0db7ae3b985c2f2) (gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3), GNU ld version 2.47.20260726) #1 SMP PREEMPT_DYNAMIC Wed Dec 23 15:58:22 UTC 2026
+1798722979.453 [    0.000000] KASLR enabled
+1798722979.453 [    0.000000] random: crng init done
+1798722979.453 [    0.000000] earlycon: pl11 MMIO:0x0000000009000000 (options '')
+1798722979.454 [    0.000000] printk: legacy bootconsole [pl11] enabled
+1798722979.455 [    0.000000] printk: debug: ignoring loglevel setting.
+1798722979.456 [    0.000000] efi: EFI v2.7 by EDK II
+1798722979.459 [    0.000000] efi: SMBIOS 3.0=0x9fed0000 MEMATTR=0x9ea50018 ACPI 2.0=0x9cb43018 MOKvar=0x9c660000 INITRD=0x9c690418 MEMRESERVE=0x9c690b18
+1798722979.466 [    0.000000] secureboot: Secure boot disabled
+1798722979.470 [    0.000000] ACPI: Early table checksum verification disabled
+1798722979.475 [    0.000000] ACPI: RSDP 0x000000009CB43018 000024 (v02 BOCHS )
+1798722979.502 [    0.000000] ACPI: XSDT 0x000000009CB43F18 000064 (v01 BOCHS  BXPC     00000001      01000013)
+1798722979.519 [    0.000000] ACPI: FACP 0x000000009CB43B18 000114 (v06 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.528 [    0.000000] ACPI: DSDT 0x000000009CB41018 001551 (v02 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.530 [    0.000000] ACPI: APIC 0x000000009CB43C98 0001AC (v04 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.531 [    0.000000] ACPI: PPTT 0x000000009CB43098 00009C (v02 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.535 [    0.000000] ACPI: GTDT 0x000000009CB43818 000068 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.701 [    0.000000] ACPI: MCFG 0x000000009CB43A98 00003C (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.721 [    0.000000] ACPI: SPCR 0x000000009CB43918 000050 (v02 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.723 [    0.000000] ACPI: DBG2 0x000000009CB43998 000057 (v00 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.726 [    0.000000] ACPI: IORT 0x000000009CB43A18 000054 (v05 BOCHS  BXPC     00000001 BXPC 00000001)
+1798722979.737 [    0.000000] ACPI: SPCR: console: pl011,mmio32,0x9000000,9600
+1798722979.737 [    0.000000] NUMA: Faking a node at [mem 0x0000000040000000-0x000000009fffffff]
+1798722979.742 [    0.000000] NODE_DATA(0) allocated [mem 0x9f937200-0x9f94dfff]
+1798722979.760 [    0.000000] cma: Reserved 64 MiB at 0x0000000094600000
+1798722979.766 [    0.000000] psci: probing for conduit method from ACPI.
+1798722979.834 [    0.000000] psci: PSCIv1.1 detected in firmware.
+1798722979.834 [    0.000000] psci: Using standard PSCI v0.2 function IDs
+1798722979.998 [    0.000000] psci: Trusted OS migration not required
+1798722980.016 [    0.000000] psci: SMC Calling Convention v1.0
+1798722980.030 [    0.000000] Zone ranges:
+1798722980.038 [    0.000000]   DMA      [mem 0x0000000040000000-0x000000009fffffff]
+1798722980.039 [    0.000000]   DMA32    empty
+1798722980.039 [    0.000000]   Normal   empty
+1798722980.041 [    0.000000]   Device   empty
+1798722980.046 [    0.000000] Movable zone start for each node
+1798722980.049 [    0.000000] Early memory node ranges
+1798722980.049 [    0.000000]   node   0: [mem 0x0000000040000000-0x000000009c65ffff]
+1798722980.049 [    0.000000]   node   0: [mem 0x000000009c660000-0x000000009c66ffff]
+1798722980.049 [    0.000000]   node   0: [mem 0x000000009c670000-0x000000009c76ffff]
+1798722980.058 [    0.000000]   node   0: [mem 0x000000009c770000-0x000000009cb3ffff]
+1798722980.058 [    0.000000]   node   0: [mem 0x000000009cb40000-0x000000009fe1ffff]
+1798722980.058 [    0.000000]   node   0: [mem 0x000000009fe20000-0x000000009feaffff]
+1798722980.059 [    0.000000]   node   0: [mem 0x000000009feb0000-0x000000009febffff]
+1798722980.065 [    0.000000]   node   0: [mem 0x000000009fec0000-0x000000009ffdffff]
+1798722980.065 [    0.000000]   node   0: [mem 0x000000009ffe0000-0x000000009fffffff]
+1798722980.065 [    0.000000] Initmem setup node 0 [mem 0x0000000040000000-0x000000009fffffff]
+1798722980.092 [    0.000000] percpu: Embedded 59 pages/cpu s115864 r8192 d117608 u241664
+1798722980.118 [    0.000000] pcpu-alloc: s115864 r8192 d117608 u241664 alloc=59*4096
+1798722980.119 [    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3
+1798722980.120 [    0.000000] Detected PIPT I-cache on CPU0
+1798722980.121 [    0.000000] CPU features: detected: Address authentication (IMP DEF algorithm)
+1798722980.122 [    0.000000] CPU features: detected: Spectre-v4
+1798722980.123 [    0.000000] CPU features: detected: Spectre-BHB
+1798722980.123 [    0.000000] alternatives: applying boot alternatives
+1798722980.347 [    0.000000] Kernel command line: no_timer_check systemd.firstboot=off root=UUID=d751d330-1a8f-4e36-a511-d727edf3dbca rootflags=subvol=root console=ttyAMA0 earlycon=pl011,0x9000000 ignore_loglevel audit=0
+1798722980.370 [    0.000000] audit: disabled (until reboot)
+1798722980.385 [    0.000000] Unknown kernel command line parameters "no_timer_check", will be passed to user space.
+1798722980.388 [    0.000000] printk: log buffer data + meta data: 262144 + 1114112 = 1376256 bytes
+1798722980.391 [    0.000000] Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+1798722980.392 [    0.000000] Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+1798722980.394 [    0.000000] software IO TLB: SWIOTLB bounce buffer size adjusted to 1MB
+1798722980.395 [    0.000000] software IO TLB: area num 4.
+1798722980.483 [    0.000000] software IO TLB: SWIOTLB bounce buffer size roundup to 2MB
+1798722980.483 [    0.000000] software IO TLB: mapped [mem 0x000000009da00000-0x000000009dc00000] (2MB)
+1798722980.495 [    0.000000] Fallback order for Node 0: 0
+1798722980.495 [    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 393216
+1798722980.496 [    0.000000] Policy zone: DMA
+1798722980.543 [    0.000000] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+1798722980.693 [    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+1798722983.655 [    0.000000] ftrace: allocating 71713 entries in 282 pages
+1798722983.663 [    0.000000] ftrace: allocated 282 pages with 4 groups
+1798722983.665 [    0.000000] Dynamic Preempt: lazy
+1798722983.667 [    0.000000] rcu: Preemptible hierarchical RCU implementation.
+1798722983.671 [    0.000000] rcu: 	RCU event tracing is enabled.
+1798722983.674 [    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=4096 to nr_cpu_ids=4.
+1798722983.676 [    0.000000] 	Trampoline variant of Tasks RCU enabled.
+1798722983.676 [    0.000000] 	Rude variant of Tasks RCU enabled.
+1798722983.676 [    0.000000] 	Tracing variant of Tasks RCU enabled.
+1798722983.679 [    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 100 jiffies.
+1798722983.683 [    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+1798722983.683 [    0.000000] RCU Tasks: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+1798722983.686 [    0.000000] RCU Tasks Rude: Setting shift to 2 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=4.
+1798722983.885 [    0.000000] NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+1798722983.927 [    0.000000] GICv3: 988 SPIs implemented
+1798722983.988 [    0.000000] GICv3: 0 Extended SPIs implemented
+1798722983.988 [    0.000000] Root IRQ handler: gic_handle_irq
+1798722983.988 [    0.000000] GICv3: GICv3 features: 16 PPIs, RSS
+1798722983.988 [    0.000000] GICv3: GICD_CTLR.DS=1, SCR_EL3.FIQ=0
+1798722984.019 [    0.000000] GICv3: CPU0: found redistributor 0 region 0:0x00000000080a0000
+1798722984.242 [    0.000000] GICv2m: ACPI overriding V2M MSI_TYPER (base:80, num:64)
+1798722984.270 [    0.000000] GICv2m: range[mem 0x08020000-0x08020fff], SPI[80:143]
+1798722984.295 [    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+1798722984.320 [    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+1798722984.433 [    0.000000] arch_timer: cp15 timer running at 24.00MHz (virt).
+1798722984.433 [    0.000000] clocksource: arch_sys_counter: mask: 0xffffffffffffff max_cycles: 0x588fe9dc0, max_idle_ns: 440795202592 ns
+1798722984.491 [    0.000000] sched_clock: 56 bits at 24MHz, resolution 41ns, wraps every 4398046511097ns
+1798722984.500 [    0.009073] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
+1798722984.500 [    0.011232] Console: colour dummy device 80x25
+1798722984.505 [    0.016220] ACPI: Core revision 20260408
+1798722984.518 [    0.027316] Calibrating delay loop (skipped), value calculated using timer frequency.. 48.00 BogoMIPS (lpj=24000)
+1798722984.519 [    0.030256] pid_max: default: 32768 minimum: 301
+1798722984.521 [    0.032119] Yama: becoming mindful.
+1798722984.521 [    0.032543] SELinux:  Initializing.
+1798722984.526 [    0.036947] LSM support for eBPF active
+1798722984.527 [    0.037816] landlock: Up and running.
+1798722984.529 [    0.040160] VFS: Disk quotas dquot_6.6.0
+1798722984.559 [    0.066783] VFS: Dquot-cache hash table entries: 512 (4096 bytes)
+1798722984.578 [    0.088298] Mount-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+1798722984.586 [    0.096493] Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes, linear)
+1798722984.621 [    0.130958] VFS: Finished mounting rootfs on nullfs
+1798722984.652 [    0.162517] rcu: Hierarchical SRCU implementation.
+1798722984.658 [    0.169179] rcu: 	Max phase no-delay instances is 400.
+1798722984.659 [    0.170691] Timer migration: 1 hierarchy levels; 8 children per group; 1 crossnode level
+1798722984.663 [    0.173860] Remapping and enabling EFI services.
+1798722984.665 [    0.175914] smp: Bringing up secondary CPUs ...
+1798723002.445 [   17.905767] CPU1: failed to come online
+1798723002.456 [   17.946156] CPU1: failed in unknown state : 0x0
+1798723020.095 [   35.565636] CPU2: failed to come online
+1798723020.095 [   35.594712] CPU2: failed in unknown state : 0x0
+1798723020.095 [   35.600502] Unable to handle kernel read from unreadable memory at virtual address 0000000000066e4e
+1798723020.112 [   35.622920] Mem abort info:
+1798723020.121 [   35.632364]   ESR = 0x0000000096000004
+1798723020.163 [   35.673987]   EC = 0x25: DABT (current EL), IL = 32 bits
+1798723020.164 [   35.675413]   SET = 0, FnV = 0
+1798723020.167 [   35.678007]   EA = 0, S1PTW = 0
+1798723020.167 [   35.678429]   FSC = 0x04: level 0 translation fault
+1798723020.172 [   35.683752] Data abort info:
+1798723020.175 [   35.685646]   ISV = 0, ISS = 0x00000004, ISS2 = 0x00000000
+1798723020.189 [   35.699199]   CM = 0, WnR = 0, TnD = 0, TagAccess = 0
+1798723020.190 [   35.700155]   GCS = 0, Overlay = 0, DirtyBit = 0
+1798723020.190 [   35.700763] [0000000000066e4e] user address but active_mm is swapper
+1798723020.198 [   35.709510] Internal error: Oops: 0000000096000004 [#1]  SMP
+1798723020.201 [   35.710984] Modules linked in:
+1798723020.206 [   35.716532] CPU: 0 UID: 0 PID: 1 Comm: swapper/0 Not tainted 7.3.11-300.fc45.aarch64 #1 PREEMPT(lazy)
+1798723020.208 [   35.719157] pstate: 204000c5 (nzCv daIF +PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+1798723020.212 [   35.720902] pc : timers_dead_cpu+0x140/0x558
+1798723020.223 [   35.733142] lr : timers_dead_cpu+0xd0/0x558
+1798723020.479 [   35.989279] sp : ffff80008003bb80
+1798723020.581 [   36.089671] x29: ffff80008003bbc0 x28: 0000000000066e4e x27: ffffd26d0f9bd100
+1798723020.587 [   36.096817] x26: ffff00005f8a2370 x25: ffffd26d10bed010 x24: ffffd26d1061e348
+1798723020.589 [   36.100410] x23: 0000000000000000 x22: dead000000000122 x21: 000000000000003a
+1798723020.592 [   36.102199] x20: ffff00005f82b100 x19: ffff00005f8a12d0 x18: 00000000ffffffff
+1798723020.648 [   36.158914] x17: 00000000903e83d4 x16: 00000000353af76b x15: 000000000000000a
+1798723020.655 [   36.165916] x14: 0000000000000000 x13: 307830203a206574 x12: 617473206e776f6e
+1798723020.668 [   36.178617] x11: 6b6e75206e692064 x10: ffffffffffffffff x9 : ffffd26d0cc70058
+1798723020.726 [   36.230044] x8 : ffff00005f89fef0 x7 : 0000000000000000 x6 : 0000000000000000
+1798723020.768 [   36.274887] x5 : ffffd26d1061e140 x4 : 0000000000000000 x3 : 0000000000001270
+1798723020.773 [   36.280412] x2 : 00000000fffb9401 x1 : 00000000fffb9405 x0 : 0000000000066e4e
+1798723020.787 [   36.296237] Call trace:
+1798723020.789 [   36.296503]  timers_dead_cpu+0x140/0x558 (P)
+1798723020.795 [   36.303659]  cpuhp_invoke_callback+0x134/0xa38
+1798723020.795 [   36.304249]  __cpuhp_invoke_callback_range+0x98/0x168
+1798723020.795 [   36.304845]  _cpu_up+0x1c0/0x2a8
+1798723020.795 [   36.305287]  cpu_up+0xd4/0x1a0
+1798723020.795 [   36.305606]  bringup_nonboot_cpus+0xa0/0x100
+1798723020.816 [   36.326641]  smp_init+0x3c/0xa8
+1798723020.816 [   36.327030]  kernel_init_freeable+0x10c/0x1a8
+1798723020.817 [   36.328644]  kernel_init+0x34/0x160
+1798723020.818 [   36.329433]  ret_from_fork+0x10/0x20
+1798723020.819 [   36.330727] Code: d503201f d503201f f940027c d503201f (a9400780)
+1798723020.821 [   36.331900] ---[ end trace 0000000000000000 ]---
+1798723020.822 [   36.333064] note: swapper/0[1] exited with irqs disabled
+1798723020.823 [   36.334395] note: swapper/0[1] exited with preempt_count 3
+1798723020.825 [   36.335966] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b
+1798723020.827 [   36.337871] ---[ end Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b ]---

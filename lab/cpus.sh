@@ -5,7 +5,7 @@
 set -u
 R=$(cd "$(dirname "$0")/.." && pwd); L=$1 A=$2 N=$3 M=$4 RUNS=$5 RS=${6:-}; vm=$R/lab/vm.sh; O=$R/results/raw/jump-$L; mkdir -p "$O"
 PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
-$vm start "$A" "$N" "$M" -trace arm_powerctl_set_cpu_on -trace arm_powerctl_set_cpu_off || exit 1; b=$($vm waitup "" "${BOOTWAIT:-90}") || exit 1; good=0
+[ -n "${REUSE:-}" ] || $vm start "$A" "$N" "$M" -trace arm_powerctl_set_cpu_on -trace arm_powerctl_set_cpu_off || exit 1; b=$($vm waitup "" "${BOOTWAIT:-90}") || exit 1; good=0
 for r in $(seq 1 "$RUNS"); do from=$(wc -l < "$R/vm/serial.log")
   before=$($vm ssh 'echo $(uname -r) online $(cat /sys/devices/system/cpu/online)')
   $vm ssh 'K=$(ls /lib/modules | grep -v "^$(uname -r)$" | head -1); kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-line="$(sed "s/BOOT_IMAGE=[^ ]* //" /proc/cmdline)" && sync && (setsid sh -c "sleep .5; kexec -e" >/dev/null 2>&1 &)' || { echo "load failed"; break; }

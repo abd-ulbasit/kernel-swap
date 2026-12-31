@@ -1,19 +1,23 @@
-# Runs on the Mac: one TCP connection held through the swap, one request every 50 ms.
-# Prints every gap over 0.5 s with Mac clock times, then asks for the memory checksum.
-# usage: client.py <port> <seconds after the gap to keep going> <max seconds> [ip]
-import socket, sys, time
+# Runs on the Mac: one TCP connection held through the swap, one request every 50 ms. Prints one JSON object.
+# The whole memory is read and checked before and after, and both reads are timed, so slow memory shows up too.
+# usage: client.py <port> <seconds to go on after the long gap> <max seconds> [ip]
+import json, socket, sys, time
 port, after, dur = int(sys.argv[1]), float(sys.argv[2]), float(sys.argv[3]); ip = sys.argv[4] if len(sys.argv) > 4 else "127.0.0.1"
-s = socket.create_connection((ip, port)); s.setsockopt(6, 1, 1); s.settimeout(dur); f = s.makefile("rb")
-T = time.time(); n = 0; first = last = None; gaps = []; stop = T + dur; err = None
+o = dict(replies=[], gaps=[], error=None); keep = lambda r: dict(zip(("n", "pid", "token", "kernel", "cpus", "crc"), r.decode().split()))
 try:
-    while time.time() < stop:
-        a = time.time(); s.sendall(b"x" * 63 + b"\n"); r = f.readline(); b = time.time()
+    s = socket.create_connection((ip, port)); s.setsockopt(6, 1, 1); s.settimeout(dur); f = s.makefile("rb")
+    def ask(m):
+        a = time.time(); s.sendall(m + b"\n"); r = f.readline()
         if not r: raise EOFError("connection closed")
-        n += 1; last = r.decode().strip(); first = first or last
+        o["count"] = o.get("count", 0) + 1; return a, time.time(), keep(r)
+    a, b, o["first"] = ask(b"crc"); o["full_read_before_s"] = round(b - a, 3); print("connected", file=sys.stderr, flush=True)
+    T = time.time(); stop = T + dur; seen = False
+    while time.time() < stop:
+        a, b, r = ask(b"x" * 63)
         if b - a > .5:
-            gaps.append((round(a, 3), round(b, 3), round(b - a, 2)))
-            if b - a > 3: stop = min(stop, b + after)
+            o["gaps"].append((round(a, 3), round(b, 3)))
+            if r["kernel"] != o["first"]["kernel"] and not seen: seen = True; stop = min(stop, b + after)
         time.sleep(.05)
-    s.sendall(b"crc\n"); last = f.readline().decode().strip()
-except Exception as e: err = repr(e)
-print("replies", n, "| first:", first, "| last:", last, "| gaps (from, to, seconds):", gaps, "| error:", err)
+    a, b, o["last"] = ask(b"crc"); o["full_read_after_s"] = round(b - a, 3)
+except Exception as e: o["error"] = repr(e)
+del o["replies"]; print(json.dumps(o))

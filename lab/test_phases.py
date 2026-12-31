@@ -1,5 +1,5 @@
 # The parser decides pass or fail, so each kind of failure is planted here and must be caught.
-import csv, os, subprocess, sys, tempfile, unittest
+import copy, csv, json, os, random, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERIAL = """100.000 @@ loaded cpus 4 rss_kb 1 avail_mb 1 kernel 7.2.11
 100.100 @@ freeze-start
@@ -12,28 +12,58 @@ SERIAL = """100.000 @@ loaded cpus 4 rss_kb 1 avail_mb 1 kernel 7.2.11
 107.400 @@ restore-ok
 107.500 @@ released
 """
-CLIENT = "replies 90 | first: 1 pid 50 kernel 7.2.11-300.fc45 cpus 4 - | last: 90 pid 50 kernel 7.3.11-300.fc45 cpus 4 crc-ok | gaps (from, to, seconds): [(100.12, 107.7, 7.58)] | error: None"
+who = dict(pid="50", token="ab12", cpus="4", crc="crc-ok")
+CLIENT = dict(first=dict(who, n="1", kernel="7.2.11-300.fc45"), last=dict(who, n="90", kernel="7.3.11-300.fc45"), count=90, gaps=[[100.12, 107.7]], error=None, full_read_before_s=.1, full_read_after_s=.2)
+def client(**k):
+    c = copy.deepcopy(CLIENT)
+    for x, v in k.items():
+        if "_" in x and x.split("_")[0] in ("first", "last"): c[x.split("_")[0]][x.split("_", 1)[1]] = v
+        else: c[x] = v
+    return json.dumps(c)
 class T(unittest.TestCase):
-    def row(self, client=CLIENT, serial=SERIAL, host="18:00 up 1 day, load averages: 12.50 9.00 8.00\n"):
+    def row(self, client=json.dumps(CLIENT), serial=SERIAL, host="18:00 up 1 day, load averages: 12.50 9.00 8.00\n", mode="disk", mb="10"):
         with tempfile.TemporaryDirectory() as d:
             for name, text in (("client.txt", client), ("serial.txt", serial), ("host.txt", host)):
-                with open(d + "/" + name, "w") as h: h.write(text)
-            subprocess.run([sys.executable, "-I", HERE + "/phases.py", d, "x-1", "aarch64", "4", "10", "disk", "private", d + "/o.csv"], check=True, stdout=subprocess.DEVNULL)
+                if text is not None:
+                    with open(d + "/" + name, "w") as h: h.write(text)
+            subprocess.run([sys.executable, "-I", HERE + "/phases.py", d, "x-1", "aarch64", "4", mb, mode, "private", d + "/o.csv"], check=True, stdout=subprocess.DEVNULL)
             with open(d + "/o.csv") as h: return next(csv.DictReader(h))
+    def bad(self, want, **k):
+        r = self.row(**k)["result"]; self.assertTrue(r.startswith("FAIL"), r); self.assertIn(want, r)
     def test_good(self):
         r = self.row(); self.assertEqual(r["result"], "ok"); self.assertEqual(r["pause_s"], "7.58")
-        self.assertEqual((r["save_s"], r["sync_s"], r["jump_s"], r["boot_s"], r["restore_s"], r["reconnect_s"], r["image_mib"]), ("1.0", "0.2", "1.0", "4.0", "1.0", "0.2", "10"))
-    def bad(self, want, **k): self.assertIn(want, self.row(**k)["result"]); self.assertTrue(self.row(**k)["result"].startswith("FAIL"))
-    def test_wrong_byte(self): self.bad("checksum", client=CLIENT.replace("crc-ok", "CRC-BAD"))
-    def test_new_process(self): self.bad("pid changed", client=CLIENT.replace("90 pid 50", "90 pid 51"))
-    def test_same_kernel(self): self.bad("kernel did not change", client=CLIENT.replace("7.3.11", "7.2.11"))
-    def test_missing_cpus(self): self.bad("1 of 4 cpus", client=CLIENT.replace("cpus 4 crc-ok", "cpus 1 crc-ok"))
-    def test_connection_lost(self): self.bad("client", client=CLIENT.replace("error: None", "error: ConnectionResetError(54)"))
-    def test_no_client(self): self.bad("no replies", client="")
+        self.assertEqual((r["save_s"], r["sync_s"], r["jump_s"], r["boot_s"], r["net_wait_s"], r["restore_s"], r["reconnect_s"], r["image_mib"]), ("1.0", "0.2", "1.0", "4.0", "0.1", "1.0", "0.2", "10"))
+        self.assertEqual((r["read_before_s"], r["read_after_s"], r["kernels"]), ("0.1", "0.2", "7.2.11>7.3.11"))
+    def test_wrong_byte(self): self.bad("checksum", client=client(last_crc="CRC-BAD"))
+    def test_wrong_from_the_start(self): self.bad("checksum", client=client(first_crc="CRC-BAD"))
+    def test_new_process(self): self.bad("pid changed", client=client(last_pid="51"))
+    def test_restarted_with_the_same_pid(self): self.bad("token changed", client=client(last_token="cd34"))
+    def test_same_kernel(self): self.bad("kernel did not change", client=client(last_kernel="7.2.11-300.fc45"))
+    def test_missing_cpus(self): self.bad("1 of 4 cpus", client=client(last_cpus="1"))
+    def test_counter_fell(self): self.bad("counter", client=client(last_n="3"))
+    def test_counter_jumped(self): self.bad("counter", client=client(last_n="95"))
+    def test_crawling_connection(self): self.bad("other slow replies", client=client(gaps=[[100.12, 107.7], [107.8, 112.7], [112.8, 117.7]]))
+    def test_connection_lost(self): self.bad("client", client=client(error="ConnectionResetError(54)", last=None))
+    def test_no_client(self): self.bad("no client result", client=None)
+    def test_garbage_client(self): self.bad("no client result", client="Traceback\nboom")
+    def test_no_pause(self): self.bad("no pause", client=client(gaps=[]))
+    def test_empty_serial(self): self.bad("step freeze-start seen 0", serial="")
+    def test_each_step_must_be_seen_once(self):
+        for l in SERIAL.splitlines(True):
+            if "@@" in l:
+                k = l.split("@@ ")[1].split()[0]; self.bad(f"step {k} seen 0", serial=SERIAL.replace(l, "")); self.bad(f"step {k} seen 2", serial=SERIAL + l)
     def test_restore_failed(self): self.bad("RESTORE-FAIL", serial=SERIAL + "107.6 @@ RESTORE-FAIL Error x\n")
     def test_aborted_before_the_jump(self): self.bad("ABORT", serial=SERIAL + "100.2 @@ ABORT dump Error y\n")
+    def test_image_size(self):
+        self.bad("image is 10 MiB", mb="1000"); self.bad("image is 10 MiB", mb="11"); self.bad("image is 200 MiB", serial=SERIAL.replace("10240", "204800"))
+        self.assertEqual(self.row(mb="1000", mode="luo")["result"], "ok")
     def test_longest_gap_is_the_pause(self):
-        r = self.row(client=CLIENT.replace("[(100.12", "[(90.0, 90.6, 0.6), (100.12")); self.assertEqual((r["pause_s"], r["reconnect_s"]), ("7.58", "0.2"))
+        r = self.row(client=client(gaps=[[90.0, 90.6], [100.12, 107.7]])); self.assertEqual((r["result"], r["pause_s"], r["reconnect_s"]), ("ok", "7.58", "0.2"))
     def test_host_load_is_kept(self):
         self.assertEqual(self.row()["host_load"], "12.50"); self.assertEqual(self.row(host="18:00:01 up 1 day, load average: 3.10, 2, 1\n")["host_load"], "3.10")
+    def test_damaged_files_never_pass_or_crash(self):
+        seed = random.randrange(1 << 30); r = random.Random(seed)
+        for _ in range(12):
+            s = SERIAL.splitlines(True); s.pop(r.choice([i for i, l in enumerate(s) if "@@" in l])); c = json.dumps(CLIENT); c = c[:r.randrange(len(c) - 1)]
+            self.assertTrue(self.row(serial="".join(s))["result"].startswith("FAIL"), seed); self.assertTrue(self.row(client=c)["result"].startswith("FAIL"), seed)
 unittest.main()
