@@ -103,4 +103,5 @@ if __name__ == "__main__":
     host, flag, limit = sys.argv[1], sys.argv[2], float(sys.argv[3]); stop = lambda: os.path.exists(flag) or time.time() - T0 > limit; held, new = {}, {}
     ts = [threading.Thread(target=f, args=(host, a, stop, o), daemon=True) for f, o, which in ((hold, held, HELD), (fresh, new, APPS)) for a in which]; [t.start() for t in ts]
     while not stop(): time.sleep(.1)
-    [t.join(5) for t in ts]; print(json.dumps(dict(start=round(T0, 3), seconds=now(), held=held, new=new)))
+    end = now(); [t.join(5) for t in ts]                           # before the wait: one client that hangs must not make the others look old
+    print(json.dumps(dict(start=round(T0, 3), seconds=end, held=held, new=new)))

@@ -1,5 +1,5 @@
 # Does the client notice when nobody answers? And does its second connection leave the counter of the first alone?
-import importlib.util, os, socket, subprocess, sys, threading, time, unittest
+import contextlib, importlib.util, os, socket, subprocess, sys, threading, time, unittest
 H = os.path.dirname(os.path.abspath(__file__)); spec = importlib.util.spec_from_file_location("clients", os.path.join(H, "clients.py")); clients = importlib.util.module_from_spec(spec); spec.loader.exec_module(clients)
 # macOS has no sched_getaffinity, and the program answers with its number of CPUs.
 START = "import os, runpy, sys; os.sched_getaffinity = getattr(os, 'sched_getaffinity', lambda _: {0}); sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')"
@@ -50,4 +50,22 @@ class Test(unittest.TestCase):
         p, port = self.holder(); n = subprocess.Popen([sys.executable, "-I", os.path.join(H, "../guest/neighbor.py"), str(port)], stderr=subprocess.PIPE)
         try: time.sleep(1.5); self.assertIsNone(n.poll()); p.kill(); self.assertEqual(n.wait(5), 1)
         finally: [(x.kill(), x.wait()) for x in (p, n)]; p.stdout.close(); n.stderr.close()
+    def test_neighbor_ends_when_one_of_its_two_connections_breaks(self):
+        for broken in ("hi", "GET"):
+            with self.subTest(broken):
+                s = socket.create_server(("127.0.0.1", 0)); stop = []
+                def talk(c):
+                    f = c.makefile("rb"); push = f.readline().startswith(b"GET"); i = 0
+                    if push: f.readline(); c.sendall(b"HTTP/1.1 200 OK\r\n\r\n")
+                    while not stop or push != (broken == "GET"):
+                        i += 1; c.sendall(b"6\r\n%d 1 x\n\r\n" % i if push else b"1 1 x\n"); time.sleep(.1) if push else f.readline()
+                    c.shutdown(2)
+                def quiet(c):
+                    with contextlib.suppress(OSError): talk(c)       # the neighbor ended first, as it should
+                def serve():
+                    for _ in range(2): threading.Thread(target=quiet, args=(s.accept()[0],), daemon=True).start()
+                threading.Thread(target=serve, daemon=True).start()
+                n = subprocess.Popen([sys.executable, "-I", os.path.join(H, "../guest/neighbor.py"), str(s.getsockname()[1])], stderr=subprocess.PIPE)
+                try: time.sleep(1.5); self.assertIsNone(n.poll()); stop.append(1); self.assertEqual(n.wait(5), 1); self.assertIn({"hi": b"ask", "GET": b"listen"}[broken], n.stderr.read())
+                finally: n.kill(); n.wait(); n.stderr.close(); s.close()
 if __name__ == "__main__": unittest.main()

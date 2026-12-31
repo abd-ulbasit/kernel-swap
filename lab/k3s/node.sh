@@ -45,7 +45,7 @@ metadata: { name: memory, namespace: default }
 spec:
   selector: { matchLabels: { app: memory } }
   template:
-    metadata: { labels: { app: memory } }
+    metadata: { labels: { app: memory }, annotations: { code: "$(cat /root/holder.py /root/neighbor.py | sha256sum | cut -c1-12)" } }   # new code, new pod
     spec:
       volumes: [ { name: code, configMap: { name: memory } } ]
       containers:
