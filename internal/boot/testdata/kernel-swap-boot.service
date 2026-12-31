@@ -1,0 +1,16 @@
+[Unit]
+Description=kernel-swap: restore the pods, or destroy their images, before k3s starts
+After=local-fs.target dbus.service systemd-modules-load.service kernel-swap-hold.service
+Wants=dbus.service
+Before=k3s.service
+RequiresMountsFor=/var/lib/kernel-swap
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+KillMode=process
+TimeoutStartSec=900
+ExecStart=/usr/local/bin/kernel-swap boot
+
+[Install]
+WantedBy=multi-user.target

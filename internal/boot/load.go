@@ -1,0 +1,55 @@
+package boot
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/run"
+)
+
+// Load puts the second kernel in memory with kexec. Nothing changes until Jump.
+func Load(ctx context.Context, r run.Runner, root, kernel, cmdline string) error {
+	// The name goes into a path, so it must not be able to leave <root>/boot.
+	if kernel == "" || strings.Contains(kernel, "/") || strings.Contains(kernel, "..") {
+		return fmt.Errorf("load kernel: %q is not a kernel release", kernel)
+	}
+	dir := filepath.Join(root, "boot")
+	vmlinuz, err := firstFile(dir, "vmlinuz-"+kernel)
+	if err != nil {
+		return fmt.Errorf("load kernel %s: %w", kernel, err)
+	}
+	initrd, err := firstFile(dir, "initramfs-"+kernel+".img", "initrd.img-"+kernel)
+	if err != nil {
+		return fmt.Errorf("load kernel %s: %w", kernel, err)
+	}
+	_, err = r.Run(ctx, nil, "kexec", "-s", "-l", vmlinuz, "--initrd="+initrd, "--command-line="+cmdline)
+	if err != nil {
+		return fmt.Errorf("load kernel %s: %w", kernel, err)
+	}
+	return nil
+}
+
+// firstFile is the first of the names that is a regular file in dir.
+func firstFile(dir string, names ...string) (string, error) {
+	for _, name := range names {
+		path := filepath.Join(dir, name)
+		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+			return path, nil
+		}
+	}
+	return "", fmt.Errorf("no file %s in %s", strings.Join(names, " or "), dir)
+}
+
+// Jump starts the loaded kernel at once. No service is stopped, so the disks are synced first.
+func Jump(ctx context.Context, r run.Runner) error {
+	if _, err := r.Run(ctx, nil, "sync"); err != nil {
+		return fmt.Errorf("jump to the loaded kernel: %w", err)
+	}
+	if _, err := r.Run(ctx, nil, "kexec", "-e"); err != nil {
+		return fmt.Errorf("jump to the loaded kernel: %w", err)
+	}
+	return nil
+}

@@ -1,0 +1,15 @@
+[Unit]
+Description=kernel-swap: hold pod traffic after a kernel swap
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/kernel-swap
+Before=network-pre.target
+Wants=network-pre.target
+ConditionKernelCommandLine=kernelswap.id
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/kernel-swap hold
+
+[Install]
+WantedBy=sysinit.target
