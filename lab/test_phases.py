@@ -44,6 +44,9 @@ class T(unittest.TestCase):
             self.assertIn("other columns", str(e.exception))
             with open(d + "/o.csv") as h: self.assertEqual(h.read(), "run,arch\nx,y\n")
     def test_time_the_node_was_down(self): self.assertEqual(self.row()["down_s"], "7.4")
+    def test_network_and_nudge_are_kept(self):
+        self.assertEqual((self.row()["net"], self.row()["nudged"]), ("", ""))
+        r = self.row(host="qemu q accel kvm net tap\n18:00 up 1 day, load averages: 12.50 9 8\n", serial=SERIAL + "107.6 @@ nudged 1 clients\n"); self.assertEqual((r["result"], r["net"], r["nudged"]), ("ok", "tap", "1"))
     def test_speed_of_the_machine_is_kept(self):
         r = self.row(); self.assertEqual((r["disk_write_mbs"], r["disk_read_mbs"], r["hash_mbs"]), ("900", "1800", "1500"))
     def test_wrong_byte(self): self.bad("checksum", client=client(last_crc="CRC-BAD"))

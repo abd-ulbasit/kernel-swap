@@ -44,6 +44,7 @@ row = dict(run=name, arch=arch, cpus=cpus, pod_mib=mb, mode=mode, memory=kind, r
   net_wait_s=d(t("back-start"), t("net-up")), restore_s=d(t("net-up"), t("restore-ok")), reconnect_s=d(t("released"), gap[1]) if gap else "",
   read_before_s=c.get("full_read_before_s", ""), read_after_s=c.get("full_read_after_s", ""), image_mib=img,
   **{col: (re.search(key + r" (\d+)", note("probe")) or ["", ""])[1] for col, key in (("disk_write_mbs", "write_mbs"), ("disk_read_mbs", "read_mbs"), ("hash_mbs", "hash_mbs"))},
+  net=(re.search(r"^qemu .* net (\w+)", rd("host.txt"), re.M) or ["", ""])[1], nudged=(note("nudged").split() or [""])[0],
   host_load=(re.search(r"load averages?: ([\d.]+)", rd("host.txt")) or [0, ""])[1], kernels=f"{a['kernel'].split('-')[0]}>{z['kernel'].split('-')[0]}" if a and z else "")
 new = not os.path.exists(out)
 if not new:

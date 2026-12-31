@@ -14,6 +14,7 @@ C="--tcp-established --shell-job --file-locks"; X=
 if [ "$MODE" = pre ]; then mark predump-start; $CR pre-dump -t "$P" -D "$D/pre" --track-mem $C -o d.log || { mark "ABORT pre-dump $(grep -m1 Error "$D/pre/d.log")"; exit 1; }; sync; mark predump-end; X="--prev-images-dir ../pre --track-mem"; fi
 [ "$MODE" = luo ] && X="--memfd-images"
 set -- $(ip -4 route show default | head -1); echo "$5 $(ip -4 -br addr show dev "$5" | awk '{print $3}') $3" > /root/swap.net
+if [ -n "${NUDGE:-}" ]; then touch /root/swap.nudge; else rm -f /root/swap.nudge; fi
 nft -f /root/hold.nft; touch /root/swap.pending; mark freeze-start
 if ! $CR dump -t "$P" -D "$D/full" $C $X -o d.log; then
   mark "ABORT dump $(grep -m2 Error "$D/full/d.log" | tr '\n' ' ')"; nft delete table inet hold; rm -f /root/swap.pending; exit 1; fi

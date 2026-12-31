@@ -14,3 +14,4 @@ C="--tcp-established --shell-job --file-locks"; X=
 if [ "$MODE" = lazy ]; then $CR lazy-pages -D "$D/full" -o lp.log -d; X=--lazy-pages; for i in $(seq 1 50); do [ -S "$D/full/lazy-pages.socket" ] && break; sleep .02; done; fi
 if $CR restore -d -D "$D/full" $C $X -o r.log; then mark restore-ok; else mark "RESTORE-FAIL $(grep Error "$D/full/r.log" | head -3 | tr '\n' ' ')"; fi
 nft delete table inet hold; rm -f /root/swap.pending; mark released
+[ -e /root/swap.nudge ] && mark "$(python3 -I /root/nudge.py "$D/full" 7300 2>&1 | tail -1)"; true

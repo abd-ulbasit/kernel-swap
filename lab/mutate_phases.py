@@ -8,7 +8,7 @@ M = [('if c.get("error")', "if False"), ('for k in ("pid", "token")', 'for k in 
      ('d(t("freeze-start"), t("dump-end"))', 'd(t("freeze-start"), t("sync-end"))'), ('d(t("sync-end"), ks)', 'd(t("dump-end"), ks)'), ('d(ks, t("back-start"))', 'd(ks, t("net-up"))'), ('d(t("back-start"), t("net-up"))', 'd(ks, t("net-up"))'),
      ('d(t("net-up"), t("restore-ok"))', 'd(t("back-start"), t("restore-ok"))'), ('d(t("released"), gap[1])', 'd(t("restore-ok"), gap[1])'), ("- float(up[1])", ""), ("// 1024", ""), ("round(b - a, 2)", "round(a - b, 2)"),
      ('d(t("freeze-start"), t("released"))', 'd(t("freeze-start"), t("restore-ok"))'), ('d(t("freeze-start"), t("released"))', 'd(t("dump-end"), t("released"))'),
-     ('if old != ",".join(row)', 'if False'), ('("probe", "loaded"', '("loaded"'), ('("disk_write_mbs", "write_mbs")', '("disk_write_mbs", "read_mbs")'), ('("disk_read_mbs", "read_mbs")', '("disk_read_mbs", "write_mbs")'), ('("hash_mbs", "hash_mbs")', '("hash_mbs", "read_mbs")')]
+     ('if old != ",".join(row)', 'if False'), ('note("nudged")', 'note("released")'), ('r"^qemu .* net', 'r"^qemu .* accel'), ('("probe", "loaded"', '("loaded"'), ('("disk_write_mbs", "write_mbs")', '("disk_write_mbs", "read_mbs")'), ('("disk_read_mbs", "read_mbs")', '("disk_read_mbs", "write_mbs")'), ('("hash_mbs", "hash_mbs")', '("hash_mbs", "read_mbs")')]
 def run(m):
     assert S.count(m[0]) >= 1, m
     with tempfile.TemporaryDirectory() as d:

@@ -3,7 +3,7 @@
 # usage: vm.sh new <aarch64|x86_64> | start <arch> <cpus> <MiB> [extra qemu args] | ssh <cmd> | put <files> | state | mon <cmd> | stop
 set -eu
 PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
-R=$(cd "$(dirname "$0")/.." && pwd); V=$R/vm; P=2299; KEY=$V/id_lab
+R=$(cd "$(dirname "$0")/.." && pwd); V=$R/vm; P=${SSHPORT:-2299}; G=${GUEST:-127.0.0.1}; KEY=$V/id_lab
 SSHO=(-q -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=4 -o ServerAliveInterval=3 -o ServerAliveCountMax=4 -o LogLevel=ERROR)
 c=$1; shift
 case $c in
@@ -26,6 +26,8 @@ start) a=$1 n=$2 m=$3; shift 3; d=$V/$a
   rm -f "$V/serial.log" "$V/serial.raw" "$V/trace.log" "$V/serial.sock"
   # NET=gv: a user network that uses TCP window scaling, as real clients do. QEMU's own user network does not,
   # and that sets off a CRIU bug (docs/FINDINGS.md) that has nothing to do with the kernel change.
+  # NET=tap: a real network card of the host, made by lab/runner.sh. The client is then the host's own TCP. Needs GUEST=192.168.127.2 SSHPORT=22.
+  [ "${NET:-}" = tap ] && NET=tap,id=n0,ifname=lab0,script=no,downscript=no
   if [ "${NET:-}" = gv ]; then rm -f "$V/gv.sock" "$V/gvapi.sock"
     nohup "$V/tools/gv/gvproxy" -listen "unix://$V/gvapi.sock" -listen-qemu "unix://$V/gv.sock" -ssh-port $P -pid-file "$V/gv.pid" >"$V/gv.log" 2>&1 &
     for i in $(seq 1 100); do [ -S "$V/gv.sock" ] && [ -S "$V/gvapi.sock" ] && break; sleep .1; done
@@ -36,9 +38,9 @@ start) a=$1 n=$2 m=$3; shift 3; d=$V/$a
     -netdev "${NET:-user,id=n0,$FWD}" -device "virtio-net-pci,netdev=n0,romfile=${MAC:-}" -D "$V/trace.log" "$@" -daemonize
   nohup "$PY" -I "$R/lab/seriallog.py" "$V/serial.sock" "$V/serial.log" >/dev/null 2>&1 &
   echo "started $a cpus=$n mem=$m pid $(cat "$V/pid")";;
-ssh) if [ $# = 0 ]; then exec ssh "${SSHO[@]}" -p $P root@127.0.0.1 bash -s; else exec ssh "${SSHO[@]}" -p $P root@127.0.0.1 "$@"; fi;;
-put) exec scp "${SSHO[@]}" -P $P "$@" root@127.0.0.1:/root/;;
-get) exec scp "${SSHO[@]}" -P $P "root@127.0.0.1:$1" "$2";;
+ssh) if [ $# = 0 ]; then exec ssh "${SSHO[@]}" -p $P "root@$G" bash -s; else exec ssh "${SSHO[@]}" -p $P "root@$G" "$@"; fi;;
+put) exec scp "${SSHO[@]}" -P $P "$@" "root@$G:/root/";;
+get) exec scp "${SSHO[@]}" -P $P "root@$G:$1" "$2";;
 waitup) # wait for a boot id different from $1, at most $2 seconds
   e=$(( $(date +%s) + ${2:-60} )); while [ "$(date +%s)" -lt $e ]; do b=$("$0" ssh cat /proc/sys/kernel/random/boot_id 2>/dev/null || true); [ -n "$b" ] && [ "$b" != "${1:-}" ] && { echo "$b"; exit 0; }; sleep 0.5; done; echo "NOT BACK after ${2:-60} s" >&2; exit 1;;
 mon) exec "$PY" -I "$R/lab/mon.py" "$V/mon.sock" "$*";;
