@@ -3,6 +3,7 @@
 # and must not be told "nobody listens here" because the other one is still on its way.
 # When a connection breaks, stays silent for a minute, or another process answers, this ends. Kubernetes counts that as a restart,
 # and so the judge sees it.
+# It also prints one numbered line a second. In the pod's log none may be missing.
 # usage: neighbor.py <port>
 import os, socket, sys, threading, time
 def connect():
@@ -21,7 +22,11 @@ def listen():
     while f.readline().strip():                      # the size of the next piece
         n = int(f.readline().split()[0]); f.readline(); assert n == want, f"line {n} instead of {want}"; want += 1
     raise EOFError("the stream ended")
+def count():
+    n = 0
+    while True: n += 1; print(f"line {n}", flush=True); time.sleep(1)
 def end(what):
     try: what()
     except Exception as e: print(f"{what.__name__}: {type(e).__name__} {e}", file=sys.stderr, flush=True); os._exit(1)
-threading.Thread(target=end, args=(listen,), daemon=True).start(); end(ask)
+for f in (listen, count): threading.Thread(target=end, args=(f,), daemon=True).start()
+end(ask)

@@ -5,8 +5,8 @@ import judge
 PODS = "coredns local-path-provisioner memory metrics-server podinfo postgres svclb-traefik traefik valkey".split()
 def pod(name, i): return dict(ns="x", name=f"{name}-{i}", uid=f"u{i}", phase="Running", ready=True, ip=f"10.42.0.{i}", containers=[[f"c{i}", 0]])
 def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slow=[[8.0, 12.5]], error="", at=.1, last_at=60)
-GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
-            after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", pods=[pod(n, i) for i, n in enumerate(PODS)]),
+GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"c{i} pipe pipe" for i in range(9)], log=[1, 40, 40], pods=[pod(n, i) for i, n in enumerate(PODS)]),
+            after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"c{i} pipe pipe" for i in range(9)], log=[1, 100, 100], pods=[pod(n, i) for i, n in enumerate(PODS)]),
             clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres", "push")}}, new={a: dict(changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
             marks=dict(trigger=1008.0, ready=1025.0, to="7.3.11-300.fc45.x86_64", cpus="0-3", verify=dict(result="ok", changes=[])))
 class T(unittest.TestCase):
@@ -64,6 +64,13 @@ class T(unittest.TestCase):
     def test_rules_inside_pods(self):
         self.bad("2 became 1", after=lambda a: a["rules"].pop()); self.bad("or changed", after=lambda a: a["rules"].__setitem__(0, "x")); self.bad("no firewall rules", before=lambda b: b.update(rules=[]), after=lambda a: a.update(rules=[]))
         self.bad("after: no firewall rules", "kexec", after=lambda a: a.update(rules=[]))
+    def test_output(self):
+        for when in ("before", "after"):
+            with self.subTest(when): self.bad(when + ": output", **{when: lambda f: f["output"].__setitem__(3, "c3 pipe /dev/null")}); self.bad(when + ": output", **{when: lambda f: f["output"].pop()})
+        self.bad("after: output", "kexec", after=lambda f: f["output"].__setitem__(3, "c3 /dev/null pipe"))
+    def test_log_goes_on(self):
+        for log in ([1, 99, 99], [1, 101, 100], [2, 101, 100], [0, 0, 0], [1, 40, 40]):
+            with self.subTest(log): self.bad("log lines", after=lambda f: f.update(log=log))
     def test_dns_and_web(self):
         for k in ("before", "after"):
             with self.subTest(k): self.bad(k + ": coredns", **{k: lambda f: f.update(dns="TimeoutError")}); self.bad("traefik 000", **{k: lambda f: f.update(web="000")})

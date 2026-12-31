@@ -21,10 +21,12 @@ def judge(folder, way):
     for when, f in (("before", b), ("after", a)):
         if f["cpus"] != m["cpus"]: why.append(f"cpus {f['cpus']} {when}, the machine has {m['cpus']}")
         if f["dns"] != "10.43.0.1" or f["web"] != "404": why.append(f"{when}: coredns says {f['dns']}, traefik {f['web']}")      # 404: Traefik answers, and has no page for us
+        if len(f["output"]) != sum(len(p["containers"]) for p in f["pods"]) or not all(o.endswith(" pipe pipe") for o in f["output"]): why.append(f"{when}: output of containers {[o[-20:] for o in f['output'] if not o.endswith(' pipe pipe')]}, {len(f['output'])} looked at")
         if not f["rules"]: why.append(f"{when}: no firewall rules inside the load balancer pod")
     key = lambda p: json.dumps([p[x] for x in ("ns", "name", "uid", "ip", "ready", "containers")]); same = len({key(p) for p in b["pods"]} & {key(p) for p in a["pods"]})
     if way == "swap":
         if a["rules"] != b["rules"]: why.append(f"firewall rules inside pods: {len(b['rules'])} became {len(a['rules'])}, or changed")
+        if a["log"] != [1, a["log"][1], a["log"][1]] or a["log"][1] < b["log"][1] + 60: why.append(f"log lines [first, last, how many] {b['log']} became {a['log']}")
         if m["verify"].get("result") != "ok": why.append(f"the tool itself says: {str(m['verify'])[:200]}")
         if same != len(WANT) or len(a["pods"]) != len(WANT): why.append(f"pods unchanged {same} of {len(WANT)}, now {len(a['pods'])}")
     elif sorted(kind(p["name"]) for p in a["pods"]) != sorted(WANT) or not all(p["ready"] for p in a["pods"]): why.append("pods not all ready after")
