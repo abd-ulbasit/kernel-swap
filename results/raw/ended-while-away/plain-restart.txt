@@ -1,0 +1,8 @@
+1 January 2027, ARM, k3s v1.37.4+k3s1, no swap. The pod "short" (restartPolicy: Never) waits for a file and then ends by itself.
+
+systemctl stop k3s; touch /root/end-now; sleep 2; systemctl start k3s
+k3s kubectl get pod short -o jsonpath='{.status.phase} {.status.containerStatuses[0].state}'
+Running {"terminated":{"containerID":"containerd://220d40862d19b1604fc868b58eebb07c9302421b4b3c3332f766e15d12c4de2d","exitCode":255,"finishedAt":"2026-12-31T23:25:22Z","reason":"Unknown","startedAt":"2026-12-31T23:25:14Z"}}
+
+The same pod, waiting for another kernel in place of the file, and a swap from 7.3.11 to 7.2.11 in place of the restart:
+Failed {"terminated":{"containerID":"containerd://7e3584e5af72ca10b60c6f60c55b623700e80e461125502610b170ed4fd9d440","exitCode":255,"finishedAt":"2026-12-31T23:24:14Z","reason":"Unknown","startedAt":"2026-12-31T23:22:46Z"}}

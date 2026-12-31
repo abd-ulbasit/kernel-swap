@@ -65,6 +65,26 @@ class Test(unittest.TestCase):
         p, port = self.holder(); n = subprocess.Popen([sys.executable, "-I", os.path.join(H, "../guest/neighbor.py"), str(port)], stderr=subprocess.PIPE)
         try: time.sleep(1.5); self.assertIsNone(n.poll()); p.kill(); self.assertEqual(n.wait(5), 1)
         finally: [(x.kill(), x.wait()) for x in (p, n)]; p.stdout.close(); n.stderr.close()
+    def more(self, code=""):
+        s = socket.create_server(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close(); procs = []
+        def start(*args): procs.append(subprocess.Popen([sys.executable, "-I", "-c", code + START, os.path.join(H, "../guest", args[0]), str(port), *args[1:], "more"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)); return procs[-1]
+        def end():
+            for p in procs: p.kill(); p.wait(); p.stdout.close(); p.stderr.close()
+            subprocess.run(["ipcrm", "-M", str(port), "-S", str(port)], check=True)
+        self.addCleanup(end); start("holder.py", "1", "private").stdout.readline(); return port, start
+    def test_crc_reads_all_of_it(self):
+        "A deleted file and shared memory. Each is spoiled by one byte after a while."
+        file = "import os, threading\ndef spoil():\n    for f in range(3, 20):\n        try: os.fstat(f).st_size == 2 << 20 and os.pwrite(f, b'%c' % (os.pread(f, 1, 1 << 20)[0] ^ 1), 1 << 20)\n        except OSError: pass\nthreading.Timer(1.5, spoil).start()\n"
+        for what, code in (("nothing", ""), ("file", file), ("memory", "")):
+            with self.subTest(what):
+                port, _ = self.more(code); clients.PORTS["memory"] = port; ask = clients.memory("127.0.0.1", 5); self.assertEqual(ask.check(), "crc-ok")
+                if what == "memory": import ctypes; C = ctypes.CDLL(None); C.shmat.restype = ctypes.c_void_p; C.shmat.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int]; m = (ctypes.c_char * (1 << 20)).from_address(C.shmat(C.shmget(port, 0, 0), None, 0)); m[-1] = bytes([m[-1][0] ^ 1])
+                time.sleep(2); self.assertEqual(ask.check(), "crc-ok" if what == "nothing" else "CRC-BAD")
+    def test_neighbor_ends_when_the_semaphore_is_not_shared(self):
+        port, start = self.more(); n = start("neighbor.py"); time.sleep(2); self.assertIsNone(n.poll())
+        import ctypes, struct; C = ctypes.CDLL(None); i = C.semget(port, 1, 0)
+        for _ in range(3000): C.semop(i, struct.pack("Hhh", 0, -1, 0o4000), 1); time.sleep(.0005)     # takes what the neighbor should find
+        self.assertEqual(n.wait(5), 1); self.assertIn(b"the semaphore is not shared", n.stderr.read())
     def test_neighbor_ends_when_one_of_its_two_connections_breaks(self):
         for broken in ("hi", "GET"):
             with self.subTest(broken):

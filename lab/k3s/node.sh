@@ -48,12 +48,12 @@ spec:
     metadata: { labels: { app: memory }, annotations: { code: "$(cat /root/holder.py /root/neighbor.py | sha256sum | cut -c1-12)" } }   # new code, new pod
     spec:
       volumes: [ { name: code, configMap: { name: memory } } ]
-      containers:
-      - { name: holder, image: "docker.io/library/python:3.14-alpine", command: [ python3, -u, /code/holder.py, "7300", "${MIB:-500}" ], ports: [ { containerPort: 7300 } ],
-          readinessProbe: { tcpSocket: { port: 7300 } }, volumeMounts: [ { name: code, mountPath: /code } ] }
-      - { name: neighbor, image: "docker.io/library/python:3.14-alpine", command: [ python3, -u, /code/neighbor.py, "7300" ],
+      containers:              # the one that waits for the other comes first, so the first container is not the one with the shared memory
+      - { name: neighbor, image: "docker.io/library/python:3.14-alpine", command: [ python3, -u, /code/neighbor.py, "7300", more ],
           livenessProbe: { exec: { command: [ "true" ] }, periodSeconds: 1, failureThreshold: 10 },   # one health check a second: it is likely that one runs while the tool looks at the pod
           volumeMounts: [ { name: code, mountPath: /code } ] }
+      - { name: holder, image: "docker.io/library/python:3.14-alpine", command: [ python3, -u, /code/holder.py, "7300", "${MIB:-500}", private, more ], ports: [ { containerPort: 7300 } ],
+          readinessProbe: { tcpSocket: { port: 7300 } }, volumeMounts: [ { name: code, mountPath: /code } ] }
 Y
 } > /var/lib/rancher/k3s/server/manifests/apps.yaml   # password x: a test machine that lives for minutes
 # A second address of the node. What comes to the first one, kube-proxy sends straight to Traefik; what comes to this one takes the long way
