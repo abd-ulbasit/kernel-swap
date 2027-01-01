@@ -7,7 +7,7 @@ import collections, csv, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 VERSION = "8a129e0"
 MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
-WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", busy="swap while eight programs write to the disk", kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed", full="one pod cannot be saved: the disk is full")
+WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", **{"busy-reboot": "reboot while eight programs write to the disk", "busy-kexec": "`kexec` while eight programs write to the disk"}, busy="**swap** while eight programs write to the disk", kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed", full="one pod cannot be saved: the disk is full")
 def rows(name):
     with open(os.path.join(R, name), newline="") as h: return list(csv.DictReader(h))
 def chosen(name, earlier): return [r for r in rows(name) if (r["version"] != VERSION) == earlier]
@@ -33,8 +33,8 @@ def order(rs):
     seen = list(dict.fromkeys(r["version"] for r in rs)); return lambda r: (seen.index(r["version"]), arch(r) != "x86_64")
 def lead(r, earlier): return f"| {r['version'] if r['version'] == 'earlier' else '`' + r['version'] + '`'} " if earlier else ""
 def header(names, earlier): names = ["Version"] * earlier + names; return ["| " + " | ".join(names) + " |", "|---" * len(names) + "|"]
-def way(r): return r["run"].split("-")[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
-def short(): return k3s(ways=("reboot", "kexec", "swap", "busy"))
+def way(r): return re.match("[^-]*-(busy-reboot|busy-kexec|[^-]*)", r["run"])[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
+def short(): return k3s(ways=("reboot", "kexec", "swap", "busy-reboot", "busy-kexec", "busy"))
 def held(ok):
     "a good run that should keep connections kept all it had. That was four in the first runs, and five since"
     n = collections.Counter(int(r["held_same"]) for r in ok)

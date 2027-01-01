@@ -54,6 +54,8 @@ def look(folder, way):
     b, a, c, m = d["before"], d["after"], d["clients"], d["marks"]; t = m["trigger"] - c["start"]
     why += one_run(m["trigger"], m.get("run"), **{k: v.get("run") for k, v in d.items() if k != "marks"})
     if sorted(kind(p["name"]) for p in b["pods"]) != sorted(WANT) or not all(p["ready"] for p in b["pods"]): why.append("not the expected pods before")
+    w = m.get("writers") or {}
+    if "-busy-" in os.path.basename(folder) and ("writers" in m or m["trigger"] >= SINCE) and (w.get("before"), w.get("after")) != ("active", "inactive"): why.append(f"the eight programs: {w.get('before')} before, {w.get('after')} after")      # swap, reboot and kexec under load are compared, so each must have had the load, and none may have it while its pods start
     keeps = way == "swap" or stays          # the pods live on
     if way == "failed":
         said = m.get("said") or {}; where = "seal: the disk of " if "-full-seal-" in os.path.basename(folder) else "save:"      # the name of the run says what was broken, and the tool has to say the same

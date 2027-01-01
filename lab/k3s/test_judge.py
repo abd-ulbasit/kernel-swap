@@ -100,6 +100,15 @@ class T(unittest.TestCase):
             for n in c["new"].values(): n["changes"] = [[.2, True], [8.1, False], [20.0, True], [60, False], [61.2, True]]
         r = self.run_it("reboot", after=renew, clients=again); self.assertEqual((r["result"], r["outage_s"]), ("ok", 11.9))       # the longest one, and not all the good time between them
         self.bad("valkey: new connections stopped 2 times", clients=again); self.assertEqual(self.run_it(clients=again)["outage_s"], 11.9)
+    def test_a_busy_disk_was_busy(self):
+        "a reboot on a quiet disk must not stand in the row of a busy one"
+        busy = lambda **k: dict(marks=lambda m: m.update(writers={**dict(before="active", after="inactive"), **k}), new=True)
+        for name, way, more in (("x86_64-busy-1", "swap", {}), ("x86_64-busy-reboot-1", "reboot", dict(after=renew)), ("x86_64-busy-kexec-1", "kexec", dict(after=renew))):
+            with self.subTest(name):
+                more = {**more, **({"after": lambda a: (renew(a), a.update(kernel="7.3.11-300.fc45.x86_64"))} if way == "kexec" else {})}
+                self.assertEqual(self.run_it(way, name=name, **busy(), **more)["result"], "ok"); self.bad("the eight programs: inactive before, inactive after", way, name=name, **busy(before="inactive"), **more)
+                self.bad("the eight programs: active before, active after", way, name=name, **busy(after="active"), **more); self.bad("the eight programs: None before, None after", way, name=name, new=True, **more)
+        self.assertEqual(self.run_it(name="x86_64-busy-1")["result"], "ok"); self.bad("the eight programs: inactive", name="x86_64-busy-1", marks=lambda m: m.update(writers=dict(before="inactive", after="inactive")))         # an older run did not note it
     def test_how_long_an_outage_is(self): self.assertEqual(judge.outages([[1, True], [2, False], [3, False], [7, True], [8, False], [9, True], [10, False]]), [5, 1])
     def test_a_full_disk_after_the_save(self):
         said = lambda at: dict(When="2", Outcome=f"failed before the jump: {at}"); room = "seal: the disk of /var/lib/kernel-swap has 9 MB free, and the way back needs 258 MB"; seal = "x86_64-full-seal-1"

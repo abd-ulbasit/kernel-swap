@@ -23,7 +23,7 @@ A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and 
 | x86_64 | normal reboot | 3 of 3 | 0 of 9 | 0 of 5 | 42.7 to 46.7 |  | 45.0 to 48.0 |
 | x86_64 | `kexec`, nothing saved | 3 of 3 | 0 of 9 | 0 of 5 | 37.9 to 43.7 |  | 39.6 to 44.5 |
 | x86_64 | **swap** | 12 of 12 | 9 of 9 | 5 of 5 | 13.2 to 19.3 | 15.5 to 20.5 | 19.8 to 26.4 |
-| x86_64 | swap while eight programs write to the disk | 3 of 3 | 9 of 9 | 5 of 5 | 18.0 to 74.5 | 20.1 to 76.9 | 24.4 to 83.8 |
+| x86_64 | **swap** while eight programs write to the disk | 3 of 3 | 9 of 9 | 5 of 5 | 18.0 to 74.5 | 20.1 to 76.9 | 24.4 to 83.8 |
 | aarch64 | **swap** | 3 of 4 | 9 of 9 | 5 of 5 | 24.4 to 40.9 | 25.6 to 51.3 | 36.6 to 62.0 |
 <!-- end -->
 

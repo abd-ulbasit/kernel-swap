@@ -98,4 +98,10 @@ class Series(unittest.TestCase):
             self.assertEqual((run("cut:wrote-mark-done").stdout, run("cut:wrote-nudge:9").stdout), ("wrote-mark-done 0\n", "wrote-nudge 9\n"))
             for x in ("cut:wrote-record", "cut:wrote-open"):
                 with self.subTest(x): self.assertEqual(run(x).returncode, 2)
+    def test_ways_under_load(self):
+        with tempfile.TemporaryDirectory() as t:
+            with open(t + "/run", "w") as h: h.write('#!/bin/bash\necho "$1 $RAW"\n')
+            os.chmod(t + "/run", 0o755)
+            r = subprocess.run(["bash", H + "/series.sh", "busy", "busy-reboot", "busy-kexec"], env={**os.environ, "RUN": t + "/run", "OUT": t + "/out"}, capture_output=True, text=True, timeout=10)
+            self.assertEqual((r.returncode, r.stdout), (0, "".join(f"{w} {t}/out/raw-k3s\n" for w in ("busy", "busy-reboot", "busy-kexec"))))
 if __name__ == "__main__": unittest.main()

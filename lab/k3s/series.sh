@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs a series on one node, in order, and goes on after a bad run. Exit 1 if one was bad.
-# usage: series.sh <run>...   a run is: reboot | kexec | swap | swap*10 | busy | use | odd | odd:<name> | plain | kill:<step> | kill:<step>:<delay s> | fail:<step> | full:<step> | cut:<step> | cut:<step>:<delay s> | cut:wrote-<nudge|mark-done>
-# busy: a swap while other programs keep the disk of the node busy. plain: a bare "kexec -e" on a busy disk, see plain.sh.
+# usage: series.sh <run>...   a run is: reboot | kexec | swap | swap*10 | busy | busy-reboot | busy-kexec | use | odd | odd:<name> | plain | kill:<step> | kill:<step>:<delay s> | fail:<step> | full:<step> | cut:<step> | cut:<step>:<delay s> | cut:wrote-<nudge|mark-done>
+# busy: a swap while other programs keep the disk of the node busy. busy-reboot, busy-kexec: the same load, for comparison. plain: a bare "kexec -e" on a busy disk, see plain.sh.
 # use: no swap, but people use the pods that the swap before restored, see lab/guest/use.sh. It restarts two of them.
 # odd: a swap with pods that keep something unusual, see odd.sh.
 # kill: the program is killed before the jump, see run.sh. cut: the power goes, or with cut:killed-<step> the program is killed after the jump, see cut.sh.
@@ -11,7 +11,7 @@
 set -u; H=$(cd "$(dirname "$0")" && pwd); O=${OUT:-$PWD/out}; mkdir -p "$O"; bad=0; todo=()
 for x in "$@"; do
   case $x in
-    reboot|kexec|swap|busy|use|odd|plain) todo+=("$x");;
+    reboot|kexec|swap|busy|busy-reboot|busy-kexec|use|odd|plain) todo+=("$x");;
     swap\*[1-9]|swap\*[1-9][0-9]) for ((n=${x#*\*}; n>0; n--)); do todo+=(swap); done;;
     cut:wrote-nudge|cut:wrote-nudge:*|cut:wrote-mark-done|cut:wrote-mark-done:*) todo+=("$x");;
     cut:wrote*) echo "unknown run '$x': only nudge or mark-done lie between open and delete" >&2; exit 2;;

@@ -75,7 +75,7 @@ Written by [lab/table.py](../lab/table.py) from [k3s.csv](../results/k3s.csv), j
 | x86_64 | normal reboot | 3 of 3 | 0 of 9 | 0 of 5 | 42.7 to 46.7 |  | 45.0 to 48.0 |
 | x86_64 | `kexec`, nothing saved | 3 of 3 | 0 of 9 | 0 of 5 | 37.9 to 43.7 |  | 39.6 to 44.5 |
 | x86_64 | **swap** | 12 of 12 | 9 of 9 | 5 of 5 | 13.2 to 19.3 | 15.5 to 20.5 | 19.8 to 26.4 |
-| x86_64 | swap while eight programs write to the disk | 3 of 3 | 9 of 9 | 5 of 5 | 18.0 to 74.5 | 20.1 to 76.9 | 24.4 to 83.8 |
+| x86_64 | **swap** while eight programs write to the disk | 3 of 3 | 9 of 9 | 5 of 5 | 18.0 to 74.5 | 20.1 to 76.9 | 24.4 to 83.8 |
 | x86_64 | tool killed with `kill -9` before the jump | 2 of 3 | 9 of 9 | 5 of 5 | 2.4 (1 runs) | 3.5 (1 runs) | 8.6 to 10.4 |
 | x86_64 | one pod cannot be saved: CRIU is killed | 0 of 1 |  |  |  |  |  |
 | aarch64 | **swap** | 3 of 4 | 9 of 9 | 5 of 5 | 24.4 to 40.9 | 25.6 to 51.3 | 36.6 to 62.0 |
@@ -161,10 +161,10 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | earlier | x86_64 | normal reboot | 6 of 6 | 0 of 9 | 0 of 5 | 80.6 to 83.8 (3 runs) |  | 45.2 to 88.6 |
 | earlier | x86_64 | `kexec`, nothing saved | 6 of 6 | 0 of 9 | 0 of 5 | 77.6 to 84.8 (3 runs) |  | 43.1 to 86.4 |
 | earlier | x86_64 | **swap** | 40 of 41 | 9 of 9 | 5 of 5 | 12.0 to 20.5 (27 runs) | 11.6 to 22.0 | 18.3 to 32.2 |
-| earlier | x86_64 | swap while eight programs write to the disk | 5 of 6 | 9 of 9 | 5 of 5 | 27.7 to 51.7 (3 runs) | 28.9 to 52.7 | 39.8 to 61.5 |
+| earlier | x86_64 | **swap** while eight programs write to the disk | 5 of 6 | 9 of 9 | 5 of 5 | 27.7 to 51.7 (3 runs) | 28.9 to 52.7 | 39.8 to 61.5 |
 | earlier | x86_64 | tool killed with `kill -9` before the jump | 9 of 10 | 9 of 9 | 5 of 5 | 2.4 to 4.8 | 1.8 to 6.8 | 10.2 to 16.6 |
 | earlier | aarch64 | **swap** | 7 of 17 | 9 of 9 | 5 of 5 | 20.9 to 37.6 (6 runs) | 25.6 to 51.3 | 30.5 to 57.0 |
-| earlier | aarch64 | swap while eight programs write to the disk | 1 of 2 | 9 of 9 | in 1 older run 4 of 4 | 36.5 | 51.3 | 63.3 |
+| earlier | aarch64 | **swap** while eight programs write to the disk | 1 of 2 | 9 of 9 | in 1 older run 4 of 4 | 36.5 | 51.3 | 63.3 |
 | earlier | aarch64 | tool killed with `kill -9` before the jump | 2 of 4 | 9 of 9 | 5 of 5 |  | 3.5 | 17.7 to 26.8 |
 | earlier | aarch64 | one pod cannot be saved: CRIU is killed | 0 of 2 |  |  |  |  |  |
 | `c982184` | x86_64 | **swap** | 12 of 12 | 9 of 9 | 5 of 5 | 18.0 to 24.1 | 19.4 to 25.4 | 24.1 to 32.1 |
@@ -174,7 +174,7 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | `86612a9` | x86_64 | normal reboot | 1 of 1 | 0 of 9 | 0 of 5 | 51.4 |  | 55.5 |
 | `86612a9` | x86_64 | `kexec`, nothing saved | 1 of 1 | 0 of 9 | 0 of 5 | 42.7 |  | 43.1 |
 | `86612a9` | x86_64 | **swap** | 1 of 1 | 9 of 9 | 5 of 5 | 18.1 | 20.3 | 25.9 |
-| `86612a9` | x86_64 | swap while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 72.1 | 73.9 | 82.3 |
+| `86612a9` | x86_64 | **swap** while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 72.1 | 73.9 | 82.3 |
 | `86612a9` | x86_64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.4 | 3.5 | 10.5 |
 | `86612a9` | x86_64 | one pod cannot be saved: CRIU is killed | 1 of 1 | 9 of 9 | 5 of 5 | 1.2 |  | 6.9 |
 | `86612a9` | x86_64 | one pod cannot be saved: the disk is full | 0 of 1 |  |  |  |  |  |
@@ -184,7 +184,7 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | `6839aac` | x86_64 | normal reboot | 1 of 1 | 0 of 9 | 0 of 5 | 49.5 |  | 53.8 |
 | `6839aac` | x86_64 | `kexec`, nothing saved | 1 of 1 | 0 of 9 | 0 of 5 | 40.5 |  | 43.8 |
 | `6839aac` | x86_64 | **swap** | 2 of 2 | 9 of 9 | 5 of 5 | 12.0 to 18.0 | 12.0 to 19.7 | 18.5 to 25.6 |
-| `6839aac` | x86_64 | swap while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 67.3 | 69.1 | 78.5 |
+| `6839aac` | x86_64 | **swap** while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 67.3 | 69.1 | 78.5 |
 | `6839aac` | x86_64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.4 | 3.5 | 13.6 |
 | `6839aac` | x86_64 | one pod cannot be saved: the disk is full | 4 of 4 | 9 of 9 | 5 of 5 | 1.2 to 6.0 | 1.8 to 8.0 | 7.6 to 12.2 |
 <!-- end -->

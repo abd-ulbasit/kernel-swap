@@ -28,6 +28,9 @@ class Test(unittest.TestCase):
         self.write("k3s.csv", K3S, ["aarch64-full-save-1 failed ok a>a 0-3 9 5 1 1 9"]); self.assertIn("the disk is full", table.k3s())
         self.write("k3s.csv", K3S, ["aarch64-new-1 swap ok a>b 0-3 9 5 1 1 9"]); self.assertRaises(SystemExit, table.k3s)
         self.write("cuts.csv", "run step delay_s result kernels commits ready_s".split(), ["x-wrote-nudge-12-1 wrote-nudge 12 ok a>a 30 9"]); self.assertIn("| `nudge`, after the database wrote on for a while | 12 |", table.cuts())
+    def test_ways_under_load_are_rows_of_their_own(self):
+        self.write("k3s.csv", K3S, ["x86_64-busy-1 swap ok a>b 0-3 9 5 1 11 9", "x86_64-busy-reboot-1 reboot ok a>a 0-3 0 0  22 9", "x86_64-busy-kexec-1 kexec ok a>b 0-3 0 0  33 9", "x86_64-reboot-1 reboot ok a>a 0-3 0 0  44 9"])
+        for text in (table.k3s(), table.short()): self.assertEqual([(l.split(" | ")[1], l.split(" | ")[5]) for l in text.splitlines()[2:]], [(table.WAYS[w], n) for w, n in (("reboot", "44.0"), ("busy-reboot", "22.0"), ("busy-kexec", "33.0"), ("busy", "11.0"))])
     def test_four_kept_of_four_is_not_a_lost_one(self):
         rows = lambda *n: [dict(held_same=str(i)) for i in n]
         self.assertEqual(table.held(rows(4, 5, 5)), "5 of 5, in 1 older run 4 of 4"); self.assertEqual(table.held(rows(4, 4)), "in 2 older runs 4 of 4"); self.assertEqual(table.held(rows(0)), "0 of 5"); self.assertEqual(table.held([]), "")
