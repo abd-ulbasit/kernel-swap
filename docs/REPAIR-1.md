@@ -117,3 +117,15 @@ A try with one machine of each version goes first, one run of each kind, to see 
 ## The version that is measured in part 2 and in the runs of part 3 that count
 
 Written before both were started. It is `790d4f6`. The commits after it change texts and the lab only: `git diff 790d4f6 -- cmd internal go.mod go.sum` has to be empty when the runs start. A third reviewer looked at the code before this. One finding is repaired in `790d4f6`, three stay and go into the [list of faults](KNOWN-FAULTS.md) with the reason.
+
+## Thirteen cuts of part 2 that have to be made, or made again
+
+Written on 1 January 2027, after the series of part 2 ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53151505263)) and before this one was started.
+
+**What happened.** On the fifth machine the power was cut at `mark-used`, and then the lab could not start QEMU again. QEMU ended without a word, and no new console was written. So nobody knows whether this machine would have come back. It stayed off, and at the 12 steps after it, `modules` to `sandboxes`, no power was ever cut. The lab had tried to start QEMU once, about 30 ms after it had killed the old one. Most likely the old one still held the disk or the network card. The same was seen in [two probes before](FINDINGS.md#a-power-cut-right-after-prepare), and the script for cuts after `prepare` tries again since. `cut.sh` did not. Now it does, and it writes down each try.
+
+**What is done about it.** One more machine cuts at `mark-used modules settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes`, with the same version of the tool, `790d4f6`.
+
+- The rows of the first series stay and count as bad. The bar "all 43 cuts are good" was **not met by it**, whatever comes now.
+- The new runs are listed as made later. Each of them is counted, good or bad, and none is made a third time.
+- If a machine does not come back although QEMU runs, or a row is missing, that is a fault of the tool or the system, and the work stops there.

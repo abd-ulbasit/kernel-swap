@@ -30,7 +30,9 @@ fi
 "$PY" -I "$R/lab/k3s/watch.py" "$R/vm/serial.log" "$pid" "$word" "$later" 240 > "$O/cut.txt" 2> "$O/watch.err" & w=$!; until grep -q watching "$O/watch.err"; do sleep .05; done
 $vm ssh "nohup kernel-swap swap --to $K >/root/swap.out 2>&1 </dev/null &"; wait $w; cut=$(cat "$O/cut.txt"); { echo "run $run"; cat "$R/vm/serial.log"; } > "$O/console-before.txt"
 kill $writer 2>/dev/null; wait       # what it noted is whole at any moment, so it can be stopped at any moment
-if [ -n "$cut" ] && [ -z "$kill" ]; then $vm stop > /dev/null 2>&1; start=$(now); $vm start "${args[@]}" > "$O/start.txt" 2>&1; else start=$(now); fi
+# The killed process may still hold the disk or the network card for a moment. So press the button again until QEMU runs, for about 10 s. Whether the machine then boots is not helped by that.
+start=$(now); if [ -n "$cut" ] && [ -z "$kill" ]; then $vm stop > /dev/null 2>&1; : > "$O/start.txt"
+  for n in $(seq 1 200); do start=$(now); $vm start "${args[@]}" >> "$O/start.txt" 2>&1 && break; echo "try $n ended with $?" >> "$O/start.txt"; sleep .05; done; fi
 old=$(jq -r .boot "$O/before.json"); ids=$(jq -c '[.pods[].containers[][0]]' "$O/before.json")
 for n in $(seq 1 240); do sleep 1; facts > "$O/after.json" || continue      # an old container among them never goes away, so do not wait for that: the judge will say it
   jq -e --arg b "$old" --argjson ids "$ids" '.boot != $b and .dns == "10.43.0.1" and .web == "404" and (.rules | length > 0) and (.pods | length == 9 and all(.ready)) and ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length)' "$O/after.json" >/dev/null && break; done

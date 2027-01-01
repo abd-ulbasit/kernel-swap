@@ -9,7 +9,8 @@ from test_cut import GOOD
 VM = r'''#!/bin/bash
 D=$(cd "$(dirname "$0")/.." && pwd); line() { echo "1.0 [ 2.0] kernel-swap: step $1" >> "$D/vm/serial.log"; }
 case "$1 $2" in
-stop*|start*) echo "$*" >> "$D/calls"; [ "$1" = start ] && touch "$D/booted";;
+start*) echo x >> "$D/tries"; [ "$(wc -l < "$D/tries")" -gt "${REFUSE:-0}" ] || exit 1; echo "$*" >> "$D/calls"; echo "started"; touch "$D/booted";;
+stop*) echo "$*" >> "$D/calls";;
 *facts.sh*jq*) ;;
 *facts.sh*) f=before; [ -e "$D/booted" ] && f=after; cat "$D/$f.json";;
 *kill9.sh*) echo "$2" >> "$D/calls";;
@@ -37,7 +38,7 @@ else:
     with open(state) as h: n = json.load(h)["confirmed"]
     note(sys.argv[4], dict(run=RUN, confirmed=n, found=n, result="ok"))
 '''
-CASES = dict(good=("wrote-mark-done", {}), little=("wrote-mark-done", dict(MORE="5", IMAGES="0")), ssh=("wrote-mark-done", dict(IMAGES="ssh: no route")), other=("wrote-record", {}))
+CASES = dict(good=("wrote-mark-done", {}), little=("wrote-mark-done", dict(MORE="5", IMAGES="0")), ssh=("wrote-mark-done", dict(IMAGES="ssh: no route")), other=("wrote-record", {}), held=("wrote-mark-done", dict(REFUSE="3")))
 def end(p):
     "cut.sh and everything it left running: a broken one waits for minutes"
     with contextlib.suppress(ProcessLookupError): os.killpg(p.pid, signal.SIGKILL)
@@ -84,6 +85,10 @@ class Cut(unittest.TestCase):
         self.assertEqual((r.returncode, m["wrote"], m["cpus"]), (0, dict(paused=40, at_cut=90, images=12), "0-3"), r.stdout + r.stderr); self.assertGreater(m["ready"] - m["start"], .5)      # the pretend machine needs a second
         self.assertTrue(o.endswith("aarch64-wrote-mark-done-1.5-1"), o)
         with open(d + "/calls") as h: self.assertIn("kill9.sh boot mark-done 20 pause", h.read())
+    def test_the_old_machine_lets_go_late(self):
+        "On 1 January 2027 QEMU did not start once, about 30 ms after the kill, and it said nothing. The machine stayed off, and the cuts after it cut nothing."
+        r, _, o = self.done["held"]; self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with open(o + "/start.txt") as h: self.assertEqual(h.read(), "try 1 ended with 1\ntry 2 ended with 1\ntry 3 ended with 1\nstarted\n")
     def test_wrote_proves_nothing(self):
         r = self.done["little"][0]; self.assertEqual(r.returncode, 1); self.assertIn("only 5 commits", r.stdout); self.assertIn("no images", r.stdout)
     def test_no_count_of_images(self):
