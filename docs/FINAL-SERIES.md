@@ -69,3 +69,22 @@ All rows of both groups go into the main tables. Swaps under load get two rows t
 - **A job that ends early** because of this lab's own time limit, or because a machine hangs, counts as a bad run with its cause.
 
 **One correction.** "They end with the old kernel in all three ways" is too short. A reboot and `systemctl kexec` stop the eight programs at the start of the shutdown, as any shutdown does. A swap does not stop them, so they write until the machine is frozen. This comes from reading the scripts and systemd's manual, it was not measured.
+
+## A third group: ten power cuts that never started
+
+1 January 2027, 12:00 (07:00 UTC). Written **after** the results of both groups above had been read, and before any of these runs was started.
+
+**What happened.** Machine 6, with the power cuts before the jump, was ended by our own limit of 75 minutes. By then one cut was good (`check`), six were bad, a seventh was under way (`hold`), and ten had never started. Nothing hung. The first cut came 8 s after the tool had been put on the machine. After it all nine pods were there and ready, and Postgres took thousands of writes. But `kernel-swap swap` did not start any more: its first line, `step check`, is in none of the later consoles. And the two units that `kernel-swap prepare` enables did not start at the next boot. So each later "cut" waited in vain for a swap, for about 11 minutes.
+
+**What we think is behind it,** and have not shown yet: the cut took away what was not safe on the disk. That would be a fault of the lab, which copies the program without a `sync`, and a fault of the tool, whose `prepare` makes its files safe but not the links that enable the units.
+
+**The seven runs stay in the tables as bad,** the one under way too. The cuts below do not replace them, they stand beside them.
+
+**The runs,** on the same commit, branch `final-9f3f9d8`:
+
+12. `reboot` and then cut at `reread facts save seal jump early-hold boot-hold read-plan mark-used modules`. These are the ten that never started.
+13. `reboot` and then cut at `note weights images load begin-work stop-k3s hold`. These are the seven once more.
+
+The reboot in front shuts the machine down in order, so the program and the units are safe on the disk. Both reboots count in the main table like all others, whatever they show. The rules above stay as they are.
+
+**A probe for the cause,** not part of the series: the branch `probe-prepare` has the same tool and one more script, [prepcut.sh](https://github.com/abd-ulbasit/kernel-swap/blob/probe-prepare/lab/k3s/prepcut.sh). It installs the tool as the lab does and cuts the power 8 s later, five times as it is and three times with a `sync` after it. If nothing is lost in the first five, the cause stays a guess, and will be called so.
