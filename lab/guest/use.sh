@@ -5,6 +5,7 @@
 set -u; K=${K:-k3s kubectl}; bad=0   # K=false: every line must be BAD, to see that each of them can be
 want() { local got; got=$("${@:3}" 2>&1); if [[ $got == *"$2"* ]]; then echo "ok   $1"; else echo "BAD  $1: wanted '$2', got '${got:0:300}'"; bad=1; fi; }
 until_ready() { for _ in $(seq 1 60); do [ "$($K get pod "$1" -o 'jsonpath={.status.containerStatuses[0].ready}' 2>/dev/null)" = true ] && echo ready && return; sleep 1; done; echo "not there after 60 s"; }
+for _ in $(seq 1 90); do $K top pod -n default > /dev/null 2>&1 && break; sleep 2; done      # metrics come last after a start of k3s, about a minute after the pods
 marks=$(jq -r .Outcome /var/lib/kernel-swap-log/result.json); want "a swap came before this" ok echo "$marks"
 podinfo=$($K get pod -l app.kubernetes.io/name=podinfo -o 'jsonpath={.items[0].metadata.name}')
 sql() { $K exec postgres-0 -- psql -U postgres -Atc "$1"; }
