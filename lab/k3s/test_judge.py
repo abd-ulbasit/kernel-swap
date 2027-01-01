@@ -1,23 +1,29 @@
 # Every kind of broken result must be called broken. One good result is built here, then damaged in one place at a time.
-import copy, json, os, sys, tempfile, unittest
+import copy, json, os, random, re, subprocess, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import judge
 PODS = "coredns local-path-provisioner memory metrics-server podinfo postgres svclb-traefik traefik valkey".split()
-def pod(name, i): return dict(ns="x", name=f"{name}-{i}", uid=f"u{i}", phase="Running", ready=True, ip=f"10.42.0.{i}", containers=[[f"c{i}", 0]])
-def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slow=[[8.0, 12.5]], error="", at=.1, last_at=60)
-GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"c{i} pipe pipe" for i in range(9)], log=[1, 40, 40], pods=[pod(n, i) for i, n in enumerate(PODS)]),
-            after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"c{i} pipe pipe" for i in range(9)], log=[1, 100, 100], pods=[pod(n, i) for i, n in enumerate(PODS)]),
-            clients=dict(start=1000.0, seconds=60, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres", "push")}}, new={a: dict(failed_from="start", changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
+def pod(name, i): return dict(ns="x", name=f"{name}-{i}", uid=f"u{i}", phase="Running", ready=True, ip=f"10.42.0.{i}", containers=[[f"containerd://c{i}", 0]] + [[f"containerd://d{i}", 0]] * (name == "memory"))      # the memory pod has two
+TASKS = [f"c{i}" for i in range(9)] + ["d2"]
+def renew(a):
+    "after a restart every container is new, and so the ones that run"
+    for p in a["pods"]:
+        for c in p["containers"]: c[0] = c[0].replace("//", "//n")
+    a["output"] = [f"n{x} pipe pipe" for x in TASKS]
+def held(): return dict(good=500, first=1, last=500, id="a", ids=1, holes=0, slow=[[8.0, 12.5]], error="", at=.1, last_at=140)
+GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"{x} pipe pipe" for x in TASKS], log=[1, 40, 40, 0], pods=[pod(n, i) for i, n in enumerate(PODS)]),
+            after=dict(kernel="7.3.11-300.fc45.x86_64", boot="b2", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP", "10.42.0.7 iptables-nft -A PREROUTING -j DNAT"], dns="10.43.0.1", web="404", cpus="0-3", output=[f"{x} pipe pipe" for x in TASKS], log=[1, 100, 100, 0], pods=[pod(n, i) for i, n in enumerate(PODS)]),
+            clients=dict(start=1000.0, seconds=140, held={"memory": dict(held(), crc=["crc-ok", "crc-ok"]), **{a: held() for a in ("podinfo", "valkey", "postgres", "push")}}, new={a: dict(failed_from="start", changes=[[.2, True], [8.1, False], [20.0, True]]) for a in ("memory", "podinfo", "valkey", "postgres")}),
             marks=dict(trigger=1008.0, ready=1025.0, to="7.3.11-300.fc45.x86_64", cpus="0-3", verify=dict(result="ok", changes=[])),
             left=dict(images=0, hold=0, criu_tables=0, paused=0, failed_units=[], plan=[], id="kernelswap.id=ab"))
 class T(unittest.TestCase):
-    def run_it(self, way="swap", drop=(), **change):
+    def run_it(self, way="swap", drop=(), raw={}, **change):
         d = copy.deepcopy(GOOD)
         for k, f in change.items(): f(d[k])
         with tempfile.TemporaryDirectory() as t:
             for k, v in d.items():
                 if k not in drop:
-                    with open(f"{t}/{k}.json", "w") as h: json.dump(v, h)
+                    with open(f"{t}/{k}.json", "w", encoding="latin1") as h: h.write(raw[k]) if k in raw else json.dump(v, h)
             return judge.judge(t, way)
     def bad(self, word, way="swap", **k):
         r = self.run_it(way, **k); self.assertNotEqual(r["result"], "ok", word); self.assertIn(word, r["result"])
@@ -47,7 +53,7 @@ class T(unittest.TestCase):
             with self.subTest(said): self.bad("does not report", **self.failed(said=said))
         self.bad("does not report", **{**self.failed(), "marks": lambda m: None}); self.bad("another boot", **self.failed(after=lambda a: a.update(boot="b2"))); self.bad("left behind", **self.failed(left=lambda l: l.update(paused=1)))
         self.bad("pods unchanged 8", **self.failed(after=lambda a: a["pods"][3].update(uid="new"))); self.bad("no left", drop=("left",), **self.failed()); self.bad("not good", **self.failed(clients=lambda c: c["held"]["memory"].update(crc=["crc-ok", "CRC-BAD"])))
-        for name, changes in (("never worked", [[.2, False]]), ("nothing seen", []), ("still down", [[.2, True], [9, False]])):
+        for name, changes in (("never worked", [[.2, False]]), ("nothing seen", []), ("still down", [[.2, True], [9, False]]), ("down since long before", [[-9, True], [-5, False]])):
             with self.subTest(name): self.bad("valkey: new", **self.failed(clients=lambda c: c["new"]["valkey"].update(changes=changes)))
         self.assertEqual(self.run_it(**self.failed(clients=lambda c: c["new"]["valkey"].update(changes=[[.2, True], [9, False], [10.5, True]])))["outage_s"], 1.5)
         self.bad("slow 1 more", **self.failed(clients=lambda c: c["held"]["valkey"].update(slow=[[45, 1.5]])))
@@ -57,7 +63,7 @@ class T(unittest.TestCase):
     def test_killed(self):
         r = self.run_it(**self.killed()); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"]), ("ok", 9, 5, 12.5))
         self.bad("another boot", **self.killed(after=lambda a: a.update(boot="b2")))
-        self.bad("pods unchanged 8", **self.killed(after=lambda a: a["pods"][3].update(uid="new"))); self.bad("log lines", **self.killed(after=lambda a: a.update(log=[1, 100, 99])))
+        self.bad("pods unchanged 8", **self.killed(after=lambda a: a["pods"][3].update(uid="new"))); self.bad("log lines", **self.killed(after=lambda a: a.update(log=[1, 100, 99, 0])))
         self.bad("held connections", **self.killed(clients=lambda c: c["held"]["valkey"].update(error="reset"))); self.bad("no gap", **self.killed(clients=lambda c: c["held"]["valkey"].update(slow=[])))
         self.bad("checksum", **self.killed(clients=lambda c: c["held"]["memory"].update(crc=["crc-ok", "crc-bad"])))
         for k, v in dict(images=3, hold=1, criu_tables=2, paused=1, failed_units=["k3s.service"], plan=["used"]).items():
@@ -71,11 +77,11 @@ class T(unittest.TestCase):
     def test_no_new_boot(self): self.bad("boot", after=lambda a: a.update(boot="b1"))
     def test_lost_cpus(self): self.bad("cpus", after=lambda a: a.update(cpus="0"))
     def test_missing_pod_before(self): self.bad("expected", before=lambda b: b["pods"].pop(), after=lambda b: b["pods"].pop())
-    def test_lost_pod(self): self.bad("pods", after=lambda a: a["pods"].pop(3))
+    def test_lost_pod(self): self.bad("pods unchanged 8 of 9, now 8", after=lambda a: a["pods"].pop(3))
     def test_pod_with_other(self):
         for name, f in dict(uid=lambda p: p.update(uid="z"), ip=lambda p: p.update(ip="1.1.1.1"), container=lambda p: p["containers"][0].__setitem__(0, "z"), restart=lambda p: p["containers"][0].__setitem__(1, 1), notready=lambda p: p.update(ready=False)).items():
             with self.subTest(name): self.bad("pods", after=lambda a: f(a["pods"][2]))
-    def test_extra_pod(self): self.bad("pods", after=lambda a: a["pods"].append(pod("podinfo", 99)))
+    def test_extra_pod(self): self.bad("pods unchanged 9 of 9, now 10", after=lambda a: a["pods"].append(pod("podinfo", 99)))
     def test_connection(self):
         for name, c in dict(cut=dict(error="EOFError"), hole=dict(holes=1), other_process=dict(ids=2), stopped_early=dict(last_at=30), few=dict(good=3), never=dict(good=0, slow=[], first=None)).items():
             with self.subTest(name): self.bad("held", clients=lambda x: x["held"]["valkey"].update(c))
@@ -112,14 +118,14 @@ class T(unittest.TestCase):
             with self.subTest(when): self.bad(when + ": output", **{when: lambda f: f["output"].__setitem__(3, "c3 pipe /dev/null")}); self.bad(when + ": output", **{when: lambda f: f["output"].pop()})
         self.bad("after: output", "kexec", after=lambda f: f["output"].__setitem__(3, "c3 /dev/null pipe"))
     def test_log_goes_on(self):
-        for log in ([1, 99, 99], [1, 101, 100], [2, 101, 100], [2, 101, 101], [0, 0, 0], [1, 40, 40]):
+        for log in ([1, 99, 99, 0], [1, 101, 100, 0], [2, 101, 100, 0], [2, 101, 101, 0], [0, 0, 0, 0], [1, 40, 40, 0]):
             with self.subTest(log): self.bad("log lines", after=lambda f: f.update(log=log))
     def test_dns_and_web(self):
         for k in ("before", "after"):
             with self.subTest(k): self.bad(k + ": coredns", **{k: lambda f: f.update(dns="TimeoutError")}); self.bad("traefik 000", **{k: lambda f: f.update(web="000")})
     def test_tool_must_agree(self): self.bad("the tool itself says", marks=lambda m: m.update(verify=dict(result="1 change"))); self.bad("the tool itself says", marks=lambda m: m.update(verify={}))
     def test_limits_of_a_held_connection(self):
-        self.bad("held", clients=lambda c: c["held"]["valkey"].update(good=50)); self.bad("held", clients=lambda c: c["held"]["valkey"].update(last_at=55)); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(good=51, last_at=55.1))["result"], "ok")
+        self.bad("held", clients=lambda c: c["held"]["valkey"].update(good=50, last=50)); self.bad("held", clients=lambda c: c["held"]["valkey"].update(last_at=135)); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(good=51, last=51, last_at=135.1))["result"], "ok")
     def test_a_stalled_client_is_a_hint_and_no_excuse(self):
         slow = lambda c: (c["held"]["valkey"]["slow"].append([45, 1.5]), c.update(stalls=[[45, 1.5]]))
         self.bad("valkey: slow 1 more times; the client's own computer stood still 1 times", clients=slow)
@@ -136,14 +142,94 @@ class T(unittest.TestCase):
     def test_gap_before_the_trigger(self): self.bad("slow", clients=lambda x: x["held"]["podinfo"]["slow"].insert(0, [2.0, 3.0]))
     def test_new_connections_never_back(self): self.bad("new", clients=lambda x: x["new"]["podinfo"]["changes"].pop())
     def test_new_connections_flap(self):
-        r = self.run_it(clients=lambda x: x["new"]["podinfo"]["changes"].extend([[30.0, False], [33.0, True]])); self.assertEqual(r["outage_s"], 24.9)
+        self.bad("podinfo: new connections stopped 2 times", clients=lambda x: x["new"]["podinfo"]["changes"].extend([[60.0, False], [63.0, True]]))
     def test_reboot_needs_no_same_pods_but_all_ready(self):
-        cut = lambda x: [h.update(error="EOFError") for h in x["held"].values()]; new = lambda a: [p["containers"].__setitem__(0, ["n" + p["uid"], 1]) for p in a["pods"]]
+        cut = lambda x: [h.update(error="EOFError") for h in x["held"].values()]; new = renew
         r = self.run_it("reboot", clients=cut, after=new); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"]), ("ok", 0, 0, ""))
         lost = lambda c: (cut(c), c["held"]["memory"].update(crc=["crc-ok"])); self.assertEqual(self.run_it("reboot", clients=lost, after=new)["result"], "ok")   # memory is lost in a reboot, that is no fault
         self.bad("stale", "reboot", clients=cut)   # after a reboot the API repeats the old status for a while
-        self.bad("pods", "reboot", clients=cut, after=lambda a: (new(a), a["pods"][0].update(ready=False))); self.bad("pods", "reboot", clients=cut, after=lambda a: (new(a), a["pods"].pop()))
+        self.bad("pods not all ready", "reboot", clients=cut, after=lambda a: (new(a), a["pods"][0].update(ready=False))); self.bad("pods not all ready", "reboot", clients=cut, after=lambda a: (new(a), a["pods"].pop()))
         self.assertEqual(self.run_it("reboot", clients=cut, after=lambda a: (new(a), a.update(kernel=GOOD["before"]["kernel"])))["result"], "ok"); self.bad("boot", "reboot", clients=cut, after=lambda a: (new(a), a.update(boot="b1")))
     def test_unknown_way(self):
         with self.assertRaises(SystemExit): self.run_it("magic")
+
+    # From the third review: each of these was called good, or ended without a row.
+    def test_old_container_runs_beside_the_new(self):
+        self.bad("after: output", after=lambda a: a["output"].append("old pipe pipe"))
+        self.bad("after: output", after=lambda a: a["output"].__setitem__(3, "old pipe pipe"))       # the right number, but not the pods'
+        self.bad("before: output", before=lambda a: a["output"].__setitem__(9, "c0 pipe pipe"))
+    def test_client_watched_long_enough(self):
+        short = lambda n: lambda c: (c.update(seconds=n), [h.update(last_at=n) for h in c["held"].values()])
+        self.bad("watched only 114.9 s", clients=short(139.9)); self.assertEqual(self.run_it(clients=short(140.0))["result"], "ok")
+        for way in (self.killed, self.failed):
+            k = way(); c = k.pop("clients", lambda x: None); self.bad("watched only", **k, clients=lambda x: (c(x), short(100)(x)))
+        cut = lambda x: (short(40)(x), [h.update(error="EOFError") for h in x["held"].values()])
+        self.assertEqual(self.run_it("reboot", clients=cut, after=renew)["result"], "ok")               # a baseline may be watched for less
+    def test_swap_leaves_nothing(self):
+        for k, v in dict(images=9, hold=1, criu_tables=3, paused=2, failed_units=["k3s.service"], plan=["used"]).items():
+            with self.subTest(k): self.bad("left behind: " + k, left=lambda l: l.update({k: v}))
+        self.assertEqual(self.run_it(drop=("left",))["result"], "ok")                                   # runs from before it was looked at
+        self.bad("no left", left=lambda l: None, raw=dict(left=""))
+        cut = lambda x: [h.update(error="EOFError") for h in x["held"].values()]
+        self.assertEqual(self.run_it("reboot", clients=cut, after=renew, left=lambda l: l.update(images=1))["result"], "ok")      # run.sh looks only where pods live on
+    def test_second_outage_and_slow_start(self):
+        flap = lambda c: c["new"]["valkey"].update(changes=[[.2, True], [9, False], [10.5, True], [60, False], [140, True]])
+        self.bad("valkey: new connections stopped 2 times", clients=flap); self.bad("valkey: new connections stopped 2 times", **self.failed(clients=flap))
+        late = lambda n: dict(marks=lambda m: m.update(ready=m["trigger"] + n), clients=lambda c: (c.update(seconds=900), [h.update(last_at=900) for h in c["held"].values()]))
+        self.assertEqual(self.run_it(**late(600))["result"], "ok"); self.bad("ready only after 600.1 s", **late(600.1))
+    def test_log_lines_out_of_order(self):
+        self.bad("1 log lines out of order after", after=lambda a: a.update(log=[1, 100, 100, 1]))
+        self.bad("2 log lines out of order before", before=lambda a: a.update(log=[1, 40, 40, 2]))
+        self.assertEqual(self.run_it(before=lambda a: a.update(log=[1, 40, 40]), after=lambda a: a.update(log=[1, 100, 100]))["result"], "ok")
+    def test_awk_of_facts(self):
+        with open(os.path.join(os.path.dirname(judge.__file__), "facts.sh")) as h: awk = re.search(r"awk '(/\^line [^']*)'", h.read())[1]
+        for lines, want in (("1 2 3 4", [1, 4, 4, 0]), ("1 2 3 3 5", [1, 5, 5, 2]), ("1 3 2 4", [1, 4, 4, 3]), ("5 6", [5, 6, 2, 0]), ("", [0, 0, 0, 0])):
+            with self.subTest(lines): self.assertEqual(json.loads(subprocess.run(["awk", awk], input="".join(f"line {n}\n" for n in lines.split()) + "noise\n", capture_output=True, text=True, check=True).stdout), want)
+    def test_attempt_that_was_running_at_the_command(self):
+        running = lambda at: lambda c: c["new"]["valkey"].update(changes=[[.2, True], [at, False], [20.0, True]])
+        r = self.run_it(clients=running(7.95)); self.assertEqual((r["result"], r["outage_s"]), ("ok", 12.1))
+        self.assertEqual(self.run_it(clients=running(-1.9))["result"], "ok")
+        self.bad("valkey: new connections", clients=running(-2.1))                                  # more than 10 s before: it failed by itself
+        self.bad("valkey: new connections", clients=lambda c: c["new"]["valkey"].update(changes=[[1.0, False], [7.0, True]]))       # over before the command
+    def test_files_that_contradict_each_other(self):
+        self.bad("held", clients=lambda c: c["held"]["valkey"].update(last=1000)); self.bad("held", clients=lambda c: c["held"]["valkey"].update(good=100))
+        self.bad("push stream", clients=lambda c: c["held"]["push"].update(id="77@other"))
+    def test_odd_files_give_a_row(self):
+        for k, v in (("before", "{}"), ("after", "null"), ("after", "[1]"), ("clients", '{"start": "x"}'), ("marks", "7")):
+            with self.subTest(k=k, v=v): self.bad("cannot be judged", raw={k: v})
+        for v in ("", "{", b"\xff".decode("latin1")):
+            with self.subTest(v): self.bad("no after", raw=dict(after=v))
+    def test_fuzz(self):
+        "Whatever is in the files, there is a row and no exception."
+        odd = (None, True, -1, 0, 3.5, 1e308, "", "x", "\ud800", [], [None], ["x", 1], {}, {"x": 1})
+        def spots(x, path=()):
+            yield path
+            for k, v in (x.items() if isinstance(x, dict) else enumerate(x) if isinstance(x, list) else ()): yield from spots(v, (*path, k))
+        rnd = random.Random(7); all_spots = [p for p in spots(GOOD) if p]
+        with tempfile.TemporaryDirectory() as t:
+            for n in range(1200):
+                d = copy.deepcopy(GOOD); path = rnd.choice(all_spots); x = d
+                for k in path[:-1]: x = x[k]
+                if len(path) > 1 and rnd.random() < .2: del x[path[-1]]
+                else: x[path[-1]] = rnd.choice(odd)
+                for k, v in d.items():
+                    with open(f"{t}/{k}.json", "w") as h: json.dump(v, h)
+                way = rnd.choice(("swap", "killed", "failed", "reboot", "kexec"))
+                try: r = judge.judge(t, way); r["result"].encode(); str(r).encode()
+                except Exception as e: self.fail((n, way, path, x if len(path) == 1 else x, repr(e)))
+    def test_a_row_even_for_odd_files(self):
+        with tempfile.TemporaryDirectory() as t:
+            for k in GOOD:
+                with open(f"{t}/{k}.json", "w") as h: h.write("{}")
+            r = subprocess.run([sys.executable, "-I", judge.__file__, t, "r1", "swap", t + "/x.csv"], capture_output=True, text=True); self.assertEqual(r.returncode, 1, r.stderr)
+            with open(t + "/x.csv") as h: self.assertIn("r1,swap,cannot be judged", h.read())
+    # From mutants that lived.
+    def test_rules_of_a_killed_run(self): self.bad("firewall rules", **self.killed(after=lambda a: a["rules"].__setitem__(0, "x")))
+    def test_kexec_is_checked_too(self):
+        cut = lambda x: [h.update(error="EOFError") for h in x["held"].values()]
+        new = lambda f: lambda a: (renew(a), f(a))
+        self.assertEqual(self.run_it("kexec", clients=cut, after=new(lambda a: None))["result"], "ok")
+        for word, f in (("same kernel", lambda a: a.update(kernel=GOOD["before"]["kernel"])), ("wanted", lambda a: a.update(kernel="7.3.10-1")), ("cpus 0 after", lambda a: a.update(cpus="0")), ("after: coredns", lambda a: a.update(dns="TimeoutError"))):
+            with self.subTest(word): self.bad(word, "kexec", clients=cut, after=new(f))
+    def test_swap_with_no_count_still_needs_a_gap(self): self.bad("no gap", clients=lambda c: [h.update(slow=[]) for h in c["held"].values()], marks=lambda m: m.update(killed=None))
 if __name__ == "__main__": unittest.main()

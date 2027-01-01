@@ -7,7 +7,7 @@ import collections, csv, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 VERSION = "8a129e0"
 MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
-WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", busy="swap while eight programs write to the disk", kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed")
+WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", busy="swap while eight programs write to the disk", kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed", full="one pod cannot be saved: the disk is full")
 def rows(name):
     with open(os.path.join(R, name), newline="") as h: return list(csv.DictReader(h))
 def chosen(name, earlier): return [r for r in rows(name) if (r["version"] != VERSION) == earlier]
@@ -35,6 +35,7 @@ def held(ok):
     return ", ".join(f"{k} of 5" if k in (0, 5) else f"in {v} older run{'s' * (v > 1)} {k} of {k}" for k, v in sorted(n.items(), reverse=True))
 def k3s(ways=WAYS, earlier=False):
     out = ["| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |", "|---|---|---|---|---|---|---|---|"]
+    if new := {way(r) for r in rows("k3s.csv")} - set(WAYS): sys.exit(f"k3s.csv has runs of a kind without a name in WAYS: {new}")      # or they would be missing without a word
     rs = [r for r in chosen("k3s.csv", earlier) if way(r) in ways]; rs.sort(key=lambda r: (r["run"].split("-")[0] != "x86_64", list(WAYS).index(way(r))))
     for (arch, w), rs in grouped(rs, lambda r: (r["run"].split("-")[0], way(r))):
         ok = good(rs); pods = sorted({r["pods_same"] for r in ok})
@@ -51,7 +52,7 @@ def cuts_earlier(): return cuts(True)
 def cuts(earlier=False):
     out = ["| The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |", "|---|---|---|---|---|"]
     for (step, delay), rs in grouped(chosen("cuts.csv", earlier), lambda r: (r["step"], r["delay_s"])):
-        ok = good(rs); kind, _, at = step.partition("-"); step = f"none: `kill -9` of the tool at `{at}`" if kind == "killed" else f"none: CRIU is killed at `{at}`, so one pod cannot be restored" if kind == "failed" else "`after`: a finished swap" if step == "after" else f"`{step}`"; n = sorted(int(r["commits"]) for r in ok)
+        ok = good(rs); kind, _, at = step.partition("-"); step = f"none: `kill -9` of the tool at `{at}`" if kind == "killed" else f"none: CRIU is killed at `{at}`, so one pod cannot be restored" if kind == "failed" else f"`{at}`, after the database wrote on for a while" if kind == "wrote" else "`after`: a finished swap" if step == "after" else f"`{step}`"; n = sorted(int(r["commits"]) for r in ok)
         out.append(f"| {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def fill(old):

@@ -16,7 +16,7 @@ up) $K create configmap odd --from-file="$D/odd.py" --dry-run=client -o yaml | $
     # The two that talk count only once they are connected, and the first try may be lost while the Service is new.
     for p in $($K get pods -l odd=talk -o name); do for _ in $(seq 1 90); do $K logs "$p" 2>/dev/null | grep -q " ok$" && break; sleep 1; done; $K logs "$p" | grep -q " ok$" || { echo "BAD  $p does not talk"; why; exit 1; }; done
     sleep 3; ids > "$D/odd-before.txt"; cat "$D/odd-before.txt"; uname -r > "$D/odd-kernel.txt";;
-look) says=$(jq -r .Outcome /var/lib/kernel-swap-log/result.json); [ "$says" = ok ] && echo "ok   the tool says ok" || { echo "BAD  the tool says $says"; bad=1; }
+look) says=$(jq -r .Outcome /var/lib/kernel-swap-log/result.json); [[ $says = ok || $says = "ok, but 1 of the programs ended right after the restore" ]] && echo "ok   the tool says $says" || { echo "BAD  the tool says $says"; bad=1; }
     [ "$(uname -r)" != "$(cat "$D/odd-kernel.txt")" ] && echo "ok   another kernel, $(uname -r)" || { echo "BAD  still the same kernel"; bad=1; }
     ids > "$D/odd-after.txt"
     while IFS=$'\t' read -r pod name id restarts _; do
@@ -26,8 +26,8 @@ look) says=$(jq -r .Outcome /var/lib/kernel-swap-log/result.json); [ "$says" = o
         [ -n "$end" ] && echo "ok   $end" || { echo "BAD  $pod: no word of it in the tool's log since the last jump"; bad=1; }; continue; fi
       if [[ $pod == odd-talk-* ]]; then
         # TCP tries again 3 s after the restore, then after 6 and 12 s more. So no silence may be longer than 3 s from the opening on, however long the
-        # restore took. The pod's clock goes on from the old kernel, and the kernel knows by how much. A clock that somebody sets plays no part in this.
-        ahead=$(awk '$1 == "boottime" { print $2 + $3 / 1e9 }' "${PROC:-/proc}/$(pgrep -f "odd.py talk" | head -1)/timens_offsets")
+        # restore took. The clock of each container goes on from the old kernel, and the kernel knows by how much: each has its own offset. A clock that somebody sets plays no part in this.
+        ahead=$(awk '$1 == "boottime" { print $2 + $3 / 1e9 }' "${PROC:-/proc}/$(cat "${TASKS:-/run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io}/${id##*/}/init.pid")/timens_offsets")
         read -r heard silence < <($K logs "$pod" -c "$name" | awk -v t="$(awk -v a="$ahead" '/step open$/ { o = $1 } END { print a + o }' "$LOG")" '/^heard the other at/ && $5 >= t { n++; if ($5 - t > most) most = $5 - t; t = $5 } END { printf "%d %.1f\n", n, most }')
         text="$pod heard the other $heard times after the traffic was open, the longest silence was $silence s"
         awk -v n="$heard" -v s="$silence" 'BEGIN { exit n < 100 || s > 3.3 }' && echo "ok   $text" || { echo "BAD  $text"; bad=1; }; fi

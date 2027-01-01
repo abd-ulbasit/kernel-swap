@@ -19,6 +19,10 @@ class Test(unittest.TestCase):
         lines = table.k3s().splitlines()[2:]; self.assertEqual([l.split(" | ")[1] for l in lines], [table.WAYS[w] for w in ("reboot", "swap", "kill", "busy")])
         self.assertEqual(lines[1], "| x86_64 | **swap** | 2 of 3 | 9 of 9 | 5 of 5 | 2.0 (1 runs) | 3.0 to 4.0 | 21.0 to 23.4 |"); self.assertIn("| 0 of 9 | 0 of 5 |  |  | 88.0 |", lines[0])
         self.assertEqual(table.cuts().splitlines()[2:], ["| `seal` | 0 | 2 of 3 | 20 to 30 | 8.0 to 9.0 |", "| none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 6 | 7.0 |"])
+    def test_no_kind_of_run_is_left_out(self):
+        self.write("k3s.csv", K3S, ["aarch64-full-save-1 failed ok a>a 0-3 9 5 1 1 9"]); self.assertIn("the disk is full", table.k3s())
+        self.write("k3s.csv", K3S, ["aarch64-new-1 swap ok a>b 0-3 9 5 1 1 9"]); self.assertRaises(SystemExit, table.k3s)
+        self.write("cuts.csv", "run step delay_s result kernels commits ready_s".split(), ["x-wrote-nudge-12-1 wrote-nudge 12 ok a>a 30 9"]); self.assertIn("| `nudge`, after the database wrote on for a while | 12 |", table.cuts())
     def test_four_kept_of_four_is_not_a_lost_one(self):
         rows = lambda *n: [dict(held_same=str(i)) for i in n]
         self.assertEqual(table.held(rows(4, 5, 5)), "5 of 5, in 1 older run 4 of 4"); self.assertEqual(table.held(rows(4, 4)), "in 2 older runs 4 of 4"); self.assertEqual(table.held(rows(0)), "0 of 5"); self.assertEqual(table.held([]), "")

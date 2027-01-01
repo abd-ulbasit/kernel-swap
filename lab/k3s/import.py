@@ -38,12 +38,14 @@ def check(results=R):
     bad, seen, old = [], 0, 0
     for r in rows(os.path.join(results, "k3s.csv")):
         d = os.path.join(results, "raw-k3s", r["run"])
-        with open(os.path.join(d, "before.json")) as h: new = "output" in json.load(h)
+        try:
+            with open(os.path.join(d, "before.json")) as h: new = "output" in json.load(h)
+        except (OSError, ValueError, TypeError): new = True      # the judge will say what is wrong with it
         if not new: old += 1; continue
         seen += 1; now = {k: str(v) for k, v in judge.judge(d, r["way"]).items()}
         if now != {k: r[k] for k in now}: bad.append(f"{r['run']}: {now}")
     for r in rows(os.path.join(results, "cuts.csv")):
-        seen += 1; now = {k: str(v) for k, v in cutjudge.judge(os.path.join(results, "raw-cuts", r["run"])).items()}
+        seen += 1; now = {k: str(v) for k, v in cutjudge.judge(os.path.join(results, "raw-cuts", r["run"]), r["step"]).items()}
         if now != {k: r[k] for k in now}: bad.append(f"{r['run']}: {now}")
     print(f"{seen} runs judged again, {old} older ones left out, {len(bad)} differ"); [print(b) for b in bad]; return bad
 if __name__ == "__main__":

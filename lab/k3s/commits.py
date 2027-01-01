@@ -1,4 +1,5 @@
 # Watches a database through a power cut. Phase "write": commits the numbers 1, 2, 3... one by one, and keeps the last one that Postgres confirmed.
+# writer.json beside the state file says when the last commit was, and why the writer stopped if nobody told it to. A writer that died early proves nothing.
 # Phase "check": every confirmed number must still be there, without holes, and nothing may be there twice. A database that went back in time fails.
 # usage: commits.py write <host> <state file> <stop file> | commits.py check <host> <state file> [result.json]
 import json, os, struct, sys, time
@@ -16,14 +17,18 @@ def sql(host, wait):
 if __name__ == "__main__":
     what, host, state = sys.argv[1:4]
     if what == "write":
-        q = sql(host, 200);   # longer than a swap: the same connection must go on afterwards
-        q("drop table if exists cut"); q("create table cut(n int primary key)"); n = 0
+        n, last, why = 0, None, os.path.join(os.path.dirname(state), "writer.json")
+        def note(path, value):                       # whole at any moment: cut.sh kills this program when it likes
+            with open(path + ".new", "w") as h: json.dump(value, h)
+            os.replace(path + ".new", path)
+        def tell(stopped=""): note(why, dict(confirmed=n, last=last, stopped=stopped, at=time.time()))   # by this computer's clock, as the cut
         try:
+            q = sql(host, 200)                       # longer than a swap: the same connection must go on afterwards
+            q("drop table if exists cut"); q("create table cut(n int primary key)"); tell()
             while not os.path.exists(sys.argv[4]):
-                q(f"insert into cut values ({n + 1})"); n += 1
-                with open(state + ".new", "w") as h: json.dump(n, h)
-                os.replace(state + ".new", state); time.sleep(.02)
-        except Exception as e: print("writer stopped at", n, type(e).__name__)
+                q(f"insert into cut values ({n + 1})"); n += 1; last = time.time()
+                note(state, n); tell(); time.sleep(.02)
+        except Exception as e: tell(f"{type(e).__name__}: {e}"[:200]); print("writer stopped at", n, type(e).__name__)
     else:
         with open(state) as h: confirmed = json.load(h)
         end = time.time() + 60

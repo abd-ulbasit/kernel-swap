@@ -122,12 +122,12 @@ One client writes to Postgres all the time and notes every commit that the datab
 | `binds` | 0 | 1 of 1 | 331 | 42.0 |
 | `network` | 0 | 1 of 1 | 415 | 42.3 |
 | `forwarding` | 0 | 1 of 1 | 410 | 41.0 |
-| `iptables` | 0 | 1 of 1 | 401 | 38.8 |
+| `iptables` | 0 | 0 of 1 |  |  |
 | `conntrack` | 0 | 1 of 1 | 418 | 41.4 |
 | `sandboxes` | 0 | 1 of 1 | 449 | 44.2 |
 | `pod-settings` | 0 | 2 of 2 | 370 to 399 | 45.7 to 45.9 |
 | `containers` | 0 | 1 of 1 | 426 | 40.2 |
-| `containers` | 2 | 1 of 1 | 449 | 42.3 |
+| `containers` | 2 | 0 of 1 |  |  |
 | `cgroups` | 0 | 1 of 1 | 352 | 44.7 |
 | `compare` | 0 | 1 of 1 | 398 | 43.7 |
 | `end-work` | 0 | 1 of 1 | 406 | 47.1 |
@@ -162,6 +162,7 @@ The same two tables for all runs before commit `8a129e0`. Do not compare their r
 | aarch64 | swap while eight programs write to the disk | 0 of 1 |  |  |  |  |  |
 | aarch64 | tool killed with `kill -9` before the jump | 3 of 5 | 9 of 9 | 5 of 5 | 2.3 (1 runs) | 3.2 to 3.5 | 14.1 to 26.8 |
 | aarch64 | one pod cannot be saved: CRIU is killed | 0 of 2 |  |  |  |  |  |
+| aarch64 | one pod cannot be saved: the disk is full | 0 of 2 |  |  |  |  |  |
 <!-- end -->
 
 <!-- cuts_earlier -->
@@ -192,7 +193,7 @@ The same two tables for all runs before commit `8a129e0`. Do not compare their r
 | `conntrack` | 0 | 1 of 1 | 425 | 39.0 |
 | `sandboxes` | 0 | 1 of 1 | 434 | 39.9 |
 | `containers` | 0 | 1 of 1 | 434 | 38.6 |
-| `containers` | 2 | 1 of 1 | 469 | 40.0 |
+| `containers` | 2 | 0 of 1 |  |  |
 | `cgroups` | 0 | 1 of 1 | 435 | 40.5 |
 | `compare` | 0 | 1 of 1 | 434 | 39.3 |
 | `end-work` | 0 | 1 of 1 | 433 | 40.1 |
@@ -229,24 +230,27 @@ One fault of the older build could not be shown this way. It brought the semapho
 |---|---|
 | [x86_64-swap-1](../results/raw-k3s/x86_64-swap-1) | entered by hand: the output of podinfo and postgres went to /dev/null from here on. The next run, x86_64-busy-1, found it |
 | [x86_64-busy-1](../results/raw-k3s/x86_64-busy-1) | same boot; same kernel; kernel 7.3.11-300.fc45.x86_64, wanted 7.2.11-300.fc45.x86_64; the tool itself says: {'result': 'the last swap did not end in mark-done: failed before the jump: save: save the pods into /var/lib/kernel-swap: save pod default/podinfo-67ffbb5f6b-n8874, container "podinfo" 71930f |
-| [aarch64-swap-1](../results/raw-k3s/aarch64-swap-1) | log lines [first, last, how many] [1, 67, 67] became [1, 275, 269]; push: slow 9 more times; memory checksum not read before and after; held connections ['push'] |
+| [aarch64-swap-1](../results/raw-k3s/aarch64-swap-1) | log lines [first, last, how many] [1, 67, 67] became [1, 275, 269]; push: slow 9 more times; memory checksum not read before and after; held connections ['push']; memory: new connections stopped 3 times; valkey: new connections stopped 2 times; postgres: new connections stopped 2 times |
 | [aarch64-swap-2](../results/raw-k3s/aarch64-swap-2) | not the expected pods before; log lines [first, last, how many] [1, 633, 621] became [1, 191, 191] |
 | [aarch64-busy-1](../results/raw-k3s/aarch64-busy-1) | memory: waited 102.015 s; podinfo: waited 102.549 s; valkey: waited 103.544 s; postgres: waited 102.551 s; push: waited 101.111 s |
-| [aarch64-kill-seal-1](../results/raw-k3s/aarch64-kill-seal-1) | memory: slow 3 more times; podinfo: slow 3 more times; valkey: slow 2 more times; postgres: slow 3 more times; push: slow 5 more times; memory checksum not read before and after |
+| [aarch64-kill-seal-1](../results/raw-k3s/aarch64-kill-seal-1) | memory: slow 3 more times; podinfo: slow 3 more times; valkey: slow 2 more times; postgres: slow 3 more times; push: slow 5 more times; memory checksum not read before and after; valkey: new connections stopped 2 times; postgres: new connections stopped 2 times |
 | [aarch64-swap-5](../results/raw-k3s/aarch64-swap-5) | memory checksum not read before and after |
 | [aarch64-swap-6](../results/raw-k3s/aarch64-swap-6) | push: slow 1 more times; memory checksum not read before and after |
 | [aarch64-fail-save-1](../results/raw-k3s/aarch64-fail-save-1) | memory: no gap at the swap; memory: slow 1 more times; podinfo: no gap at the swap; podinfo: slow 1 more times; valkey: no gap at the swap; valkey: slow 1 more times; postgres: no gap at the swap; postgres: slow 1 more times; push: no gap at the swap; push: slow 1 more times; memory: new connections |
 | [aarch64-swap-8](../results/raw-k3s/aarch64-swap-8) | memory: slow 1 more times; podinfo: slow 1 more times; valkey: slow 1 more times; postgres: slow 1 more times; push: slow 1 more times |
 | [x86_64-kill-stop-k3s-1](../results/raw-k3s/x86_64-kill-stop-k3s-1) | memory: no gap at the swap; podinfo: no gap at the swap; valkey: no gap at the swap; postgres: no gap at the swap; push: no gap at the swap; memory: new connections []; podinfo: new connections []; valkey: new connections []; postgres: new connections [] |
 | [x86_64-kill-hold-2](../results/raw-k3s/x86_64-kill-hold-2) | -1 programs were killed, not one; another boot |
-| [x86_64-fail-save-1](../results/raw-k3s/x86_64-fail-save-1) | log lines [first, last, how many] [1, 1503, 1503] became [1, 118, 118]; pods unchanged 8 of 9, now 9 |
+| [x86_64-fail-save-1](../results/raw-k3s/x86_64-fail-save-1) | log lines [first, last, how many] [1, 1503, 1503] became [1, 118, 118]; pods unchanged 8 of 9, now 9; memory: new connections stopped 2 times |
 | [aarch64-swap-13](../results/raw-k3s/aarch64-swap-13) | push: slow 1 more times |
 | [aarch64-kill-save-2](../results/raw-k3s/aarch64-kill-save-2) | memory: slow 1 more times; podinfo: slow 1 more times |
 | [aarch64-fail-save-2](../results/raw-k3s/aarch64-fail-save-2) | no after |
 | [aarch64-fail-save-3](../results/raw-k3s/aarch64-fail-save-3) | log lines [first, last, how many] [1, 2558, 2558] became [1, 113, 113]; pods unchanged 8 of 9, now 9 |
 | [aarch64-swap-17](../results/raw-k3s/aarch64-swap-17) | not the expected pods before; pods unchanged 8 of 9, now 9 |
 | [aarch64-full-save-1](../results/raw-k3s/aarch64-full-save-1) | 0 programs were killed, not one |
-| [aarch64-full-save-2](../results/raw-k3s/aarch64-full-save-2) | the tool does not report a failed save: {'When': '2027-01-01T02:21:30.725546212Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot |
+| [aarch64-full-save-2](../results/raw-k3s/aarch64-full-save-2) | the tool does not report a failed save: {'When': '2027-01-01T02:21:30.725546212Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; the client watched only 64.2 s after the pods were ready |
+| [x86_64-containers-2-1](../results/raw-cuts/x86_64-containers-2-1) | the label says containers, but the swap had reached delete |
+| [x86_64-iptables-0-2](../results/raw-cuts/x86_64-iptables-0-2) | after: coredns says 10.43.0.1, traefik 000 |
+| [x86_64-containers-2-2](../results/raw-cuts/x86_64-containers-2-2) | the label says containers, but the swap had reached nudge |
 <!-- end -->
 
 What was behind them. These were faults of the tool, and they are corrected:

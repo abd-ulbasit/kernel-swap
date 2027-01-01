@@ -8,6 +8,13 @@ spec:
   containers:
   - { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, memory ], volumeMounts: [ { name: mem, mountPath: /mem }, { name: code, mountPath: /code } ] }
 ---
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-pinned, labels: { odd: pinned } }
+spec:
+  volumes: [ { name: code, configMap: { name: odd } } ]
+  containers: [ { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, pinned ], volumeMounts: [ { name: code, mountPath: /code } ] } ]
+---
 # The helpers use no semaphore. If one of them is the one that brings it back, it has to come before the other.
 apiVersion: v1
 kind: Pod

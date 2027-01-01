@@ -13,7 +13,6 @@ strike() {
   sleep "$delay"
   for _ in $(seq 1 1000); do pkill -9 -x "$what" && { tell "$what killed"; return 0; }; sleep .01; done        # CRIU starts a moment after the step
   tell "no $what to kill"; return 1; }
-hold_back() { pkill -STOP -x kernel-swap && sleep "$delay" && pkill -CONT -x kernel-swap && tell "kernel-swap paused for $delay s"; }
 undone() { dmesg | grep -c "kernel-swap: step undo-"; }
 fill() {
   local d=/var/lib/kill9-full n=0 before; before=$(undone); mkdir -p $d; trap 'rm -rf /var/lib/kill9-full' EXIT
@@ -23,10 +22,11 @@ fill() {
   done; tell "nobody gave up"; return 1; }
 case $1 in
 now|booted)
+  [ "$what" = pause ] && exec python3 -I /root/pause.py "$step" "$delay" "$1"
   # Every step is in the kernel's log too. Reading along there is quick enough for a step of a few milliseconds. -W: only what comes from now on.
   from=-W; [ "$1" = booted ] && from=-w
   timeout 300 grep -m1 -q "kernel-swap: step $step\$" < <(exec dmesg $from) || { tell "waited for nothing"; exit 1; }
-  case $what in pause) hold_back;; full) fill;; *) strike;; esac;;
+  case $what in full) fill;; *) strike;; esac;;
 boot) printf '[Unit]\nDefaultDependencies=no\nAfter=local-fs.target\nBefore=kernel-swap-boot.service\n[Service]\nExecStartPre=/bin/rm -f %s %s\nExecStartPre=/bin/sync\nExecStart=/bin/bash /root/kill9.sh booted %s %s %s\n[Install]\nWantedBy=sysinit.target\n' "$unit" "$link" "$step" "$delay" "$what" > "$unit"
      systemctl daemon-reload && systemctl -q enable kill9.service && sync;;
 *) exit 2;;
