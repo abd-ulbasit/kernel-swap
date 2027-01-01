@@ -27,12 +27,12 @@ func TestPrepare(t *testing.T) {
 	first := lines(f)
 	must(t, m.prepare(context.Background(), binary))
 	for _, line := range lines(f)[len(first):] {
-		if !strings.HasPrefix(line, "systemctl is-enabled ") {
-			t.Errorf("the second time there is nothing to do: %q", line)
+		if !strings.HasPrefix(line, "systemctl is-enabled ") && !strings.HasPrefix(line, "sync -f ") {
+			t.Errorf("the second time there is nothing to change: %q", line)
 		}
 	}
 	want := []string{"systemctl daemon-reload", "systemctl enable kernel-swap-boot.service kernel-swap-hold.service"}
-	if got := first[len(first)-2:]; !slices.Equal(got, want) {
+	if got := first[len(first)-3 : len(first)-1]; !slices.Equal(got, want) {
 		t.Errorf("%q", got)
 	}
 	for _, file := range []string{"kernel-swap-hold.service", "kernel-swap-boot.service", "k3s.service.d/kernel-swap.conf"} {

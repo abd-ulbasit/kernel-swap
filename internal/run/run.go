@@ -39,8 +39,14 @@ func WithLimit(ctx context.Context, limit time.Duration) context.Context {
 	return context.WithValue(ctx, limitKey{}, limit)
 }
 
+// LimitIn is the limit that WithLimit gave, 0 if none.
+func LimitIn(ctx context.Context) time.Duration {
+	own, _ := ctx.Value(limitKey{}).(time.Duration)
+	return own
+}
+
 func (r Real) limit(ctx context.Context) time.Duration {
-	if own, ok := ctx.Value(limitKey{}).(time.Duration); ok {
+	if own := LimitIn(ctx); own != 0 {
 		return own
 	}
 	if r.Limit == 0 {
