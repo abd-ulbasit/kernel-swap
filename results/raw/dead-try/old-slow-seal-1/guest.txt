@@ -1,0 +1,43 @@
+the swap failed and was taken back: jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: no answer from the disk after 2m0s
+remount /mnt/ksdead with discard=async: no answer from the disk after 2m0s
+write everything to the disks: still no answer from the disk
+remount / with nodiscard: still no answer from the disk
+remount /mnt/ksdead with nodiscard: still no answer from the disk
+remount /mnt/ksdead with discard=async: still no answer from the disk
+open /sys/fs/cgroup/user.slice/user-0.slice/session-31.scope/cgroup.procs: no such file or directory
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+cat: /var/lib/kernel-swap-log/log.txt: No such file or directory
+== check
+read pods: open /run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io: no such file or directory
+== k3s
+[    9.004897] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="ETCD server is now running"
+[    9.004897] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Running kube-controller-manager --allocate-node-cidrs=true --authentication-kubeconfig=/var/lib/rancher/k3s/server/cred/controller.kubeconfig --authorization-kubeconfig=/var/lib/rancher/k3s/server/cred/controller.kubeconfig --bind-address=127.0.0.1 --cluster-cidr=10.42.0.0/16 --cluster-signing-kube-apiserver-client-cert-file=/var/lib/rancher/k3s/server/tls/client-ca.nochain.crt --cluster-signing-kube-apiserver-client-key-file=/var/lib/rancher/k3s/server/tls/client-ca.key --cluster-signing-kubelet-client-cert-file=/var/lib/rancher/k3s/server/tls/client-ca.nochain.crt --cluster-signing-kubelet-client-key-file=/var/lib/rancher/k3s/server/tls/client-ca.key --cluster-signing-kubelet-serving-cert-file=/var/lib/rancher/k3s/server/tls/server-ca.nochain.crt --cluster-signing-kubelet-serving-key-file=/var/lib/rancher/k3s/server/tls/server-ca.key --cluster-signing-legacy-unknown-cert-file=/var/lib/rancher/k3s/server/tls/server-ca.nochain.crt --cluster-signing-legacy-unknown-key-file=/var/lib/rancher/k3s/server/tls/server-ca.key --configure-cloud-routes=false --controllers=*,tokencleaner --kubeconfig=/var/lib/rancher/k3s/server/cred/controller.kubeconfig --leader-elect=false --profiling=false --root-ca-file=/var/lib/rancher/k3s/server/tls/server-ca.crt --secure-port=10257 --service-account-private-key-file=/var/lib/rancher/k3s/server/tls/service.current.key --service-cluster-ip-range=10.43.0.0/16 --tls-cert-file=/var/lib/rancher/k3s/server/tls/kube-controller-manager/kube-controller-manager.crt --tls-private-key-file=/var/lib/rancher/k3s/server/tls/kube-controller-manager/kube-controller-manager.key --use-service-account-credentials=true"
+[    9.007186] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Running cloud-controller-manager --allocate-node-cidrs=true --authentication-kubeconfig=/var/lib/rancher/k3s/server/cred/cloud-controller.kubeconfig --authorization-kubeconfig=/var/lib/rancher/k3s/server/cred/cloud-controller.kubeconfig --bind-address=127.0.0.1 --cloud-config=/var/lib/rancher/k3s/server/etc/cloud-config.yaml --cloud-provider=k3s --cluster-cidr=10.42.0.0/16 --configure-cloud-routes=false --controllers=*,-route --kubeconfig=/var/lib/rancher/k3s/server/cred/cloud-controller.kubeconfig --leader-elect=false --leader-elect-resource-name=k3s-cloud-controller-manager --node-status-update-frequency=1m0s --profiling=false"
+[    9.007186] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Polling for API server readiness: GET /readyz failed: the server is currently unable to handle the request"
+[    9.007856] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Server node token is available at /var/lib/rancher/k3s/server/token"
+[    9.009124] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="To join server node to cluster: k3s server -s https://192.168.127.3:6443 -t ${SERVER_NODE_TOKEN}"
+[    9.009124] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Agent node token is available at /var/lib/rancher/k3s/server/agent-token"
+[    9.009124] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="To join agent node to cluster: k3s agent -s https://192.168.127.3:6443 -t ${AGENT_NODE_TOKEN}"
+[    9.010075] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Wrote kubeconfig /etc/rancher/k3s/k3s.yaml"
+[    9.010075] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Run: k3s kubectl"
+[    9.010075] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Handling backend connection request [lab]"
+[    9.010075] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Connected to proxy" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[    9.010075] lab k3s[764]: time="2027-01-01T12:46:53Z" level=info msg="Remotedialer connected to proxy" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[    9.010636] lab k3s[764]: I0101 12:46:53.024204     764 options.go:261] external host was not specified, using 192.168.127.2
+[    9.014333] lab k3s[764]: I0101 12:46:53.027901     764 server.go:159] Version: v1.37.4+k3s1
+[    9.014396] lab k3s[764]: I0101 12:46:53.027977     764 server.go:161] "Golang settings" GOGC="" GOMAXPROCS="" GOTRACEBACK=""
+[    9.040376] lab k3s[764]: I0101 12:46:53.053932     764 shared_informer.go:503] "Waiting for caches to sync" controller="node_authorizer"
+[    9.040785] lab k3s[764]: E0101 12:46:53.054359     764 options.go:205] The manifest file is empty, ignoring.
+[    9.045067] lab k3s[764]: I0101 12:46:53.058579     764 shared_informer.go:524] "Waiting for caches to sync"
+[    9.048336] lab k3s[764]: I0101 12:46:53.061900     764 shared_informer.go:524] "Waiting for caches to sync"
+[    9.050736] lab k3s[764]: I0101 12:46:53.064306     764 plugins.go:157] Loaded 15 mutating admission controller(s) successfully in the following order: NamespaceLifecycle,LimitRanger,ServiceAccount,NodeRestriction,TaintNodesByCondition,Priority,DefaultTolerationSeconds,DefaultStorageClass,StorageObjectInUseProtection,PodGroupProtection,RuntimeClass,DefaultIngressClass,PodTopologyLabels,MutatingAdmissionPolicy,MutatingAdmissionWebhook.
+[    9.050830] lab k3s[764]: I0101 12:46:53.064409     764 plugins.go:160] Loaded 15 validating admission controller(s) successfully in the following order: LimitRanger,ServiceAccount,PodSecurity,Priority,PersistentVolumeClaimResize,RuntimeClass,CertificateApproval,CertificateSigning,ClusterTrustBundleAttest,CertificateSubjectRestriction,NodeDeclaredFeatureValidator,PodResizeValidator,ValidatingAdmissionPolicy,ValidatingAdmissionWebhook,ResourceQuota.
+[    9.051218] lab k3s[764]: I0101 12:46:53.064793     764 instance.go:244] Using reconciler: lease
+[    9.061964] lab k3s[764]: I0101 12:46:53.075426     764 handler.go:309] Adding GroupVersion apiextensions.k8s.io v1 to ResourceManager
+[    9.061964] lab k3s[764]: W0101 12:46:53.075445     764 genericapiserver.go:798] Skipping API apiextensions.k8s.io/v1beta1 because it has no resources.
+[    9.064624] lab k3s[764]: I0101 12:46:53.078173     764 cidrallocator.go:198] starting ServiceCIDR Allocator Controller
+[    9.127724] lab k3s[764]: I0101 12:46:53.141277     764 handler.go:309] Adding GroupVersion  v1 to ResourceManager
+[    9.128122] lab k3s[764]: I0101 12:46:53.141693     764 apis.go:112] API group "internal.apiserver.k8s.io" is not enabled, skipping.
+[    9.144257] lab k3s[764]: time="2027-01-01T12:46:53Z" level=error msg="Sending HTTP/1.1 503 response to 127.0.0.1:51454: runtime core not ready"
+[    9.147135] lab k3s[764]: I0101 12:46:53.160699     764 apis.go:112] API group "lifecycle.k8s.io" is not enabled, skipping.

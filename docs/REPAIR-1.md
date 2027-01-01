@@ -42,6 +42,8 @@ Before each cut the tool is taken away, and the machine rests until it has been 
 
 **What the try gave** ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53131726901), [raw](../results/raw/prepare-cut-repaired/try), version `b24eb63`): the script worked and was not changed after it. The old version lost its units in 12 of 12 cuts, the repaired one nothing in 12. Written here before the series began. The series runs on a later commit, which has the repairs of other faults too. `prepare` itself is the same in both. One thing that it uses changed: a command that cannot be killed is now left behind after 30 s.
 
+**What the series gave** ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53135190495), version `fbc37bb`, table in [RESULTS.md](RESULTS.md#a-power-cut-right-after-prepare-old-against-repaired)): **the bar is met.** All 14 machines ended, and every cut has an answer. The repaired version lost nothing in 120 cuts, the old one its units in all 48. No `prepare` failed, and no machine stayed silent.
+
 ## Part 2: nothing else got worse
 
 Written before any of these runs was started. They start when all repairs are in, on one commit that is named here before the start. Same workflow, runner and memory pod as in the [final series](FINAL-SERIES.md), same judges. This is a small series. It can show that something got much worse, not that a rare fault did not get more frequent.
@@ -90,3 +92,10 @@ Written before any of these runs was started. The repairs of the faults 1, 2 and
 **Not in the bar, but written down:** whether k3s starts while the disk is still dead. Before k3s starts, the tool looks for an old plan on that disk.
 
 A try with one machine of each version goes first, one run of each kind, to see whether the script works. It is listed apart and does not count.
+
+**What the tries gave.**
+
+- **The [first](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53138525280)** made no run: `dead.sh` could not be started, its executable bit was missing.
+- **The [second](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53139246902)** (version `abb7dbb`, [raw](../results/raw/dead-try)) made only the runs at `jump`. Before those at `seal` the script stopped, because it asked `findmnt` for two folders at once. At `jump` the pods of the repaired version went on by themselves after 155.6 s, with the disk still dead. Those of the old one stood still until it came back, 363.5 s. **Both runs count as bad:** all held connections were lost, and one container was a new one. The cause is the lab. Its clients give up after 150 s without an answer. The container `neighbor` ends itself after 60 s without one, and `podinfo` closes a silent connection after 60 s.
+- **Changed after it, before any run that counts:** in these runs the clients and both programs wait for 15 minutes. The bar stays. What it means is now: *programs without a shorter time limit of their own* keep their containers and connections. One that has one gives up in such a pause, whatever this tool does.
+- The same try showed a fault of the repair: on the way back the healthy root disk got no time and was called dead too. That is repaired, with a test.

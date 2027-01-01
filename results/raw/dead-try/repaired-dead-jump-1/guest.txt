@@ -1,0 +1,73 @@
+no answer from the disk of the log for 10s, and this goes on without it: 275.79 failed at jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: no answer from the disk for 2m0s | remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already | remount / with discard=async: no answer from the disk, and another command waits for one already | write everything to the disks: still no answer from the disk | remount /mnt/ksdead with nodiscard: still no answer from the disk | remount /mnt/ksdead with discard=async: still no answer from the disk | remount / with discard=async: still no answer from the disk | open /sys/fs/cgroup/user.slice/user-0.slice/session-33.scope/cgroup.procs: no such file or directory
+the swap failed and was taken back: jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: no answer from the disk for 2m0s
+remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already
+remount / with discard=async: no answer from the disk, and another command waits for one already
+write everything to the disks: still no answer from the disk
+remount /mnt/ksdead with nodiscard: still no answer from the disk
+remount /mnt/ksdead with discard=async: still no answer from the disk
+remount / with discard=async: still no answer from the disk
+open /sys/fs/cgroup/user.slice/user-0.slice/session-33.scope/cgroup.procs: no such file or directory
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+129.89 step check
+130.52 step note
+130.52 step weights
+130.96 step images
+130.98 step load
+131.26 step begin-work
+131.27 step stop-k3s
+133.92 step hold
+133.93 step reread
+134.44 step facts
+134.74 step save
+136.49 step seal
+140.72 step jump
+275.79 failed at jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: no answer from the disk for 2m0s | remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already | remount / with discard=async: no answer from the disk, and another command waits for one already | write everything to the disks: still no answer from the disk | remount /mnt/ksdead with nodiscard: still no answer from the disk | remount /mnt/ksdead with discard=async: still no answer from the disk | remount / with discard=async: still no answer from the disk | open /sys/fs/cgroup/user.slice/user-0.slice/session-33.scope/cgroup.procs: no such file or directory
+296.12 step discard
+285.81 step undo-load
+285.82 step undo-plan
+295.83 step undo-save
+296.05 step undo-hold
+296.06 step undo-stop-k3s
+334.50 step undo-begin-work
+334.52 step undo-images
+334.63 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+334.66 step record
+== check
+kube-system/metrics-server-fdd869fcd-5b5h7: will survive
+kube-system/svclb-traefik-79deb97d-fd59c: will survive
+kube-system/traefik-64f5b59bf6-ns5bj: will survive
+no swap on this machine, because an earlier swap met a disk that failed or did not answer, and the programs that wrote to it may not know yet: remount / with discard=async: still no answer from the disk. Only a normal reboot is safe now
+the new kernel was not looked at: name it with --to
+== k3s
+[  337.561182] lab k3s[13648]: time="2027-01-01T12:41:50Z" level=info msg="Handling backend connection request [lab]"
+[  337.561350] lab k3s[13648]: time="2027-01-01T12:41:50Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  337.561350] lab k3s[13648]: time="2027-01-01T12:41:50Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  337.637405] lab k3s[13648]: time="2027-01-01T12:41:50Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[  337.642736] lab k3s[13648]: time="2027-01-01T12:41:50Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[  337.649730] lab k3s[13648]: I0101 12:41:50.618215   13648 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[  337.691958] lab k3s[13648]: time="2027-01-01T12:41:50Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[  337.779256] lab k3s[13648]: I0101 12:41:50.747713   13648 shared_informer.go:531] "Caches are synced"
+[  337.815557] lab k3s[13648]: I0101 12:41:50.784035   13648 shared_informer.go:531] "Caches are synced"
+[  337.858371] lab k3s[13648]: I0101 12:41:50.826881   13648 shared_informer.go:531] "Caches are synced"
+[  337.878306] lab k3s[13648]: I0101 12:41:50.846809   13648 shared_informer.go:531] "Caches are synced"
+[  337.878306] lab k3s[13648]: I0101 12:41:50.846845   13648 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  337.878306] lab k3s[13648]: I0101 12:41:50.846857   13648 garbagecollector.go:169] "Proceeding to collect garbage"
+[  338.984649] lab k3s[13648]: I0101 12:41:51.953100   13648 server.go:177] "Pod update broadcasted" podUID="d49d9734-b9bd-4e6f-adac-1f523e6a21d3" type="MODIFIED"
+[  339.766542] lab k3s[13648]: time="2027-01-01T12:41:52Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  341.165946] lab k3s[13648]: I0101 12:41:54.134306   13648 server.go:177] "Pod update broadcasted" podUID="c686caf8-dcf4-4a52-9958-efa25d03932e" type="MODIFIED"
+[  341.188624] lab k3s[13648]: W0101 12:41:54.157110   13648 handler_proxy.go:100] no RequestInfo found in the context
+[  341.188729] lab k3s[13648]: E0101 12:41:54.157197   13648 controller.go:157] "Unhandled Error" err=<
+[  341.188729] lab k3s[13648]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  341.188729] lab k3s[13648]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  341.188729] lab k3s[13648]:  > logger="UnhandledError"
+[  341.188729] lab k3s[13648]: E0101 12:41:54.157245   13648 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  341.188882] lab k3s[13648]: I0101 12:41:54.157297   13648 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  341.689911] lab k3s[13648]: E0101 12:41:54.658419   13648 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  342.690393] lab k3s[13648]: E0101 12:41:55.658877   13648 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  344.690857] lab k3s[13648]: E0101 12:41:57.659352   13648 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  348.691942] lab k3s[13648]: E0101 12:42:01.660253   13648 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  356.692416] lab k3s[13648]: E0101 12:42:09.660897   13648 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  363.173377] lab k3s[13648]: I0101 12:42:16.141862   13648 server.go:177] "Pod update broadcasted" podUID="c686caf8-dcf4-4a52-9958-efa25d03932e" type="MODIFIED"
+[  363.208066] lab k3s[13648]: I0101 12:42:16.176529   13648 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager

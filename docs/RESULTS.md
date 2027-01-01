@@ -437,6 +437,31 @@ The others were the lab, or are not explained:
 - *aarch64-swap-22*, *-23* and *-24*: early runs in which the client was not finished or not started yet. The tool itself reported no fault.
 - *aarch64-swap-17*: begun before all pods were ready. The lab waits for that now.
 
+## The repaired version
+
+After the measurements above, seven [known faults](KNOWN-FAULTS.md) were repaired on the branch `repair-1`. What follows belongs to that version only. Plans and bars were written before the runs: [REPAIR-1.md](REPAIR-1.md).
+
+### A power cut right after `prepare`, old against repaired
+
+Each machine was fresh, had never had the tool, and lost its power 12 times. A cut is "lost" if one file, link or unit of the tool is missing afterwards.
+
+<!-- prepare_cut -->
+| Version | The power goes | First cut of a machine: lost | Later cuts: lost |
+|---|---|---|---|
+| old | 8 s after `prepare` | 2 of 2 | 14 of 14 |
+| old | at once | 1 of 1 | 15 of 15 |
+| old | at once, after a second `prepare` | 1 of 1 | 15 of 15 |
+| repaired | 8 s after `prepare` | 0 of 4 | 0 of 36 |
+| repaired | at once | 0 of 4 | 0 of 36 |
+| repaired | at once, after a second `prepare` | 0 of 2 | 0 of 38 |
+<!-- end -->
+
+**The bar is met:** the repaired version lost nothing in 120 cuts on 10 machines, 10 of them the first of a machine. The old one lost its units in all 48, always in the same way: one of the two unit files still had the name that it has while it is written (`kernel-swap-hold.service.new`), and both links that enable the units were missing. The lab's own copy of the program was there after every cut of both versions, because the lab runs `sync` for it now.
+
+In the [tests before](FINDINGS.md#a-power-cut-right-after-prepare) the old version lost only 7 of 29 later cuts. There the cut came soon after a boot. Here every machine had been up for two minutes first. So a low number in such a test can be luck.
+
+`prepare` needs as long as before: 0.04 to 0.95 s, and 0.03 to 0.87 s in the old version. [Raw](../results/raw/prepare-cut-repaired), one text for each machine, from [run 53135190495](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53135190495), version `fbc37bb`. Killing QEMU loses what the kernel had not yet given to the disk, and not what a real disk holds in its own memory.
+
 ## Verdict on the stop rules
 
 | Rule | Hit? | Why |
