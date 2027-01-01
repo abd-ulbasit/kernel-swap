@@ -18,6 +18,7 @@ jobs:
       - run: python3 -I lab/k3s/test_commits.py
       - run: python3 -I lab/k3s/test_cut.py
       - run: python3 -I lab/k3s/test_import.py
+      - run: python3 -I lab/k3s/test_odd.py
       - run: python3 -I lab/k3s/import.py check
       - run: python3 -I lab/mutate_phases.py
       - run: python3 -I lab/mutate_judge.py

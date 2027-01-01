@@ -11,6 +11,8 @@ sql() { $K exec postgres-0 -- psql -U postgres -Atc "$1"; }
 want "exec in postgres" 42 sql 'select 6*7'
 want "exec in the memory pod" fine $K exec deploy/memory -c holder -- python3 -c 'print("fine")'
 want "exec in its second container" fine $K exec deploy/memory -c neighbor -- echo fine
+find='import socket; socket.create_connection(("kubernetes.default.svc.cluster.local", 443), 10); print("connected")'
+want "a restored pod finds a Service by its name" connected $K exec deploy/memory -c holder -- python3 -c "$find"
 want "exec with input" "from outside" bash -c "echo from outside | $K exec -i $podinfo -- cat"
 sql "select 'mark $$' / 1" > /dev/null 2>&1; sleep 1
 want "a new line in the log" "mark $$" $K logs postgres-0 --tail=5
@@ -22,6 +24,7 @@ sql 'create table if not exists use_sh(n int); insert into use_sh values(1)' > /
 uid=$($K get pod postgres-0 -o 'jsonpath={.metadata.uid}'); ns=$(ip netns list | wc -l)
 $K delete pod postgres-0 --timeout=60s > /dev/null 2>&1; sleep 3; until_ready postgres-0 > /dev/null
 want "a deleted pod comes back with its data" "rows ${rows:-none}" bash -c "echo rows \$($K exec postgres-0 -- psql -U postgres -Atc 'select count(*) from use_sh')"
+want "a new pod finds a Service by its name" 10.43.0.1 $K exec postgres-0 -- getent hosts kubernetes.default.svc.cluster.local
 want "the deleted pod left no mount" "mounts 0" bash -c "echo mounts \$(grep -c $uid /proc/self/mountinfo)"
 want "the deleted pod left no network" "networks $ns" bash -c "echo networks \$(ip netns list | wc -l)"
 exit $bad

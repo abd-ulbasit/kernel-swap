@@ -11,5 +11,6 @@ $vm ssh "bash /root/odd.sh up ${1:-}" || { echo "BAD  the pods do not start"; ex
 old=$(boot); $vm ssh 'to=$(case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac | head -1); nohup kernel-swap swap --to $to > /root/swap.out 2>&1 < /dev/null &'
 for _ in $(seq 1 180); do sleep 1; new=$(boot); [ -n "$new" ] && [ "$new" != "$old" ] && $vm ssh 'k3s kubectl get --raw /readyz' > /dev/null 2>&1 && break; done
 sleep 30; $vm ssh 'bash /root/odd.sh look'; code=$?
+[ "${1:-}" != talk ] || $vm ssh 'dmesg | grep "kill9: kernel-swap paused"' || { echo "BAD  the restore was not slow, so this run shows nothing"; code=1; }
 [ $code = 0 ] || $vm ssh 'cat /root/swap.out; tail -40 /var/lib/kernel-swap-log/log.txt' | cut -c1-400
 $vm ssh 'bash /root/odd.sh down'; exit $code

@@ -21,7 +21,7 @@ def settings(): return lambda: [open(f).read().split() for f in sys.argv[2:]]
 def nothing(): return lambda: 0
 def talk():
     """two pods with one connection. Both ends send a number ten times a second, so after a swap both wait for an answer while the traffic is blocked.
-    Each says when it hears the other. The first time must be soon after the tool opened the traffic"""
+    Each says when it hears the other. From the moment when the tool opened the traffic there must be no long silence"""
     if sys.argv[2:]: s = socket.create_connection((sys.argv[2], 7400))
     else: l = socket.create_server(("", 7400)); s = l.accept()[0]
     def send():
@@ -30,8 +30,8 @@ def talk():
         kernel = os.uname().release; left = 0
         for want, line in enumerate(s.makefile("rb"), 1):
             if int(line) != want: break
-            if os.uname().release != kernel: kernel = os.uname().release; left = 100       # the first ones may have waited here since before the swap
-            if left: left -= 1; say("heard the other at %.2f" % time.time())        # not the uptime: for a restored program that goes on from the old kernel
+            if os.uname().release != kernel: kernel = os.uname().release; left = 150       # the first ones may have waited here since before the swap
+            if left: left -= 1; say("heard the other at %.2f" % time.clock_gettime(time.CLOCK_BOOTTIME))        # for a restored program this goes on from the old kernel. See odd.sh
         lost.append(1)
     lost = []; [threading.Thread(target=f, daemon=True).start() for f in (send, hear)]; return lambda: len(lost)
 def once():

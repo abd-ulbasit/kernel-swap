@@ -8,6 +8,8 @@ set -u
 R=$(cd "$(dirname "$0")/../.." && pwd); step=$1; delay=${2:-0}; vm=$R/lab/vm.sh; H=${GUEST:?}; RAW=${RAW:-$R/results/raw-cuts}; CSV=${CSV:-$R/results/cuts.csv}; read -ra args <<< "${ARGS:?}"
 PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3; now() { "$PY" -c 'import time; print(time.time())'; }; facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null; }
 A=${args[0]}; i=1; while [ -e "$RAW/$A-$step-$delay-$i" ]; do i=$((i+1)); done; O=$RAW/$A-$step-$delay-$i; mkdir -p "$O"
+# The run before may have just ended, and some pods call themselves ready only after half a minute. Not being calm after 3 minutes is for the judge to say.
+$vm ssh 'for _ in $(seq 1 90); do bash /root/facts.sh | jq -e "all(.pods[]; .ready)" > /dev/null && break; sleep 2; done'
 facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/commits.py" write "$H" "$O/confirmed.json" "$O/stop" > "$O/writer.txt" 2>&1 & writer=$!; sleep 6
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 word="kernel-swap: step $step"; [ "$step" = after ] && { word="kernel-swap: step delete"; delay=20; }

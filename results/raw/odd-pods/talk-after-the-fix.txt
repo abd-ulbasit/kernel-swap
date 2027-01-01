@@ -1,25 +1,41 @@
-# lab/k3s/odd.sh talk, twice, with the nudge for pods. The same slow restore.
-run local, 7.2.11-300.fc45.aarch64 aarch64 d9ff5b8cb8e1 
+# lab/k3s/odd.sh talk, twice, with the message for pods that wait. The tool is held back for 9 s before it opens the traffic.
+run local, 7.2.11-300.fc45.aarch64 aarch64 4c131fe7581f 
 service/odd-talk created
 pod/odd-talk-a created
 pod/odd-talk-b created
-odd-talk-a	app	containerd://f029897de9127442fb343fee4889eedd59b3723e826fdaa03a03e15438609d42	0	true
-odd-talk-b	app	containerd://003de4df8ea65158e4390874d4d035fc659d20ed9b4db7e4ecc71f67276ff630	0	true
+odd-talk-a	app	containerd://66e1b8e779b9d654145d6e5995658593a39125ccc73181019c3c59ef199d8958	0	true
+odd-talk-b	app	containerd://a1c6b19a36a50215a0952bc9703c33182b512d3d42436f6d107ba1a2990fc87b	0	true
 ok   the tool says ok
 ok   another kernel, 7.3.11-300.fc45.aarch64
-ok   odd-talk-a heard the other 0.1 s after the traffic was open
-ok   odd-talk-a app: 71 7.3.11-300.fc45.aarch64 ok
-ok   odd-talk-b heard the other 0.1 s after the traffic was open
-ok   odd-talk-b app: 72 7.3.11-300.fc45.aarch64 ok
-run local, 7.3.11-300.fc45.aarch64 aarch64 d9ff5b8cb8e1 
+ok   odd-talk-a heard the other 150 times after the traffic was open, the longest silence was 0.1 s
+ok   odd-talk-a app: 65 7.3.11-300.fc45.aarch64 ok
+ok   odd-talk-b heard the other 150 times after the traffic was open, the longest silence was 0.1 s
+ok   odd-talk-b app: 65 7.3.11-300.fc45.aarch64 ok
+log  12.44 step containers
+log  18.20 step compare
+log  27.54 step open
+log  27.55 step nudge
+log  27.72 nudged 2 ends of connections
+log  27.72 step mark-done
+[   27.288469] kill9: kernel-swap paused at step compare for 9 s
+EXIT 0
+run local, 7.3.11-300.fc45.aarch64 aarch64 4c131fe7581f 
 service/odd-talk created
 pod/odd-talk-a created
 pod/odd-talk-b created
-odd-talk-a	app	containerd://f2b8e3f5f7ebb8280978e2404e4a48a915b6d38171d92c2ecf98471189a010e5	0	true
-odd-talk-b	app	containerd://06a78bedd6dca19cb55c776506c187b1681a9e17ef5a62cad182c950352e2db5	0	true
+odd-talk-a	app	containerd://d4e8d5ba461c909bcc928d7255524303db69519b4feb8eba8c7611b869f1bf48	0	true
+odd-talk-b	app	containerd://3129f43ac6c9825b817cc51c5e07cd775072d4bb30d3474f2a307f01e733ec41	0	true
 ok   the tool says ok
 ok   another kernel, 7.2.11-300.fc45.aarch64
-ok   odd-talk-a heard the other 1.5 s after the traffic was open
-ok   odd-talk-a app: 70 7.2.11-300.fc45.aarch64 ok
-ok   odd-talk-b heard the other 1.5 s after the traffic was open
-ok   odd-talk-b app: 71 7.2.11-300.fc45.aarch64 ok
+ok   odd-talk-a heard the other 150 times after the traffic was open, the longest silence was 1.0 s
+ok   odd-talk-a app: 59 7.2.11-300.fc45.aarch64 ok
+ok   odd-talk-b heard the other 150 times after the traffic was open, the longest silence was 1.0 s
+ok   odd-talk-b app: 60 7.2.11-300.fc45.aarch64 ok
+log  12.13 step containers
+log  15.18 step compare
+log  24.56 step open
+log  24.57 step nudge
+log  24.75 nudged 3 ends of connections
+log  24.75 step mark-done
+[   24.328944] kill9: kernel-swap paused at step compare for 9 s
+EXIT 0

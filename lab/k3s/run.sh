@@ -14,6 +14,8 @@ as=; row() { touch "$O/stop"; wait; uptime > "$O/host.txt"; echo "run ${GITHUB_R
   "$PY" -I "$R/lab/k3s/judge.py" "$O" "$(basename "$O")" "${as:-$way}" "$CSV"; code=$?
   [ $code = 0 ] || $vm ssh 'tar cz -C /var/lib/kernel-swap-log .' > "$O/tool-log.tgz"      # with the whole log of CRIU, if that is what failed
   exit $code; }
+# The run before may have just ended, and some pods call themselves ready only after half a minute. Not being calm after 3 minutes is for the judge to say.
+$vm ssh 'for _ in $(seq 1 90); do bash /root/facts.sh | jq -e "all(.pods[]; .ready)" > /dev/null && break; sleep 2; done'
 facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/clients.py" "$H" "$O/stop" 600 > "$O/clients.json" 2> "$O/clients.err" & sleep 8
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 load="kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-line=\"\$(sed 's/BOOT_IMAGE=[^ ]* //' /proc/cmdline)\""
