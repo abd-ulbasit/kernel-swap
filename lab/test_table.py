@@ -29,6 +29,22 @@ class Test(unittest.TestCase):
         lines = table.k3s().splitlines()[2:]; self.assertEqual([l.split(" | ")[1] for l in lines], [table.WAYS[w] for w in ("reboot", "swap", "kill", "busy")])
         self.assertEqual(lines[1], "| x86_64 | **swap** | 2 of 3 | 9 of 9 | 5 of 5 | 2.0 (1 runs); bad: 99.0 | 3.0 to 4.0 | 21.0 to 23.4 |"); self.assertIn("| 0 of 9 | 0 of 5 |  |  | 88.0 |", lines[0])
         self.assertEqual(table.cuts().splitlines()[2:], ["| x | `seal` | 0 | 2 of 3 | 20 to 30 | 8.0 to 9.0 |", "| x | none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 6 | 7.0 |"])
+    def test_the_repaired_version_has_tables_of_its_own(self):
+        cut = "run step delay_s result kernels commits ready_s".split()
+        for name, columns, row in (("k3s.csv", K3S, "x86_64-swap-{0} swap ok a>b 0-3 9 5 3 {1} 21"), ("cuts.csv", cut, "x86_64-seal-0-{0} seal 0 ok a>a {1} 9")):
+            with open(os.path.join(table.R, name), "w", newline="") as h:
+                w = csv.writer(h); w.writerow([*columns, "version"]); w.writerows([*row.format(i, n).split(" "), v] for i, n, v in ((1, 11, table.VERSION), (2, 22, table.REPAIRED), (3, 33, "old")))
+        for text, mine, others in ((table.k3s(), "11", "22 33"), (table.k3s_repaired(), "22", "11 33"), (table.k3s_earlier(), "33", "11 22"), (table.cuts(), "11", "22 33"), (table.cuts_repaired(), "22", "11 33"), (table.cuts_earlier(), "33", "11 22")):
+            with self.subTest(mine): self.assertIn(mine, text); self.assertIn("1 of 1", text); self.assertEqual(len(text.splitlines()), 3); [self.assertNotIn(o, text) for o in others.split()]
+        self.assertNotIn("`" + table.REPAIRED, table.k3s_repaired()); self.assertEqual(table.times("swap"), [11.0])
+    def test_the_cuts_after_prepare(self):
+        columns = "machine version n kind result first prepare_ms after_ms silent lab".split(" ")
+        rows = ["m1,old,1,later,lost 6 of 19,,9,8001,,whole", "m1,old,2,now,whole,,9,2,,whole", "m2,this,1,now,whole,,9,2,,whole", "m2,this,2,again,no answer,1,9,2,,", "m3,this,1,again,whole,1,9,3,once,whole"]
+        with open(os.path.join(table.R, "prepare-cut.csv"), "w") as h: h.write(",".join(columns) + "\n" + "\n".join(rows) + "\n")
+        self.assertEqual(table.prepare_cut().splitlines()[2:], ["| old | 8 s after `prepare` | 1 of 1 |  |", "| old | at once |  | 0 of 1 |", "| repaired | at once | 0 of 1 |  |", "| repaired | at once, after a second `prepare` | 0 of 1, 1 silent at first | 0 of 1, 1 without an answer |"])
+    def test_the_dead_disk(self):
+        with open(os.path.join(table.R, "dead.csv"), "w") as h: h.write("run,version,step,what,result,stood_s,dead_s,k3s_meanwhile,next_swap\n" + "\n".join(["a,final-9f3f9d8,seal,dead,stood still,390.5,361.0,inactive,free", "b,this,seal,dead,ok,141.0,175.0,activating,free", "c,this,seal,dead,ok,139.2,172.0,activating,free", "d,this,seal,slow,ok,290.0,280.0,,free", "e,this,,,no marks,,,,"]) + "\n")
+        self.assertEqual(table.dead().splitlines()[2:], ["| old | stops answering at `seal` | 0 of 1 | 390.5 | 361.0 |", "| repaired | stops answering at `seal` | 2 of 2 | 139.2 to 141.0 | 172.0 to 175.0 |", "| repaired | answers every 90 s, at `seal` | 1 of 1 | 290.0 | 280.0 |", "| repaired | never began | 0 of 1 |  |  |"])
     def test_no_kind_of_run_is_left_out(self):
         self.write("k3s.csv", K3S, ["aarch64-full-save-1 failed ok a>a 0-3 9 5 1 1 9"]); self.assertIn("the disk is full", table.k3s())
         self.write("k3s.csv", K3S, ["aarch64-new-1 swap ok a>b 0-3 9 5 1 1 9"]); self.assertRaises(SystemExit, table.k3s)
