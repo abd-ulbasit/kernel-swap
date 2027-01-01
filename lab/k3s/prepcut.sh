@@ -9,10 +9,14 @@ gone='systemctl disable kernel-swap-boot kernel-swap-hold 2>&1; rm -rf /etc/syst
 for n in 1 2 3 4 5 6 7 8; do
   echo "run ${GITHUB_RUN_ID:-local}, try $n, before the cut: $what"
   if [ "$what" = tool ]; then go "$gone; install -m 755 /root/keep /usr/local/bin/kernel-swap && kernel-swap prepare && echo 'prepare ended well'; $state"; else go 'sleep 3; cat /proc/uptime'; fi
-  sleep 8; kill -9 "$(cat "$R/vm/pid")"; echo "the power went"; $vm stop; cp "$R/vm/serial.raw" "$O/console-$n-before.txt"
-  $vm start "${args[@]}"; back=yes; $vm waitup "" 180 || back=no; cp "$R/vm/serial.raw" "$O/console-$n-after.txt"
-  if [ $back = no ]; then
-    echo "NOT BACK. Once more:"; "$vm" state; ip neigh show dev lab0; kill -9 "$(cat "$R/vm/pid")"; $vm stop; $vm start "${args[@]}"; $vm waitup "" 180 || echo "again not back"; cp "$R/vm/serial.raw" "$O/console-$n-again.txt"; break
+  sleep 8; old=$(cat "$R/vm/pid"); kill -9 "$old"; echo "the power went"; cp "$R/vm/serial.raw" "$O/console-$n-before.txt"
+  # The old process needs a moment to let go of 8 GiB, the disk and the network card.
+  for _ in $(seq 1 100); do [ -e "/proc/$old" ] || break; sleep .1; done; echo "old process: $([ -e "/proc/$old" ] && echo STILL THERE || echo gone)"; $vm stop; sleep 1
+  up() { $vm start "${args[@]}"; echo "start ended with $?"; $vm waitup "" 180; }
+  if ! up; then
+    cp "$R/vm/serial.raw" "$O/console-$n-after.txt"; echo "NOT BACK. What can be seen:"; "$vm" state; "$vm" mon info status; "$vm" mon info network; ip -s link show lab0; ip neigh show dev lab0; ps ax | grep -c "[q]emu-system"
+    echo "once more:"; new=$(cat "$R/vm/pid" 2> /dev/null) && { kill -9 "$new"; while [ -e "/proc/$new" ]; do sleep .1; done; }; $vm stop; sleep 5; up || echo "again not back"; cp "$R/vm/serial.raw" "$O/console-$n-again.txt"; break
   fi
+  cp "$R/vm/serial.raw" "$O/console-$n-after.txt"
   [ "$what" = tool ] && go "$state"'; echo "units in the journal: $(journalctl -b --no-pager -u kernel-swap-boot -u kernel-swap-hold | grep -c kernel-swap)"; command -v kernel-swap || { echo "kernel-swap swap says:"; timeout 60 kernel-swap swap --to '"$K"' 2>&1 | tail -3; }'
 done 2>&1 | tee "$O/tries.txt"
