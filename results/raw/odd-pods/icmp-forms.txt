@@ -1,0 +1,37 @@
+# lab/guest/icmp-forms.py on the ARM k3s node, kernel 7.2.11-300.fc45.aarch64. Port 7400: the two pods that talk, by the address of a Service. 192.168.127.254: a pod that talks to a computer outside.
+tcp      6 86399 ESTABLISHED src=10.42.0.21 dst=10.43.138.131 sport=57754 dport=7400 src=10.42.0.22 dst=10.42.0.21 sport=7400 dport=57754 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.21', 1)]
+  the one who answers, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who answers, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.22', 1)]
+tcp      6 86399 ESTABLISHED src=10.42.0.244 dst=10.43.0.1 sport=51088 dport=443 src=192.168.127.2 dst=10.42.0.244 sport=6443 dport=51088 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.244', 1)]
+tcp      6 86398 ESTABLISHED src=10.42.0.243 dst=10.43.0.1 sport=36256 dport=443 src=192.168.127.2 dst=10.42.0.243 sport=6443 dport=36256 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.243', 1)]
+tcp      6 86394 ESTABLISHED src=10.42.0.242 dst=192.168.127.2 sport=40850 dport=10250 src=192.168.127.2 dst=10.42.0.242 sport=10250 dport=40850 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : sent; dropped as INVALID +0; arrived in pod [('10.42.0.242', 1)]
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.242', 1)]
+tcp      6 86397 ESTABLISHED src=10.42.0.240 dst=10.43.222.33 sport=46102 dport=80 src=10.42.0.244 dst=10.42.0.240 sport=8000 dport=46102 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod []
+  the one who answers, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who answers, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.244', 1)]
+tcp      6 86396 ESTABLISHED src=10.42.0.1 dst=10.42.0.242 sport=56652 dport=10250 src=10.42.0.242 dst=10.42.0.1 sport=10250 dport=56652 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : sent; dropped as INVALID +0; arrived in pod []
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod []
+  the one who answers, as the pod wrote it : sent; dropped as INVALID +0; arrived in pod [('10.42.0.242', 1)]
+  the one who answers, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.242', 1)]
+tcp      6 86397 ESTABLISHED src=192.168.127.1 dst=192.168.127.3 sport=46102 dport=80 src=10.42.0.240 dst=192.168.127.1 sport=80 dport=46102 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who answers, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who answers, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.244', 1)]
+tcp      6 86396 ESTABLISHED src=10.42.0.242 dst=10.43.0.1 sport=33508 dport=443 src=192.168.127.2 dst=10.42.0.242 sport=6443 dport=33508 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.242', 1)]
+tcp      6 86397 ESTABLISHED src=10.42.0.22 dst=192.168.127.254 sport=56054 dport=18080 src=192.168.127.254 dst=192.168.127.3 sport=18080 dport=61501 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.22', 1)]
+tcp      6 86386 ESTABLISHED src=10.42.0.245 dst=10.43.0.1 sport=51406 dport=443 src=192.168.127.2 dst=10.42.0.245 sport=6443 dport=51406 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+  the one who began, as the pod wrote it : Operation not permitted; dropped as INVALID +1; arrived in pod []
+  the one who began, as a router sees it  : sent; dropped as INVALID +0; arrived in pod [('10.42.0.245', 1)]

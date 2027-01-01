@@ -49,6 +49,26 @@ spec:
   volumes: [ { name: code, configMap: { name: odd } } ]
   containers: [ { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, settings, /proc/sys/net/ipv4/ip_local_port_range ], volumeMounts: [ { name: code, mountPath: /code } ] } ]
 ---
+# One pod talks to another through a Service.
+apiVersion: v1
+kind: Service
+metadata: { name: odd-talk, labels: { odd: talk } }
+spec: { selector: { end: a }, ports: [ { port: 7400 } ] }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-talk-a, labels: { odd: talk, end: a } }
+spec:
+  volumes: [ { name: code, configMap: { name: odd } } ]
+  containers: [ { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, talk ], volumeMounts: [ { name: code, mountPath: /code } ] } ]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-talk-b, labels: { odd: talk, end: b } }
+spec:
+  volumes: [ { name: code, configMap: { name: odd } } ]
+  containers: [ { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ sh, -c, "until python3 -u /code/odd.py talk odd-talk; do sleep 1; done" ], volumeMounts: [ { name: code, mountPath: /code } ] } ]
+---
 apiVersion: v1
 kind: Pod
 metadata: { name: odd-once, labels: { odd: once } }

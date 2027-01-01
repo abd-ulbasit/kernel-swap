@@ -183,8 +183,8 @@ func accept(ctx context.Context, m machine, r result, out io.Writer) error {
 	opened := open(ctx, m, out)
 	// Right after the traffic is open, and while the saved connections are still on disk.
 	try(m, out, "nudge", func() error {
-		clients, err := m.Nudge(ctx)
-		m.Log("nudged %d clients", clients)
+		n, err := m.Nudge(ctx)
+		m.Log("nudged %d ends of connections", n)
 		return err
 	})
 	marked := try(m, out, "mark-done", m.MarkDone)

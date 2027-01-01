@@ -1,8 +1,9 @@
 # The program of the odd pods (odd.yaml). Each keeps one unusual thing that a swap could lose, and says once a second whether it is still there:
 # "<number> <kernel> ok" or "<number> <kernel> CHANGED <what>". What was wrong once stays wrong. A program that started again begins at 1 and cannot know the old contents.
-# usage: odd.py memory | semaphore | settings <file>... | nothing | once
-import ctypes, os, signal, socket, struct, sys, tempfile, time, zlib
+# usage: odd.py memory | semaphore | settings <file>... | nothing | once | talk [host]
+import ctypes, itertools, os, signal, socket, struct, sys, tempfile, threading, time, zlib
 signal.signal(signal.SIGTERM, lambda *_: os._exit(0))            # see holder.py
+say = lambda *words: os.write(1, (" ".join(map(str, words)) + "\n").encode())        # one piece, so that two threads cannot mix their lines
 def memory():
     "a deleted file of 16 MiB that is still open, a file of 9 MiB on a volume in memory, and bytes that wait in a pair of sockets"
     f, name = tempfile.mkstemp(); os.write(f, os.urandom(16 << 20)); os.unlink(name); m = open("/mem/big", "wb+"); m.write(os.urandom(9 << 20)); m.flush()
@@ -18,13 +19,28 @@ def semaphore():
     return look
 def settings(): return lambda: [open(f).read().split() for f in sys.argv[2:]]
 def nothing(): return lambda: 0
+def talk():
+    """two pods with one connection. Both ends send a number ten times a second, so after a swap both wait for an answer while the traffic is blocked.
+    Each says when it hears the other. The first time must be soon after the tool opened the traffic"""
+    if sys.argv[2:]: s = socket.create_connection((sys.argv[2], 7400))
+    else: l = socket.create_server(("", 7400)); s = l.accept()[0]
+    def send():
+        for i in itertools.count(1): s.sendall(b"%d\n" % i); time.sleep(.1)
+    def hear():
+        kernel = os.uname().release; left = 0
+        for want, line in enumerate(s.makefile("rb"), 1):
+            if int(line) != want: break
+            if os.uname().release != kernel: kernel = os.uname().release; left = 100       # the first ones may have waited here since before the swap
+            if left: left -= 1; say("heard the other at %.2f" % time.time())        # not the uptime: for a restored program that goes on from the old kernel
+        lost.append(1)
+    lost = []; [threading.Thread(target=f, daemon=True).start() for f in (send, hear)]; return lambda: len(lost)
 def once():
     "a program like that of a Job: it ends as soon as it sees the new kernel"
     first = os.uname().release
     while os.uname().release == first: time.sleep(.05)
-    print("done on", os.uname().release, flush=True); sys.exit()
-mode = sys.argv[1]; look = dict(memory=memory, semaphore=semaphore, settings=settings, nothing=nothing, once=once)[mode](); first = look(); wrong = ""; n = 0
+    say("done on", os.uname().release); sys.exit()
+mode = sys.argv[1]; look = dict(memory=memory, semaphore=semaphore, settings=settings, nothing=nothing, once=once, talk=talk)[mode](); first = look(); wrong = ""; n = 0
 while True:
     for _ in range(100 if mode == "semaphore" else 1):           # a busy program notices when something comes back late, and not only when it is gone
         now = look(); wrong = wrong or now != first and f"CHANGED {first} became {now}"; time.sleep(.01 if mode == "semaphore" else 1)
-    n += 1; print(n, os.uname().release, wrong or "ok", flush=True)
+    n += 1; say(n, os.uname().release, wrong or "ok")

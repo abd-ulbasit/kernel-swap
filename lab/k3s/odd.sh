@@ -6,6 +6,8 @@ set -u; vm=${VM:-$(cd "$(dirname "$0")/.." && pwd)/vm.sh}
 boot() { timeout 20 "$vm" ssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null; }
 echo "run ${GITHUB_RUN_ID:-local}, $($vm ssh 'uname -rm; sha256sum < /usr/local/bin/kernel-swap | cut -c1-12' | tr '\n' ' ')"; $vm ssh 'bash /root/odd.sh down'
 $vm ssh "bash /root/odd.sh up ${1:-}" || { echo "BAD  the pods do not start"; exit 1; }
+# The longer a restore takes, the longer two pods that talk to each other could be silent afterwards. So that run gets a slow one.
+[ "${1:-}" != talk ] || $vm ssh 'bash /root/kill9.sh boot compare 9 pause'
 old=$(boot); $vm ssh 'to=$(case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac | head -1); nohup kernel-swap swap --to $to > /root/swap.out 2>&1 < /dev/null &'
 for _ in $(seq 1 180); do sleep 1; new=$(boot); [ -n "$new" ] && [ "$new" != "$old" ] && $vm ssh 'k3s kubectl get --raw /readyz' > /dev/null 2>&1 && break; done
 sleep 30; $vm ssh 'bash /root/odd.sh look'; code=$?

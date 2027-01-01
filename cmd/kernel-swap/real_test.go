@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/abd-ulbasit/kernel-swap/internal/facts"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
+	"github.com/abd-ulbasit/kernel-swap/internal/nudge"
 	"github.com/abd-ulbasit/kernel-swap/internal/plan"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 	"github.com/abd-ulbasit/kernel-swap/internal/save"
@@ -258,19 +261,24 @@ func TestEarlyHoldAndRestoreLogTheirSteps(t *testing.T) {
 }
 
 func TestNudgeGetsAddressesAndImages(t *testing.T) {
-	m, f := newReal(t)
-	put(t, filepath.Join(m.dir, "net.json"), `{"NodeAddrs":["192.168.1.2/24"]}`)
+	m, _ := newReal(t)
+	var got string
+	t.Cleanup(func() { sendNudge = nudge.Send })
+	sendNudge = func(_ context.Context, _ run.Runner, own, pods []netip.Addr, images []string) (int, error) {
+		got = fmt.Sprintf("%v %v %d %s", own, pods, len(images), filepath.Base(images[0]))
+		return 7, nil
+	}
 	put(t, filepath.Join(m.dir, "images/c1/pages-1.img"), "x")
-	if _, err := m.Nudge(context.Background()); err != nil {
-		t.Fatal(err)
+	net := `{"NodeAddrs":["192.168.1.2/24"],"Pods":[{"NetNS":"cni-a","Eth":{"Addrs":["10.42.0.9/24"]}},{"Eth":{"Addrs":["10.42.0.10/24"]}}]}`
+	put(t, filepath.Join(m.dir, "net.json"), net)
+	if n, err := m.Nudge(context.Background()); err != nil || n != 7 || got != "[192.168.1.2] [10.42.0.9 10.42.0.10] 1 c1" {
+		t.Errorf("%d, %v, %s", n, err, got)
 	}
-	if got := lines(f); !slices.Equal(got, []string{"conntrack -L -p tcp --state ESTABLISHED"}) {
-		t.Errorf("%q", got)
-	}
-	// A broken saved connection in one of the folders is noticed: the folders are passed on.
-	put(t, filepath.Join(m.dir, "images/c1/tcp-stream-1.img"), "short")
-	if _, err := m.Nudge(context.Background()); err == nil {
-		t.Error("no error")
+	for bad, want := range map[string]string{"192.168.1.2/24": "address of the node", "10.42.0.9/24": "address of the pod in cni-a"} {
+		put(t, filepath.Join(m.dir, "net.json"), strings.Replace(net, bad, "nonsense", 1))
+		if _, err := m.Nudge(context.Background()); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", want, err)
+		}
 	}
 }
 

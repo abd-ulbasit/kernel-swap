@@ -1,0 +1,25 @@
+# lab/k3s/odd.sh talk, twice, with the nudge for pods. The same slow restore.
+run local, 7.2.11-300.fc45.aarch64 aarch64 d9ff5b8cb8e1 
+service/odd-talk created
+pod/odd-talk-a created
+pod/odd-talk-b created
+odd-talk-a	app	containerd://f029897de9127442fb343fee4889eedd59b3723e826fdaa03a03e15438609d42	0	true
+odd-talk-b	app	containerd://003de4df8ea65158e4390874d4d035fc659d20ed9b4db7e4ecc71f67276ff630	0	true
+ok   the tool says ok
+ok   another kernel, 7.3.11-300.fc45.aarch64
+ok   odd-talk-a heard the other 0.1 s after the traffic was open
+ok   odd-talk-a app: 71 7.3.11-300.fc45.aarch64 ok
+ok   odd-talk-b heard the other 0.1 s after the traffic was open
+ok   odd-talk-b app: 72 7.3.11-300.fc45.aarch64 ok
+run local, 7.3.11-300.fc45.aarch64 aarch64 d9ff5b8cb8e1 
+service/odd-talk created
+pod/odd-talk-a created
+pod/odd-talk-b created
+odd-talk-a	app	containerd://f2b8e3f5f7ebb8280978e2404e4a48a915b6d38171d92c2ecf98471189a010e5	0	true
+odd-talk-b	app	containerd://06a78bedd6dca19cb55c776506c187b1681a9e17ef5a62cad182c950352e2db5	0	true
+ok   the tool says ok
+ok   another kernel, 7.2.11-300.fc45.aarch64
+ok   odd-talk-a heard the other 1.5 s after the traffic was open
+ok   odd-talk-a app: 70 7.2.11-300.fc45.aarch64 ok
+ok   odd-talk-b heard the other 1.5 s after the traffic was open
+ok   odd-talk-b app: 71 7.2.11-300.fc45.aarch64 ok
