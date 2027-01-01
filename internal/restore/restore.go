@@ -60,6 +60,7 @@ func (x restorer) steps(pids map[int]int) []step {
 		{"pod-settings", x.podSettingsAgain},
 		{"containers", func() error { return x.containers(pids) }},
 		{"cgroups", x.cgroups},
+		{"wake", x.wake},
 	}
 }
 

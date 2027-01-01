@@ -38,7 +38,9 @@ type machine interface {
 	UnloadKernel(context.Context) error
 	StopK3s(context.Context) error
 	StartK3s(context.Context) error
+	AfterJump() bool // this kernel was started by a swap
 	Hold(context.Context) error
+	Held(context.Context) bool
 	Unhold(context.Context) error
 	Facts(context.Context, node.Node) (facts.Facts, error)
 	Save(context.Context, node.Node) error

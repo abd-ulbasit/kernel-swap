@@ -200,7 +200,7 @@ func doBoot(t *testing.T, f *fake) string {
 func TestBootGood(t *testing.T) {
 	f := newFake()
 	doBoot(t, f)
-	want := []string{"OpenPlan", "MarkUsed", "Hold", "BeginWork", "Restore", "ReadRestored", "Facts", "EndWork", "WaitAddress", "Unhold", "Nudge", "MarkDone", "DropImages", "Record", "CloseShims"}
+	want := []string{"Hold", "OpenPlan", "MarkUsed", "BeginWork", "Restore", "ReadRestored", "Facts", "EndWork", "WaitAddress", "Unhold", "Nudge", "MarkDone", "DropImages", "Record", "CloseShims"}
 	if !slices.Equal(f.events, want) {
 		t.Fatalf("%v", f.events)
 	}
@@ -222,7 +222,7 @@ func rolledBack(t *testing.T, f *fake, when string) {
 
 func TestBootFailsAtEachStepBeforeTrafficOpens(t *testing.T) {
 	for _, panics := range []bool{false, true} {
-		for _, step := range []string{"Hold", "BeginWork", "Restore"} {
+		for _, step := range []string{"BeginWork", "Restore"} {
 			f := newFake()
 			f.fail, f.panics = step, panics
 			out := doBoot(t, f)
@@ -272,13 +272,13 @@ func TestBootFailuresAfterAccept(t *testing.T) {
 
 func TestBootWithoutAPlan(t *testing.T) {
 	f := newFake()
-	f.noPlan = plan.ErrNoID
+	f.noPlan, f.normal = plan.ErrNoID, true
 	doBoot(t, f)
 	if !slices.Equal(f.events, []string{"OpenPlan", "DestroyImages", "Unhold"}) || f.images || f.held {
 		t.Errorf("%v", f.events)
 	}
 	f = newFake()
-	f.noPlan = plan.ErrNone
+	f.noPlan, f.normal = plan.ErrNone, true
 	bootSteps(context.Background(), f, &bytes.Buffer{})
 	if !slices.Equal(f.events, []string{"OpenPlan", "Unhold"}) {
 		t.Errorf("no folder: %v", f.events)

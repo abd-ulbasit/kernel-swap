@@ -69,8 +69,12 @@ func (x restorer) container(c node.Container) shim.Container {
 	return out
 }
 
-// containers brings the programs back. Those of one pod that talk to each other wait until all are there.
+// containers brings the programs back, all of them asleep. What a pod sends to itself is blocked
+// meanwhile: the kernel would answer for a program that is not there yet.
 func (x restorer) containers(pids map[int]int) error {
+	if err := x.keepAsleep(); err != nil {
+		return err
+	}
 	if err := x.loopback(true); err != nil {
 		return err
 	}

@@ -19,13 +19,13 @@ func (x restorer) unpack(folder, archive string) error {
 	if err := os.MkdirAll(x.l.Path(folder), 0o711); err != nil {
 		return err
 	}
-	return x.command("tar", "-C", x.l.Path(folder), "-xpf", x.image(archive), "--numeric-owner")
+	return x.command("tar", append([]string{"-C", x.l.Path(folder), "-xpf", x.image(archive)}, save.TarKeep...)...)
 }
 
 // fill unpacks into a new file system in memory, and counts. Now is the time: as soon as the pod runs
 // again nobody can tell files that it deleted from files that never came back.
 func (x restorer) fill(folder, archive string) error {
-	names, err := x.r.Run(x.ctx, nil, "tar", "-C", x.l.Path(folder), "-xpvf", x.image(archive), "--numeric-owner")
+	names, err := x.r.Run(x.ctx, nil, "tar", append([]string{"-C", x.l.Path(folder), "-xpvf", x.image(archive)}, save.TarKeep...)...)
 	if err != nil {
 		return err
 	}

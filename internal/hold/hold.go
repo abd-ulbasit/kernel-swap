@@ -92,6 +92,12 @@ func On(ctx context.Context, r run.Runner, sshPort int, podLinks []string) error
 	return nil
 }
 
+// Is reports whether the traffic is blocked now.
+func Is(ctx context.Context, r run.Runner) bool {
+	_, err := r.Run(ctx, nil, "nft", append([]string{"list", "table"}, strings.Fields(table)...)...)
+	return err == nil
+}
+
 // Off opens the traffic. It is fine if nothing was blocked.
 func Off(ctx context.Context, r run.Runner) error {
 	if _, err := r.Run(ctx, []byte(remove), "nft", "-f", "-"); err != nil {

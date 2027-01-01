@@ -3,7 +3,7 @@ Description=kernel-swap: restore the pods, or destroy their images, before k3s s
 After=local-fs.target dbus.service systemd-modules-load.service kernel-swap-hold.service
 Wants=dbus.service
 Before=k3s.service
-RequiresMountsFor=/var/lib/kernel-swap
+RequiresMountsFor=/var/lib/kernel-swap /usr/local/libexec/kernel-swap
 
 [Service]
 Type=oneshot
@@ -11,10 +11,17 @@ RemainAfterExit=yes
 KillMode=process
 # Long enough to read 8 GiB of images twice from a disk that does 20 MB/s.
 TimeoutStartSec=1800
-ExecStart=/usr/local/bin/kernel-swap boot
+# The shims started here stay, and a container that starts again in a restored pod gets its limits
+# from them. These are the lines of k3s's own unit.
+LimitNOFILE=1048576
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+Delegate=yes
+ExecStart=/usr/local/libexec/kernel-swap/kernel-swap boot
 # Whatever happened, a timeout too, the machine must not stay cut off. This opens the traffic. If the
 # program was killed half way through a restore, it restarts the machine instead.
-ExecStopPost=-/usr/local/bin/kernel-swap hold off
+ExecStopPost=-/usr/local/libexec/kernel-swap/kernel-swap hold off
 
 [Install]
 WantedBy=multi-user.target

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/save"
 )
@@ -107,6 +109,20 @@ func (m *real) lock() (func(), error) {
 		return nil, err
 	}
 	return func() { f.Close() }, nil
+}
+
+// lockForBoot waits for a while. After the jump nobody could restore later, and something else may just
+// be running "prepare".
+func (m *real) lockForBoot(ctx context.Context) (unlock func(), err error) {
+	for end := time.Now().Add(m.patience); ; {
+		unlock, err = m.lock()
+		if !errors.Is(err, errBusy) || time.Now().After(end) {
+			return unlock, err
+		}
+		if err := wait(ctx, 50*time.Millisecond); err != nil {
+			return nil, err
+		}
+	}
 }
 
 const workFile = "/run/kernel-swap/work"

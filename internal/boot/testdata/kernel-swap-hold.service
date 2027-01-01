@@ -1,7 +1,7 @@
 [Unit]
 Description=kernel-swap: hold pod traffic after a kernel swap
 DefaultDependencies=no
-RequiresMountsFor=/var/lib/kernel-swap
+RequiresMountsFor=/var/lib/kernel-swap /usr/local/libexec/kernel-swap
 Before=network-pre.target
 Wants=network-pre.target
 # These would flush the tables and take the block with them.
@@ -11,7 +11,7 @@ ConditionKernelCommandLine=kernelswap.id
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/local/bin/kernel-swap hold
+ExecStart=/usr/local/libexec/kernel-swap/kernel-swap hold
 
 [Install]
 WantedBy=sysinit.target

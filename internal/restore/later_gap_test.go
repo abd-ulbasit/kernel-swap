@@ -13,7 +13,7 @@ import (
 func TestAPodAfterASingleContainerPodIsStillProtected(t *testing.T) {
 	w := newWorld(t)
 	p := &w.p.Node.Pods[1]
-	p.Containers = append(p.Containers, node.Container{ID: "c3", Kind: "container", Pid: 202,
+	p.Containers = append(p.Containers, node.Container{ID: "c3", Kind: "container", Cgroup: "kubepods.slice/p.slice/c3.scope", Pid: 202,
 		Bundle: filepath.Join(w.l.Tasks(), "c3"), Stdout: w.l.Path("/io/c3-out"), Stderr: w.l.Path("/io/c3-err")})
 	w.pids["c3"] = 600
 	// Its images hold what it shares with c2, so it must be there first: see save.ipcOnce.

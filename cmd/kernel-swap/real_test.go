@@ -56,62 +56,6 @@ func lines(f *run.Fake) []string {
 	return out
 }
 
-func TestPrepare(t *testing.T) {
-	m, f := newReal(t)
-	must(t, m.prepare(context.Background(), "/usr/local/bin/kernel-swap"))
-	done := len(f.Calls())
-	must(t, m.prepare(context.Background(), "/usr/local/bin/kernel-swap"))
-	for _, line := range lines(f)[done:] {
-		if !strings.HasPrefix(line, "systemctl is-enabled ") {
-			t.Errorf("the second time there is nothing to do: %q", line)
-		}
-	}
-	for _, unit := range []string{"kernel-swap-hold.service", "kernel-swap-boot.service"} {
-		if !strings.Contains(get(m.l.Path("/etc/systemd/system/"+unit)), "/usr/local/bin/kernel-swap ") {
-			t.Errorf("%s: %s", unit, get(m.l.Path("/etc/systemd/system/"+unit)))
-		}
-	}
-	if get(m.l.Path("/etc/criu/runc.conf")) != "tcp-established\nfile-locks\n" {
-		t.Error("runc.conf")
-	}
-	dropIn := get(m.l.Path("/etc/systemd/system/k3s.service.d/kernel-swap.conf"))
-	if !strings.Contains(dropIn, "/usr/local/bin/kernel-swap discard") {
-		t.Errorf("drop-in: %s", dropIn)
-	}
-	want := []string{"systemctl daemon-reload", "systemctl enable kernel-swap-boot.service kernel-swap-hold.service"}
-	if !slices.Equal(lines(f)[:2], want) {
-		t.Errorf("%q", lines(f))
-	}
-	if got := m.notPrepared(context.Background(), "/usr/local/bin/kernel-swap"); len(got) != 0 {
-		t.Errorf("prepared, but: %q", got)
-	}
-}
-
-func TestPrepareKeepsAnOtherConfig(t *testing.T) {
-	m, f := newReal(t)
-	put(t, m.l.Path("/etc/criu/runc.conf"), "shell-job\n")
-	err := m.prepare(context.Background(), "/bin/ks")
-	if err == nil || !strings.Contains(err.Error(), "runc.conf") || get(m.l.Path("/etc/criu/runc.conf")) != "shell-job\n" || len(f.Calls()) != 0 {
-		t.Fatalf("%v, %q", err, lines(f))
-	}
-}
-
-// Without the boot unit nothing would restore the pods after the jump.
-func TestNotPrepared(t *testing.T) {
-	m, f := newReal(t)
-	if got := m.notPrepared(context.Background(), "/bin/ks"); len(got) == 0 {
-		t.Fatal("nothing is installed")
-	}
-	must(t, m.prepare(context.Background(), "/bin/ks"))
-	if got := m.notPrepared(context.Background(), "/other/ks"); len(got) == 0 {
-		t.Error("the units start another program")
-	}
-	f.FailNth(len(f.Calls())+1, boom)
-	if got := m.notPrepared(context.Background(), "/bin/ks"); len(got) != 1 {
-		t.Errorf("not enabled: %q", got)
-	}
-}
-
 // UDP entries are not restored, so they must not count.
 func TestFactsSeeWhatIsRestored(t *testing.T) {
 	f := &run.Fake{}

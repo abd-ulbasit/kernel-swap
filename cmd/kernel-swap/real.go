@@ -17,6 +17,7 @@ import (
 	"github.com/abd-ulbasit/kernel-swap/internal/hold"
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/plan"
+	"github.com/abd-ulbasit/kernel-swap/internal/quiet"
 	"github.com/abd-ulbasit/kernel-swap/internal/restore"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 	"github.com/abd-ulbasit/kernel-swap/internal/save"
@@ -63,7 +64,13 @@ func (m *real) MarkUsed() error                  { return plan.MarkUsed(m.dir) }
 func (m *real) MarkDone() error                  { return plan.MarkDone(m.dir) }
 func (m *real) Jump(ctx context.Context) error   { return boot.Jump(ctx, m.r, m.l.Path("/")) }
 func (m *real) Unhold(ctx context.Context) error { return hold.Off(ctx, m.r) }
+func (m *real) Held(ctx context.Context) bool    { return hold.Is(ctx, m.r) }
 func (m *real) CloseShims() error                { return m.shims.Close() }
+
+func (m *real) AfterJump() bool {
+	line, err := m.readLine("/proc/cmdline")
+	return err == nil && strings.Contains(line, "kernelswap.id=")
+}
 
 func (m *real) FixWeights(ctx context.Context, n node.Node) ([]string, error) {
 	return weights.Fix(ctx, m.r, m.l, n)
@@ -82,6 +89,12 @@ func (m *real) MachineReasons(ctx context.Context, n node.Node, kernel string) (
 		return nil, err
 	}
 	reasons := check.Machine(ctx, m.r, m.l, n, kernel, m.dir)
+	if lost := quiet.Unwritten(m.l.Path("/")); lost != "" {
+		reasons = append(reasons, "an earlier swap found a broken disk, and the programs that wrote to it may not know yet: "+lost+". Only a normal reboot is safe now")
+	}
+	if why := plan.Real(m.dir); why != "" {
+		reasons = append(reasons, why)
+	}
 	return append(reasons, m.notPrepared(ctx, binary)...), nil
 }
 
@@ -157,11 +170,15 @@ func (m *real) Hold(ctx context.Context) error {
 	if err := hold.On(ctx, m.r, port, []string{"cni0"}); err != nil {
 		return err
 	}
-	// Written only for a port that was accepted.
+	// Written only for a new port, and only one that was accepted. The boot after the jump just reads it:
+	// a full disk must not end in lost pods then.
+	if m.sshPort == 0 {
+		return nil
+	}
 	if err := os.MkdirAll(m.logDir, 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(file, fmt.Appendln(nil, port), 0o600)
+	return save.Replace(file, fmt.Appendln(nil, port))
 }
 
 // asRestored shows facts.Take only the connections a restore loads: TCP. A UDP entry that was

@@ -40,6 +40,10 @@ func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
 		begin(m, "k3s-ran")
 		return nothingToRestore(ctx, m, out, errors.New("k3s already ran since this kernel started"))
 	}
+	late, err := holdAgain(ctx, m, out)
+	if err != nil {
+		return nothingToRestore(ctx, m, out, err)
+	}
 	begin(m, "read-plan")
 	p, err := m.OpenPlan()
 	if err == nil {
@@ -60,12 +64,14 @@ func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
 		r.Outcome = fmt.Sprintf("failed, %d losses, the pods start again", lost)
 	default:
 		r.Outcome = "ok"
-		tellEnded(m, changes, out)
+		if n := tellEnded(m, changes, out); n > 0 {
+			r.Outcome = fmt.Sprintf("ok, but %d of the programs ended right after the restore", n)
+		}
 	}
 	m.Log("%s", r.Outcome)
 	fmt.Fprintln(out, r.Outcome)
-	if r.Outcome == "ok" {
-		err = accept(ctx, m, r, out)
+	if err == nil && lost == 0 {
+		err = accept(ctx, m, r, late, out)
 	} else {
 		err = takeDown(ctx, m, p, r, out)
 	}
@@ -73,16 +79,34 @@ func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
 	return report(out, err)
 }
 
+// holdAgain blocks the traffic after a jump. The early unit did this already, before the network came
+// up. late says that it did not: then clients met a kernel without their sockets. This comes before
+// the plan is read, because reading all images takes long.
+func holdAgain(ctx context.Context, m machine, out io.Writer) (late, err error) {
+	if !m.AfterJump() {
+		return nil, nil
+	}
+	if !m.Held(ctx) {
+		late = errors.New("the traffic was not blocked from the start of this kernel, so open connections may be cut off")
+		m.Log("%v", late)
+		fmt.Fprintln(out, late)
+	}
+	return late, try(m, out, "boot-hold", func() error { return m.Hold(ctx) })
+}
+
 // tellEnded names the programs that came to their own end between the restore and now. k3s does with
 // each what its pod asks for: a new start, or nothing. The other pods do not depend on it.
-func tellEnded(m machine, changes []facts.Change, out io.Writer) {
+// It returns how many there are.
+func tellEnded(m machine, changes []facts.Change, out io.Writer) (n int) {
 	for _, c := range changes {
 		if pod, container, ok := facts.Ended(c.Key); ok {
+			n++
 			name := pod + "container/" + container
 			m.Log("%s ended by itself after it was restored", name)
 			fmt.Fprintf(out, "%s ended by itself after it was restored, and k3s decides whether it starts again\n", name)
 		}
 	}
+	return n
 }
 
 func nothingToRestore(ctx context.Context, m machine, out io.Writer, why error) int {
@@ -98,11 +122,6 @@ func nothingToRestore(ctx context.Context, m machine, out io.Writer, why error) 
 // lost is how many of the changes the pods did not make themselves.
 func restoreAndCompare(ctx context.Context, m machine, p *plan.Plan, out io.Writer) (changes []facts.Change, lost int, err error) {
 	err = safely(func() error {
-		// The early unit did this already. If it failed, traffic must not reach a half built node.
-		begin(m, "boot-hold")
-		if err := m.Hold(ctx); err != nil {
-			return err
-		}
 		// If this program is killed from here on, the next one knows that pods may run.
 		if err := m.BeginWork(restoring); err != nil {
 			return err
@@ -176,8 +195,8 @@ func lookAt(ctx context.Context, m machine, p *plan.Plan) (changes, lost []facts
 }
 
 // accept lets the clients in, after the pods passed. From here on nothing takes the pods down
-// again. The error says that clients cannot reach them.
-func accept(ctx context.Context, m machine, r result, out io.Writer) error {
+// again. The error says that clients cannot reach them. late is what may have cut them off before.
+func accept(ctx context.Context, m machine, r result, late error, out io.Writer) error {
 	try(m, out, "end-work", m.EndWork)
 	address := try(m, out, "wait-address", func() error { return m.WaitAddress(ctx) })
 	opened := open(ctx, m, out)
@@ -189,10 +208,10 @@ func accept(ctx context.Context, m machine, r result, out io.Writer) error {
 	})
 	marked := try(m, out, "mark-done", m.MarkDone)
 	try(m, out, "delete", m.DropImages)
-	if err := errors.Join(address, opened); err != nil {
+	if err := errors.Join(late, address, opened); err != nil {
 		r.Outcome = "the pods are back, but clients may not reach them: " + err.Error()
 	}
-	r.Done = errors.Join(address, opened, marked) == nil
+	r.Done = errors.Join(late, address, opened, marked) == nil
 	record(m, r, out)
 	return opened
 }

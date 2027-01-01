@@ -35,6 +35,7 @@ func Abort(ctx context.Context, r run.Runner, l node.Layout, p *plan.Plan, dir s
 		x.removeNetworks(),
 		x.removeFolders(),
 		x.removeRules(),
+		x.forgetAsleep(),
 	)
 	if err != nil {
 		return fmt.Errorf("undo the restore: %w", err)

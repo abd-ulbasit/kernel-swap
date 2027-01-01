@@ -6,6 +6,7 @@ The contract between the packages of [PLAN.md](PLAN.md). Change it here first, t
 // internal/run: run a command with a time limit. An error names the command, its exit code and the last lines it wrote.
 type Runner interface { Run(ctx context.Context, stdin []byte, name string, args ...string) (stdout []byte, err error) }
 type Real struct{ Limit time.Duration }      // zero Limit: one minute. Kills the whole process group when time is up.
+func WithLimit(ctx context.Context, limit time.Duration) context.Context // another limit for the commands run with this context
 type Fake struct { ... }                     // records calls in order; can answer by a prefix of the command line; can fail the Nth call
 
 // internal/node: what runs on this machine, read from k3s's folders. Root is "/" on a real node and a test folder in tests.
@@ -22,6 +23,7 @@ type Node struct { Pods []Pod; Overlays, Shm, Tmpfs, Binds []Mount }
 func Read(l Layout) (Node, error)
 func ReadRestored(l Layout) (Node, error)         // before k3s runs again: a program that has ended since is no error, it gets Ended
 func HasSharedMemory(l Layout, c Container) (bool, error) // is it attached to System V memory
+func Threads(l Layout, cgroup string) ([]Thread, error) // every thread of a container: its number in the pod, and the CPUs it may run on
 var HostSettings []string                         // the machine's kernel settings a pod may depend on, for example vm.max_map_count
 func ReadSetting(l Layout, name string) (value string, ok bool, err error) // also WriteSetting. A name with a / is a file below /sys
 
@@ -45,6 +47,7 @@ func Seal(dir string, p *Plan) error         // needs the marker of Create; sums
 func Open(dir, cmdline, kernel string) (*Plan, error) // errors: ErrNone, ErrNoID, ErrWrongID, ErrWrongKernel, ErrUsed, ErrDamaged
 func MarkUsed(dir string) error              // synced before it returns; fails if already used
 func MarkDone(dir string) error
+func Real(dir string) string                 // why dir cannot be the images folder: it is a link or a file
 func Destroy(dir string) error               // plan.json first, so a half-deleted folder can never be restored
 
 // internal/hold: one nftables table that lets only loopback, SSH, DHCP and neighbour discovery through.
@@ -58,10 +61,12 @@ func Cmdline(current, id string) (string, error)  // drops BOOT_IMAGE, an older 
 func ID(cmdline string) string                    // "" if none
 func Load(ctx context.Context, r run.Runner, root, kernel, cmdline string) error // kexec -s -l; fails if kernel or initramfs is missing; tries again if memory is full
 func Jump(ctx context.Context, r run.Runner, root string) error // quiet.Make, then the system call; comes back only with an error
+const Program                                     // where prepare copies the program. The units start this one, wherever swap was started from
+func Units() map[string]string                    // file name -> text: kernel-swap-hold.service, kernel-swap-boot.service
 
-// internal/quiet: no disk request may be on its way at the jump. Freezes all other programs through their cgroups.
-func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back
-func Units(binary string) map[string]string       // file name -> text: kernel-swap-hold.service, kernel-swap-boot.service
+// internal/quiet: everything written has to be on the disks, and no disk request may be on its way at the jump. Freezes all other programs through their cgroups.
+func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back. A disk that did not take a write is such an error
+func Unwritten(root string) string                // what an earlier Make could not write. The kernel tells each error once, so it is kept until the machine restarts
 
 // internal/units: limits set through systemd. A value written into the cgroup file is lost at the next "systemctl daemon-reload".
 func Set(ctx context.Context, r run.Runner, unit string, files map[string]string) error // "systemctl set-property --runtime"
@@ -74,11 +79,11 @@ func WaitPublished(ctx context.Context, r run.Runner, limit, pause time.Duration
 // internal/save: pause, save, and the way back.
 type Options struct{ Parallel int; LogDir string } // 0: number of CPUs; LogDir keeps CRIU's log of a failed container
 func Save(ctx, r, l, n, dir, o Options) error     // containers stay paused on nil; on error they run again and dir holds only the marker
-func Resume(ctx, r, l, dir) error                 // wakes every container that runc calls paused, also if the pods cannot be listed; goes on after errors
+func Resume(ctx, r, l, dir) error                 // wakes every container that runc calls paused, also if the pods cannot be listed; goes on after errors. First it waits for a runc or CRIU that still saves
 func SharedIPC(dir, id string) bool               // what the containers of a pod share is in the images of one of them, and that one is restored first
 // Also exported for restore: Net, PodNet, Link, Bind, the file names, ResolveDest, FixDestinations, ReadJSON, WriteJSON, Replace, Each.
 // Besides the images Save writes net.json (the node's own addresses, and the firewall rules of the host and of each pod network,
-// from internal/firewall), binds.json, cgroups.json, settings.json, conntrack, conntrack.<pod network> and the tars.
+// from internal/firewall), binds.json, cgroups.json, settings.json, pins.json (threads tied to CPUs), conntrack, conntrack.<pod network> and the tars.
 // criu.conf is CRIU's configuration for these pods: open connections, file locks, deleted files up to 2 GiB.
 func Binds(l, n) ([]Bind, error)                  // refuses a volume whose disk only k3s mounts; internal/check asks it too
 
@@ -99,7 +104,11 @@ type Container struct { ID, Bundle, Image, Stdout, Stderr, KeptStdout, KeptStder
 type Starter interface { Start(ctx, c Container) (pid int, err error) }
 type Containerd struct { Bin, Socket string; Env []string; Timeout time.Duration }                  // holds the pipes open until Close()
 
-// internal/restore
+// internal/check: why a pod cannot be swapped. What it does not know, it refuses: kinds of mounts, special files, routes, rules.
+func Pods(ctx, r, l, n) ([]Verdict, error)
+
+// internal/restore: everything a pod needs comes back first, then the containers, asleep. The last step wakes them all at once.
+const ScriptPath                                  // CRIU runs this script when a container is complete. It freezes the container's cgroup before the program runs
 func Restore(ctx, r, l, p *plan.Plan, dir string, s shim.Starter, log func(string)) error // log gets a step name before each step
 func Abort(ctx, r, l, p, dir) error                                                       // safe after any failure, and twice. nil only if the kernel says that no process is left
 func StepNames() []string
@@ -127,7 +136,7 @@ Each step of `swap` and `boot` writes `step <name>` when it begins, to `/var/lib
 check weights images load begin-work stop-k3s hold reread facts save seal jump dry-compare
 note undo-images undo-load undo-plan undo-begin-work undo-stop-k3s undo-hold undo-save
 early-hold hold-off discard
-k3s-ran read-plan mark-used boot-hold
-modules settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes pod-settings containers cgroups
+k3s-ran boot-hold read-plan mark-used
+modules settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes pod-settings containers cgroups wake
 compare end-work abort restart wait-address open nudge mark-done delete record close-pipes
 ```

@@ -45,6 +45,8 @@ type world struct {
 	unpacked string // more names that tar prints for a file system in memory
 	fail     string
 	pids     map[string]int
+	deaf     bool     // CRIU does not run the script that keeps a container asleep
+	early    []string // containers that ran while another was still missing
 }
 
 func must(t *testing.T, err error) {
@@ -104,6 +106,7 @@ func (w *world) pod(name, sandbox, container string, pid int) node.Pod {
 	p := node.Pod{Namespace: "default", Name: name, NetNS: "/var/run/netns/cni-" + name}
 	for i, id := range []string{sandbox, container} {
 		c := node.Container{ID: id, Kind: []string{"sandbox", "container"}[i], Bundle: filepath.Join(w.l.Tasks(), id),
+			Cgroup: "kubepods.slice/p.slice/" + id + ".scope",
 			Stdout: w.l.Path("/io/" + id + "-out"), Stderr: w.l.Path("/io/" + id + "-err"), Pid: pid + i}
 		p.Containers = append(p.Containers, c)
 	}
@@ -135,6 +138,7 @@ func (w *world) images(t *testing.T) {
 		{Source: kubelet + "token/one", Target: kubelet + "subpath", ReadOnly: true},
 	})
 	write(save.CgroupFile, map[string]string{"kubepods.slice/cpu.weight": "157", "kubepods.slice/p.slice/memory.max": "max"})
+	put(t, filepath.Join(w.dir, save.PinFile), "{}")
 	put(t, filepath.Join(w.dir, save.ConntrackFile), "-A -p tcp\n")
 	put(t, filepath.Join(w.dir, save.PodConntrackFile("cni-a")), "-A -p tcp\n")
 	write(save.SettingsFile, map[string]string{"vm.max_map_count": "262144", "vm.swappiness": "60", "vm.not_here": "1"})
@@ -235,7 +239,33 @@ func (w *world) Start(_ context.Context, c shim.Container) (int, error) {
 		c.KeptStdout != filepath.Join(w.dir, "output", id+".stdout") || c.KeptStderr != filepath.Join(w.dir, "output", id+".stderr") {
 		return 0, errors.New("wrong arguments")
 	}
+	if c.Image != "" {
+		w.comesBack(id)
+	}
 	return w.pids[id], nil
+}
+
+func (w *world) group(id, file string) string {
+	return w.l.Path("/sys/fs/cgroup/kubepods.slice/p.slice/" + id + ".scope/" + file)
+}
+
+// comesBack: CRIU has the container complete, runs its script, and lets go of it. Those that are back
+// already have to be asleep still.
+func (w *world) comesBack(id string) {
+	for _, p := range w.p.Node.Pods {
+		for _, c := range p.Programs() {
+			if exists(w.group(c.ID, "cgroup.freeze")) && get(w.group(c.ID, "cgroup.freeze")) != "1" {
+				w.early = append(w.early, c.ID)
+			}
+		}
+	}
+	state := "0"
+	if exists(w.l.Path(Asleep)) && !w.deaf {
+		state = "1"
+	}
+	os.MkdirAll(w.l.Path("/sys/fs/cgroup/kubepods.slice/p.slice/"+id+".scope"), 0o755)
+	os.WriteFile(w.group(id, "cgroup.freeze"), []byte(state), 0o600)
+	os.WriteFile(w.group(id, "cgroup.events"), []byte("populated 1\nfrozen "+state+"\n"), 0o600)
 }
 
 func (w *world) restore() error {

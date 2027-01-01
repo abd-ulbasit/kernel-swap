@@ -61,7 +61,7 @@ func TestAbortKillsTheStartersFirst(t *testing.T) {
 func TestLoopbackWaitsForAllContainersOfAPod(t *testing.T) {
 	w := newWorld(t)
 	p := &w.p.Node.Pods[0]
-	second := node.Container{ID: "c3", Kind: "container", Name: "proxy", Bundle: filepath.Join(w.l.Tasks(), "c3"),
+	second := node.Container{ID: "c3", Kind: "container", Cgroup: "kubepods.slice/p.slice/c3.scope", Name: "proxy", Bundle: filepath.Join(w.l.Tasks(), "c3"),
 		Stdout: w.l.Path("/io/c3-out"), Stderr: w.l.Path("/io/c3-err"), Pid: 109}
 	p.Containers = append(p.Containers, second)
 	w.pids["c3"] = 600

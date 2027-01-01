@@ -152,7 +152,11 @@ func change(ctx context.Context, m *real, a arguments, out io.Writer) int {
 		discard(ctx, m, !errors.Is(err, errBusy), out)
 		return 0
 	}
-	unlock, err := m.lock()
+	take := m.lock
+	if a.name == "boot" {
+		take = func() (func(), error) { return m.lockForBoot(ctx) }
+	}
+	unlock, err := take()
 	if err != nil {
 		return report(out, err) // after "boot" systemd then runs "hold off"
 	}

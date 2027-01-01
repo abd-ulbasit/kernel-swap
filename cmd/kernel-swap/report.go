@@ -91,11 +91,15 @@ func verify(ctx context.Context, m machine, asJSON bool, out io.Writer) int {
 		fmt.Fprintf(out, "%s\n", line)
 		return code
 	}
+	how := "well"
+	if last, err := m.Last(); err == nil && last.Outcome != "ok" {
+		how = last.Outcome // it may say that programs ended
+	}
 	switch code {
 	case 0:
-		fmt.Fprintln(out, "the last swap ended well, and the pods it brought back are still the same")
+		fmt.Fprintln(out, "the last swap ended "+how+", and the pods it brought back are still the same")
 	case 4:
-		fmt.Fprintln(out, "the last swap ended well, but these pods are not the same any more:")
+		fmt.Fprintln(out, "the last swap ended "+how+", and now these pods are not the same any more:")
 	default:
 		fmt.Fprintln(out, strings.ReplaceAll(v.Result, "\n", " | "))
 	}

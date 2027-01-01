@@ -27,11 +27,11 @@ func TestUnload(t *testing.T) {
 
 // The words that carry the safety of the units, each in the unit that needs it.
 func TestUnitSafetyLines(t *testing.T) {
-	units := Units("/opt/my tools/ks")
+	units := Units()
 	for name, lines := range map[string][]string{
-		"k3s.service.d/kernel-swap.conf": {"[Service]", "ExecStartPre=-\"/opt/my tools/ks\" discard"},
+		"k3s.service.d/kernel-swap.conf": {"[Service]", "ExecStartPre=-" + Program + " discard"},
 		"kernel-swap-hold.service":       {"After=nftables.service firewalld.service"},
-		"kernel-swap-boot.service":       {"ExecStopPost=-\"/opt/my tools/ks\" hold off", "TimeoutStartSec=1800"},
+		"kernel-swap-boot.service":       {"ExecStopPost=-" + Program + " hold off", "TimeoutStartSec=1800"},
 	} {
 		for _, line := range lines {
 			if !strings.Contains("\n"+units[name], "\n"+line+"\n") {

@@ -89,8 +89,13 @@ pod/d/web/tcp/a: (missing) -> x
 	}
 	f.before = facts.Facts{"pod/d/db/container/app/id": "2"}
 	out.Reset()
-	if code := verify(t.Context(), f, false, &out); code != 4 || out.String() != "the last swap ended well, but these pods are not the same any more:\npod/d/db/container/app/id: 1 -> 2\n" {
+	if code := verify(t.Context(), f, false, &out); code != 4 || out.String() != "the last swap ended well, and now these pods are not the same any more:\npod/d/db/container/app/id: 1 -> 2\n" {
 		t.Errorf("%d %q", code, &out)
+	}
+	f.results[0].Outcome = "ok, but 1 of the programs ended right after the restore"
+	out.Reset()
+	if verify(t.Context(), f, false, &out); !strings.Contains(out.String(), "ended ok, but 1 of the programs ended") {
+		t.Errorf("it does not say that a program ended: %q", &out)
 	}
 }
 

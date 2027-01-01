@@ -51,10 +51,31 @@ func TestSwapNeedsTheBootUnits(t *testing.T) {
 	}
 }
 
+func TestNoSwapIntoALinkedFolder(t *testing.T) {
+	m, _ := newReal(t)
+	must(t, os.MkdirAll(filepath.Dir(m.dir), 0o755))
+	must(t, os.Symlink(t.TempDir(), m.dir))
+	reasons, err := m.MachineReasons(t.Context(), node.Node{}, "7.3")
+	must(t, err)
+	if !strings.Contains(strings.Join(reasons, "\n"), "not a link") {
+		t.Errorf("%q", reasons)
+	}
+}
+
+func TestNoSwapAfterAWriteError(t *testing.T) {
+	m, _ := newReal(t)
+	put(t, m.l.Path("/run/kernel-swap/write-error"), "write everything on /data to the disk: no luck")
+	reasons, err := m.MachineReasons(t.Context(), node.Node{}, "7.3")
+	must(t, err)
+	if !strings.Contains(strings.Join(reasons, "\n"), "/data to the disk: no luck. Only a normal reboot") {
+		t.Errorf("%q", reasons)
+	}
+}
+
 func TestPrepareStopsWhenTheReloadFails(t *testing.T) {
 	m, f := newReal(t)
 	f.Answer("systemctl daemon-reload", nil, boom)
-	if err := m.prepare(t.Context(), "/bin/ks"); !errors.Is(err, boom) || len(f.Calls()) != 1 {
+	if err := m.prepare(t.Context(), someProgram(t, "x")); !errors.Is(err, boom) || len(f.Calls()) != 1 {
 		t.Errorf("%v, %q", err, lines(f))
 	}
 }
@@ -77,7 +98,8 @@ func TestFailedSaveKeepsTheLogOfCRIU(t *testing.T) {
 	must(t, os.MkdirAll(m.dir, 0o700))
 	must(t, os.MkdirAll(m.logDir, 0o700))
 	put(t, m.l.Path("/run/containerd/runc/k8s.io/c1/state.json"), `{"config":{"mounts":[]}}`)
-	n := node.Node{Pods: []node.Pod{{Name: "db", HostNetwork: true, Containers: []node.Container{{ID: "c1"}}}}}
+	put(t, m.l.Path("/sys/fs/cgroup/c1.scope/memory.current"), "4096\n")
+	n := node.Node{Pods: []node.Pod{{Name: "db", HostNetwork: true, Containers: []node.Container{{ID: "c1", Cgroup: "c1.scope"}}}}}
 	if err := m.Save(t.Context(), n); !errors.Is(err, boom) {
 		t.Fatal(err)
 	}

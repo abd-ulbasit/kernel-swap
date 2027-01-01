@@ -59,12 +59,12 @@ Jump`)
 	f = newFake()
 	doBoot(t, f)
 	wantTrace(t, f, `
+step boot-hold
+Hold
 step read-plan
 OpenPlan
 step mark-used
 MarkUsed
-step boot-hold
-Hold
 BeginWork
 Restore
 step compare

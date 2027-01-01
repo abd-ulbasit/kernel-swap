@@ -1,6 +1,6 @@
 # Design: new kernel, same pods
 
-31 December 2026, brought up to date on 1 January 2027. Working name `kernel-swap`. A second agent attacked draft 1 (12 findings, answers at the end). Three more reviews attacked the code.
+31 December 2026, brought up to date on 1 January 2027. Working name `kernel-swap`. A second agent attacked draft 1 (12 findings, answers at the end). Four more reviews attacked the code.
 
 ## Goal
 
@@ -13,7 +13,7 @@ SELinux in enforcing mode, saving some pods and restarting others. No claim to b
 
 **Refused, with the reason, before anything is touched:** pods on the host's network, with their own user namespace, a device, a network volume or a volume of a storage driver (only k3s mounts those);
 pods with IPv6, a second interface, a bandwidth limit or nftables rules of their own; containers that share a namespace with one other container (`kubectl debug --target`), or their processes with all (`shareProcessNamespace`); `hostPID` and `hostIPC`;
-a unix socket that leaves its container; two containers attached to System V memory; a hostPath in memory; a node with a NetworkPolicy (its rules use IP sets, which are not carried over); SELinux that enforces now or would at the next boot;
+a unix socket that leaves its container; two containers attached to System V memory; a hostPath in memory; any kind of mount, special file, route or routing rule that the tool does not know; an open log of the machine; a container that somebody paused; a node with a NetworkPolicy (its rules use IP sets, which are not carried over); SELinux that enforces now or would at the next boot;
 a kernel older than 5.14; an open `kubectl exec`.
 
 **Said openly in the README:** Go programs that listen with multipath TCP cannot be saved ([CRIU issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)).
@@ -35,11 +35,11 @@ They need one restart with `GODEBUG=multipathtcp=0` first. Connections from pods
 1. **Check first.** Every pod gets "will survive" or "will not, because". Free disk must fit all pod memory. *Fails: nothing was touched.*
 2. **Pause and save.** Block pod traffic. Pause every container, save each one, **keep all of them paused in memory**. *Fails: delete the images, resume the pods, open the traffic. The pods lost seconds, not state.*
 3. **Seal.** Sync the images, then write the plan file last, with checksums and a random one-time ID. *Fails: as step 2.*
-4. **Jump.** First everything else on the machine is frozen and the disks have to be quiet, because one disk request on its way can stop the old kernel for ever ([finding](FINDINGS.md)). *Fails: as step 2.* Then the new kernel starts, with the one-time ID and `panic=10` on its command line. This is the point of no return. *Fails: the new kernel restarts the machine after a panic, and it boots normally. If a kernel hangs without a panic, somebody has to switch the machine off and on. Then it boots normally too.*
-5. **Restore before k3s starts.** Only if the ID on the command line matches the plan. Mark the plan **used**, and sync that, before any process runs again. *Fails: stop everything restored, make sure no process of it is left, start k3s normally. If one is left, restart the machine: two copies of a database on one disk are worse than another reboot.*
-6. **Compare, then open traffic.** Read every fact again while traffic is still blocked. A restored program runs at once and changes things itself: it drops connections that timed out and opens new ones. So only what it cannot have done counts: another container, a lost mount, secret, limit, firewall rule or address translation, a smaller window. *One of these: as step 5.* `kernel-swap verify` compares again at any later time.
+4. **Jump.** First everything else on the machine is frozen, every file system has to say that it wrote all it had, and the disks have to be quiet, because one disk request on its way can stop the old kernel for ever ([finding](FINDINGS.md)). *Fails: as step 2.* Then the new kernel starts, with the one-time ID and `panic=10` on its command line. This is the point of no return. *Fails: the new kernel restarts the machine after a panic, and it boots normally. If a kernel hangs without a panic, somebody has to switch the machine off and on. Then it boots normally too.*
+5. **Restore before k3s starts.** Only if the ID on the command line matches the plan. Mark the plan **used**, and sync that, before any process runs again. CRIU calls a small script when a container is complete and has not run yet. The script freezes it. So no program runs, answers or writes until all of them are back. *Fails: stop everything restored, make sure no process of it is left, start k3s normally. If one is left, restart the machine: two copies of a database on one disk are worse than another reboot.*
+6. **Compare, then open traffic.** Read every fact again while traffic is still blocked. The programs run again since the end of step 5 and change things themselves: they drop connections that timed out and open new ones. So only what they cannot have done counts: another container, a lost mount, secret, limit, firewall rule or address translation, a smaller window. *One of these: as step 5.* `kernel-swap verify` compares again at any later time.
 
-**If `kernel-swap` itself is killed** half way, it leaves a mark in `/run`, which ends with the kernel. Killed while the pods were paused: the next start of k3s takes the plan and the loaded kernel away first and then wakes the pods. Killed while it restored: nobody knows which pods are whole, so the machine restarts and boots normally. If only CRIU is killed, the tool goes on and takes everything back. But CRIU works with a piece of its own code inside the program it saves. A program that has this code in it at that moment can die, and k3s starts its container again.
+**If `kernel-swap` itself is killed** half way, it leaves a mark in `/run`, which ends with the kernel. Killed while the pods were paused: the next start of k3s takes the plan and the loaded kernel away first, waits for a CRIU that still saves, and then wakes the pods. Killed while it restored: nobody knows which pods are whole, so the machine restarts and boots normally. If only CRIU is killed, the tool goes on and takes everything back. But CRIU works with a piece of its own code inside the program it saves. A program that has this code in it at that moment can die, and k3s starts its container again.
 
 k3s stays enabled the whole time. A unit in front of it either restores or destroys the images. So a power cut at any moment ends in a normal boot, and an old image can never meet newer files.
 
@@ -82,8 +82,9 @@ lost NAT ports, a 4-byte TCP window. The comparison must catch each silent one, 
 
 **A pod is more than its processes.** Found by a third review and by the lab, and carried over too: address translation inside a pod's own network (k3s's load balancer pods do that), and twelve kernel settings of the machine that an init container may have set ([the list](../internal/node/settings.go)).
 And its log: lines that wait for k3s in a pipe, which is memory of the old kernel. And the network settings of the pod, which start with the values of the new kernel.
+Threads that are tied to certain CPUs, which CRIU does not know of.
 And what its containers share: System V memory comes back with one of them, and that one has to be the one that uses it ([finding](FINDINGS.md)).
-Containers of one pod come back one after the other. Until the last one is there, their loopback is closed, or the first one would be told that nobody listens.
+A setting of the machine that is not on that list, and that a pod changed, is lost. Containers of one pod come back one after the other. Until the last one is there, their loopback is closed, or the first one would be told that nobody listens.
 
 ## What the attack changed
 

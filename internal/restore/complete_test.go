@@ -9,30 +9,17 @@ import (
 	"github.com/abd-ulbasit/kernel-swap/internal/save"
 )
 
-const scope = "kubepods.slice/p.slice/cri-containerd-c1.scope"
-
-// limits gives container c1 a group with one limit, as it was saved.
-func (w *world) limits(t *testing.T) {
-	put(t, filepath.Join(w.dir, save.CgroupFile), `{"`+scope+`/pids.max":"9","`+scope+`/init/cpu.weight":"5","kubepods.slice/cpu.weight":"157"}`)
-}
-
-// The program of a Job may be done before its limits are set again. That is no reason to start all
-// other pods anew.
-func TestAProgramThatEndedNeedsNoLimits(t *testing.T) {
+// All programs are still asleep when the limits are set, so none can have come to its end.
+func TestALimitThatCannotBeSetIsAnError(t *testing.T) {
+	const scope = "kubepods.slice/p.slice/c1.scope"
 	w := newWorld(t)
-	w.limits(t)
-	w.fail = "set-property --runtime -- cri-containerd-c1.scope"
-	must(t, w.restore())
-	if get(w.l.Path("/sys/fs/cgroup/kubepods.slice/cpu.weight")) != "157" {
-		t.Error("the others did not get theirs")
-	}
-	// The same errors, but it still runs.
-	w = newWorld(t)
-	w.limits(t)
-	put(t, w.l.Path("/sys/fs/cgroup/"+scope+"/pids.max"), "max\n")
+	put(t, filepath.Join(w.dir, save.CgroupFile), `{"`+scope+`/init/cpu.weight":"5","kubepods.slice/cpu.weight":"157"}`)
 	err := w.restore()
 	if err == nil || !strings.Contains(err.Error(), "init/cpu.weight") {
 		t.Errorf("one limit is not there, and the error is %v", err)
+	}
+	if get(w.l.Path("/sys/fs/cgroup/kubepods.slice/cpu.weight")) != "157" {
+		t.Error("the others did not get theirs")
 	}
 }
 

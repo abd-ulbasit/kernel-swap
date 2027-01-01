@@ -30,6 +30,7 @@ type fake struct {
 	work   string
 	shut   bool // the traffic can never be opened
 	stuck  bool // unload and discard always fail
+	normal bool // a boot that no swap began
 	// settle: from this look at the facts on, they are as before. 0: never.
 	settle   int
 	panics   bool
@@ -125,6 +126,8 @@ func (f *fake) StartK3s(ctx context.Context) error {
 	return err
 }
 func (f *fake) Hold(ctx context.Context) error { f.held = true; return f.do(ctx, "Hold") }
+func (f *fake) Held(context.Context) bool      { return f.held }
+func (f *fake) AfterJump() bool                { return !f.normal }
 func (f *fake) Unhold(ctx context.Context) error {
 	err := f.do(ctx, "Unhold")
 	if ctx.Err() == nil && !f.shut {

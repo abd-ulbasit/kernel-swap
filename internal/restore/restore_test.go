@@ -15,20 +15,20 @@ func TestRestoreSteps(t *testing.T) {
 	var steps []string
 	must(t, Restore(context.Background(), w, w.l, w.p, w.dir, w, func(s string) { steps = append(steps, s) }))
 	want := []string{"modules", "settings", "state", "flannel", "mounts", "tmpfs", "binds", "network", "forwarding",
-		"iptables", "conntrack", "sandboxes", "pod-settings", "containers", "cgroups"}
+		"iptables", "conntrack", "sandboxes", "pod-settings", "containers", "cgroups", "wake"}
 	if !slices.Equal(steps, want) || !slices.Equal(StepNames(), want) {
 		t.Fatalf("steps: %q", steps)
 	}
 	l := w.l.Path
 	lines := []string{
 		"modprobe -a overlay br_netfilter veth nf_conntrack",
-		"tar -C " + l("/run/k3s/containerd") + " -xpf " + w.dir + "/run.tar --numeric-owner",
-		"tar -C " + l("/run/flannel") + " -xpf " + w.dir + "/flannel.tar --numeric-owner",
+		"tar -C " + l("/run/k3s/containerd") + " -xpf " + w.dir + "/run.tar --numeric-owner --acls --xattrs --xattrs-include=*",
+		"tar -C " + l("/run/flannel") + " -xpf " + w.dir + "/flannel.tar --numeric-owner --acls --xattrs --xattrs-include=*",
 		"env --chdir=" + l(snapshots) + " mount -t overlay -o relatime,lowerdir=1/fs:2/fs overlay " + l(w.p.Node.Overlays[0].Target),
 		"mount -t tmpfs -o nosuid,size=65536k shm " + l(w.p.Node.Shm[0].Target),
-		"tar -C " + l(w.p.Node.Shm[0].Target) + " -xpvf " + w.dir + "/shm.0.tar --numeric-owner",
+		"tar -C " + l(w.p.Node.Shm[0].Target) + " -xpvf " + w.dir + "/shm.0.tar --numeric-owner --acls --xattrs --xattrs-include=*",
 		"mount -t tmpfs tmpfs " + l(w.p.Node.Tmpfs[0].Target),
-		"tar -C " + l(w.p.Node.Tmpfs[0].Target) + " -xpvf " + w.dir + "/tmpfs.0.tar --numeric-owner",
+		"tar -C " + l(w.p.Node.Tmpfs[0].Target) + " -xpvf " + w.dir + "/tmpfs.0.tar --numeric-owner --acls --xattrs --xattrs-include=*",
 		"mount --bind " + l("/var/lib/data") + " " + l(kubelet+"data"),
 		"mount --bind " + l(kubelet+"token/one") + " " + l(kubelet+"subpath"),
 		"mount -o remount,bind,ro " + l(kubelet+"subpath"),

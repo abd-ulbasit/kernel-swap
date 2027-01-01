@@ -190,6 +190,7 @@ func TestPanicInBootIsAFailure(t *testing.T) {
 
 func TestLockDecidesWhoMayWork(t *testing.T) {
 	m, f := newReal(t)
+	m.patience = time.Millisecond // for "boot", which waits
 	put(t, m.l.Path(workFile), saving)
 	unlock, err := m.lock()
 	must(t, err)
@@ -301,7 +302,7 @@ func TestAMarkThatStaysIsAnError(t *testing.T) {
 func TestProgramsThatEndedAreNamed(t *testing.T) {
 	f := newFake()
 	f.after = facts.Facts{"a": "1", "pod/default/job/container/work/ended": "77"}
-	if out := doBoot(t, f); !strings.Contains(out, "pod/default/job/container/work ended by itself") || f.results[0].Outcome != "ok" {
+	if out := doBoot(t, f); !strings.Contains(out, "pod/default/job/container/work ended by itself") || f.results[0].Outcome != "ok, but 1 of the programs ended right after the restore" {
 		t.Errorf("%q, %+v", out, f.results[0])
 	}
 }
