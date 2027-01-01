@@ -159,6 +159,24 @@ All nine swaps that were the first under load on their machine *and* began in 7.
 
 **Not known:** why 7.3.11 is slow the first time. Not tried: to ask once for the whole file system instead of once for each file.
 
+## A power cut right after `prepare`
+
+Seven runs of the final series were lost because a power cut had taken the tool from the disk ([RESULTS.md](RESULTS.md#runs-that-were-not-good)). To see why, the same was done again on 1 January 2027, beside the series: remove the tool, install it, run `prepare`, wait 8 s, kill the virtual machine, start it again. The tool is the measured version. The scripts are on the branch [probe-prepare](https://github.com/abd-ulbasit/kernel-swap/tree/probe-prepare/lab/k3s), the raw texts [here](../results/raw/prepare-cut).
+
+**The tool can be lost.** After 13 of 35 such cuts one unit was disabled and the other was missing. Where the script also looked at the lab's copy of the program in `/usr/local/bin`, 17 times, it was gone in the same 5 cuts. The tool's own copy below `/usr/local/libexec` was there all 18 times it was looked for. `prepare` makes the content of each file safe, but not its final name, nor the links that `systemctl enable` makes. The program in `/usr/local/bin` is copied by the lab, without a `sync`.
+
+**A half-installed tool did not lock the machine.** Six such states were made by hand, each followed by a cut: the program missing, the program empty, only one unit enabled, both units empty, the addition for k3s empty, and all of them empty. Each time SSH answered 9 s after the start of the kernel, k3s started, and all nine pods were ready as new ones after 38 to 45 s ([raw](../results/raw/prepare-cut/half-installed.txt), [run 53113698115](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53113698115)).
+
+**Not known: a machine that could not be reached.** In the [first probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53103977140) this happened after the [second cut](../results/raw/prepare-cut/first-probe-2.txt), and then in every try up to the eighth, seven in a row, each with a new start. The script waited 180 s each time. QEMU had started. The console was not kept, so nobody can say whether the system inside came up, or only its network was missing. What was done since:
+
+| Cuts afterwards | With the tool | Without touching the tool | Machine silent like that |
+|---|---|---|---|
+| [third](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53112028025) and [fourth probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53112941541), eight machines | 34 | 20 | 0 |
+
+This does not rule out the tool. A larger probe is running: [run 53114062471](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53114062471).
+
+**Another case, which looks alike:** in the [second](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53111249191) and the fourth probe the new QEMU did not start at all after the first cut on any of the 8 machines, and after two later cuts. The script started it about 20 ms after the kill. This happened without the tool too, and the next start always worked. In the third probe, which waits until the old process is gone, it never happened. So that one is the lab.
+
 ## The order of kernel settings matters
 
 Found by a review on 1 January 2027, then shown on a real kernel ([order.txt](../results/raw/pod-settings/order.txt)).

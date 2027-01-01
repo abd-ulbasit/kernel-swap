@@ -1,0 +1,121 @@
+=== state 1: both units enabled, program missing
+prepare ended well
+containers before the cut: 11
+already gone
+started x86_64 cpus=4 mem=8192 pid 6995
+start ended with 0
+00a3e1eb-3bed-4916-9ce8-d0f46a122c5c
+ssh works, up 9.09 s, system: starting
+kernel-swap-boot: enabled, failed
+kernel-swap-hold: enabled, inactive
+ls: cannot access '/usr/local/libexec/kernel-swap/kernel-swap': No such file or directory
+-rw-r--r--. 1 root root 1034 Jan  1 08:35 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root  493 Jan  1 08:35 /etc/systemd/system/kernel-swap-hold.service
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:35 kernel-swap.conf
+failed units: kernel-swap-boot.service 
+tables of the tool: 0
+k3s: active, pods ready: 9, containers: 11, old ones among them: 0, up 40.07 s
+=== state 2: both units enabled, program empty
+prepare ended well
+containers before the cut: 11
+already gone
+started x86_64 cpus=4 mem=8192 pid 7133
+start ended with 0
+700d4452-bd3a-4a26-9691-d36a7f0340b5
+ssh works, up 9.19 s, system: starting
+kernel-swap-boot: enabled, failed
+kernel-swap-hold: enabled, inactive
+-rw-r--r--. 1 root root 1034 Jan  1 08:36 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root  493 Jan  1 08:36 /etc/systemd/system/kernel-swap-hold.service
+-rwxr-xr-x. 1 root root    0 Jan  1 08:36 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:36 kernel-swap.conf
+failed units: kernel-swap-boot.service 
+tables of the tool: 0
+k3s: active, pods ready: 9, containers: 11, old ones among them: 0, up 44.71 s
+=== state 3: hold enabled, boot not
+prepare ended well
+Removed '/etc/systemd/system/multi-user.target.wants/kernel-swap-boot.service'.
+containers before the cut: 11
+already gone
+started x86_64 cpus=4 mem=8192 pid 7251
+start ended with 0
+2031816a-bec9-42b0-8cc7-f328c16e44d2
+ssh works, up 9.14 s, system: starting
+kernel-swap-boot: disabled, inactive
+kernel-swap-hold: enabled, inactive
+-rw-r--r--. 1 root root     1034 Jan  1 08:37 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root      493 Jan  1 08:37 /etc/systemd/system/kernel-swap-hold.service
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:37 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:37 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: active, pods ready: 9, containers: 11, old ones among them: 0, up 40.06 s
+=== state 4: hold and boot unit empty, links there
+prepare ended well
+containers before the cut: 11
+already gone
+started x86_64 cpus=4 mem=8192 pid 7415
+start ended with 0
+76092557-d0e1-4f1e-89fc-ef8ef43f80ea
+ssh works, up 9.17 s, system: starting
+kernel-swap-boot: masked, inactive
+kernel-swap-hold: masked, inactive
+-rw-r--r--. 1 root root        0 Jan  1 08:38 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root        0 Jan  1 08:38 /etc/systemd/system/kernel-swap-hold.service
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:38 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:38 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: active, pods ready: 9, containers: 11, old ones among them: 0, up 40.36 s
+=== state 5: addition for k3s empty
+prepare ended well
+containers before the cut: 11
+already gone
+started x86_64 cpus=4 mem=8192 pid 7579
+start ended with 0
+b3bdb8e1-cd7f-476f-9243-f18a7f2b7b33
+ssh works, up 9.24 s, system: starting
+kernel-swap-boot: enabled, active
+kernel-swap-hold: enabled, inactive
+-rw-r--r--. 1 root root     1034 Jan  1 08:39 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root      493 Jan  1 08:39 /etc/systemd/system/kernel-swap-hold.service
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:39 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 0
+-rw-r--r--. 1 root root 0 Jan  1 08:39 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: active, pods ready: 9, containers: 11, old ones among them: 0, up 38.18 s
+=== state 6: all three unit files empty and program empty
+prepare ended well
+containers before the cut: 11
+already gone
+started x86_64 cpus=4 mem=8192 pid 7686
+start ended with 0
+d77899fd-1f03-4961-bb6f-1089f4c9ca88
+ssh works, up 9.13 s, system: starting
+kernel-swap-boot: masked, inactive
+kernel-swap-hold: masked, inactive
+-rw-r--r--. 1 root root  0 Jan  1 08:39 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root  0 Jan  1 08:39 /etc/systemd/system/kernel-swap-hold.service
+-rwxr-xr-x. 1 root root  0 Jan  1 08:39 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 0
+-rw-r--r--. 1 root root 0 Jan  1 08:39 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: active, pods ready: 9, containers: 11, old ones among them: 0, up 37.62 s

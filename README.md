@@ -40,12 +40,12 @@ A swap is good only if every container has the same ID and no restart, the progr
 Also tested:
 
 - **The power goes at each of the 43 steps of a swap.** The machine has to boot normally, with new pods and every row that Postgres had confirmed. It did at 42 steps. At `end-work` the lab cut 0.01 s too late, so that one counts as bad, although the node came back whole. **Seven more runs are bad because no power was cut at all:** an earlier cut had taken the tool itself from the disk, where the lab had not made it safe, and then no swap began ([the whole story](docs/RESULTS.md#runs-that-were-not-good)). These seven cuts were made once more, and went well. "Power" means that the virtual machine is killed. That is milder than a real power cut, which can also lose what a disk had accepted and not yet made safe.
-- The tool is killed at several steps, and a pod cannot be brought back.
+- The tool is killed while it restores, and a pod cannot be brought back. All four kills and the one failed restore of this version ended with new pods, and with every row that Postgres had confirmed.
 - A pod cannot be saved. Only 13 of 22 such runs over all versions are good. The three of this version are. In two a program died, see [below](#if-something-goes-wrong). In three the disk was full after the save and the tool jumped all the same. One of these lost every pod, and in another k3s threw pods out. The tool looks for room before the jump since, and all nine runs with a full disk after that are good. The other four were [faults of the lab](docs/RESULTS.md#runs-that-were-not-good).
 
 Every finished run on a k3s node, also the bad ones and those of other versions, is in [docs/RESULTS.md](docs/RESULTS.md). What failed while the tool was being built is in [docs/FINDINGS.md](docs/FINDINGS.md).
 
-**More memory takes longer.** One program with 8 GiB, in a virtual machine without k3s, was away for 61 s on the runner's slow disk. A disk that does 1 GB/s would need an estimated 22 s. The numbers and the verdict on the rules that would have stopped this project are in the same document.
+**More memory takes longer.** One program with 8 GiB, in a virtual machine without k3s, was away for 61 s on the runner's slow disk. A disk that does 1 GB/s would need an estimated 22 s. Its client waited for 102 s. The numbers and the verdict on the rules that would have stopped this project are in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## If something goes wrong
 

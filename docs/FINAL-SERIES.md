@@ -88,3 +88,11 @@ All rows of both groups go into the main tables. Swaps under load get two rows t
 The reboot in front shuts the machine down in order, so the program and the units are safe on the disk. Both reboots count in the main table like all others, whatever they show. The rules above stay as they are.
 
 **A probe for the cause,** not part of the series: the branch `probe-prepare` has the same tool and one more script, [prepcut.sh](https://github.com/abd-ulbasit/kernel-swap/blob/probe-prepare/lab/k3s/prepcut.sh). It installs the tool as the lab does and cuts the power 8 s later, five times as it is and three times with a `sync` after it. If nothing is lost in the first five, the cause stays a guess, and will be called so.
+
+## Afterwards
+
+Added on 1 January 2027 after all runs were in. Nothing above was changed.
+
+- **The third group:** both reboots and all 17 cuts are good. They are in the tables. So are the seven bad rows, which stay bad.
+- **Something did change before all runs were in,** against the second sentence of this page: the script that makes the tables ([table.py](../lab/table.py)) and the one that takes over the raw files ([import.py](../lab/k3s/import.py)). The first now shows the seconds of bad runs too, gives swaps under load two rows and forms the words by the rules above. The second refuses a run without a row. The tool, the scripts that measure and the judges are those of `9f3f9d8`.
+- **The probe:** the cause is no guess any more, something was lost in the first try. But from its second try on the machine could not be reached, so the three tries with a `sync` say nothing. More probes followed. [What they show, and what is still not known](FINDINGS.md#a-power-cut-right-after-prepare).

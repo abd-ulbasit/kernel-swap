@@ -8,9 +8,9 @@ A Kubernetes node gets a new Linux kernel by a reboot. Every pod on it ends, and
 
 ## The answer
 
-**Yes, for the pods it accepts.** In all 32 swaps the same processes went on with the same memory, all five open connections lived, and no pod was restarted.
+**Yes, for the pods it accepts, and on a node with SELinux not enforcing.** In all 32 swaps the same processes went on with the same memory, all five open connections lived, and no pod was restarted.
 
-**It was quicker than a reboot when the disk was quiet, and often quicker when it was busy.** "Often" means: beside eight programs that write to the disk, 10 of 12 swaps were quicker than every reboot. **The other two took 67 and 75 s, longer than every reboot.** Both were among the 7 that came right after a change without load.
+**It was quicker than a reboot when the disk was quiet, and often quicker when it was busy.** Here "busy" means that eight programs write to the disk, and "load" means the same. Under load 10 of 12 swaps were quicker than every reboot. **The other two took 67 and 75 s, longer than every reboot.** Both were among the 7 swaps that came right after a reboot, a `kexec` or a swap without load on the same machine. Of those 5 of 7 were quicker, and our rules call that "often".
 
 <!-- short -->
 | Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |
@@ -24,20 +24,25 @@ A Kubernetes node gets a new Linux kernel by a reboot. Every pod on it ends, and
 | x86_64 | **swap** while eight programs write to the disk, others: first on the machine, or after a run under load | 5 of 5 | 9 of 9 | 5 of 5 | 16.8 to 20.4 | 19.3 to 22.3 | 25.2 to 27.3 |
 <!-- end -->
 
-Nine pods, one with 500 MiB of random memory, on GitHub's x86 runners. The client runs outside the virtual machine. Every run of the series is counted, good or bad. The lists and the rules for "good", "quicker" and "often" were [public](docs/FINAL-SERIES.md) before any result was read. Only the last group (two reboots, 17 power cuts) was announced later, because ten cuts had never started. All rows and raw files: [docs/RESULTS.md](docs/RESULTS.md).
+Nine pods, one with 500 MiB of random memory, on GitHub's x86 runners. The client runs outside the virtual machine. Every reboot, `kexec`, swap, cut and kill of the series is counted, good or bad. The lists and the rules for "good", "quicker" and "often" were [public](docs/FINAL-SERIES.md) before any result was read. Only the last two machines (two reboots, 17 power cuts) were announced later, because ten cuts had never started. All rows and raw files: [docs/RESULTS.md](docs/RESULTS.md).
 
 - **Clients wait** as long as the table says. The two slow swaps waited 50 and 59 s for the disk while the pods stood still. A trial of the same code just before had a third one, 75.7 s. [Why](docs/FINDINGS.md#a-swap-under-load-can-wait-a-minute-for-the-disk) is not known.
-- **When a swap goes wrong,** the pods are new afterwards, as after a reboot. Counted from the failure, all were ready again in 38 to 53 s after a power cut (47 cuts), in 90 to 94 s after the tool was killed while it restored (4 runs), and in 34 s after one container could not be restored (1 run). If it ends before the jump, the same pods go on, and new clients were refused for 1 to 4 s (5 runs). After a kill there, somebody has to start k3s by hand. The lab did that at once.
+- **When a swap goes wrong after the jump into the new kernel,** or the power goes, the pods are new afterwards, as after a reboot. Counted from the failure, all were ready again in 38 to 53 s after a power cut (47 cuts), in 90 to 94 s after the tool was killed while it restored (4 runs), and in 34 s after one container could not be restored (1 run).
+- **When it ends before the jump,** the same pods go on, and new clients were refused for 1 to 4 s (5 runs).
+- **Three cases need a person,** and are not in these times. If the tool is killed before the jump, somebody has to start k3s. The lab did that at once. If the new kernel hangs without a panic, somebody has to switch the machine off and on. If the system disk stops answering before the jump, the pods stand still until it answers, and a reset loses their memory. This was tried with a pretend disk only ([known faults](docs/KNOWN-FAULTS.md)).
 - **Postgres kept every row it had confirmed** in all 52 cuts and kills. In four of them it had written on for 12 or 20 s after the swap.
-- **8 of 59 cuts and kills count as bad.** Once the power went 0.01 s too late. Seven times no power was cut, because no swap began: an earlier cut had taken the tool itself from the disk, where the lab had not made it safe. Made once more, those seven went well. The tool has a share in this: a power cut in the seconds after `kernel-swap prepare` can undo it ([known faults](docs/KNOWN-FAULTS.md), none repaired yet).
-- **More memory takes longer.** One program with 8 GiB was away for 61 s on a slow disk, in an older test without k3s. With 1 GB/s it would be about 22 s, an [estimate](docs/RESULTS.md#what-would-8-gb-take).
+- **8 of 59 cuts and kills count as bad.** Once the power went 0.01 s too late. Seven times no power was cut, because no swap began: an earlier cut had taken the tool itself from the disk, where the lab had not made it safe. Made once more, those seven went well. The tool has a share in this: a power cut in the seconds after `kernel-swap prepare` can undo it. It did in [13 of 35 tries](docs/FINDINGS.md#a-power-cut-right-after-prepare). Then no swap is possible until `prepare` has run again.
+- **Not known: why one machine could not be reached after a power cut.** In a test beside the series the tool was installed again and the power cut 8 s later. After that the machine did not answer, [seven tries in a row](docs/FINDINGS.md#a-power-cut-right-after-prepare). QEMU had started it, but nothing was kept that shows more. 54 more cuts and six half-installed states of the tool did not show it again. **That does not rule out the tool.** A larger test was running when this was written.
+- **More memory takes longer.** One program with 8 GiB was away for 61 s on a slow disk, and its client waited for 102 s, in an older test without k3s. With a disk of 1 GB/s the program would be away for about 22 s, an [estimate](docs/RESULTS.md#what-would-8-gb-take).
 
-## Which pods do not work
+## What it refuses, and what does not work
 
-`kernel-swap check` names each one, and then refuses the swap before anything is touched:
+**A freshly installed Fedora or Ubuntu is refused.** Fedora because SELinux is [enforcing by default](https://docs.fedoraproject.org/en-US/quick-docs/selinux-getting-started/): the lab set it to permissive. Ubuntu and Debian because containerd gives nearly every pod an AppArmor profile there.
+
+`kernel-swap check` names each pod that it cannot bring back, and then the swap is refused before anything is touched. The most common reasons:
 
 - pods on the host's network, with IPv6, with a device, with a network or CSI volume, or with a disk mounted by hand, and all pods of a node with a NetworkPolicy;
-- nearly every pod on Ubuntu and Debian, because of their AppArmor profiles;
+- two containers of one pod joined by a unix socket or shared memory, or an open `kubectl exec`;
 - Go programs that listen with multipath TCP, which is the default since Go 1.24. They need a setting and one restart first. The lab sets it for its own pods, also for those of k3s;
 - Node.js pods without a seccomp profile, because Node.js uses io_uring. None was run here.
 

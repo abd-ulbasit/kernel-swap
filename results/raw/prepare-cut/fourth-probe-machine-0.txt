@@ -1,0 +1,158 @@
+run 53112941541, try 1, before the cut: tool
+Removed '/etc/systemd/system/multi-user.target.wants/kernel-swap-boot.service'.
+Removed '/etc/systemd/system/sysinit.target.wants/kernel-swap-hold.service'.
+prepare ended well
+the power went
+already gone
+start ended with 1
+NOT BACK after 120 s
+NOT BACK
+-- seen from the host:
+not running
+Traceback (most recent call last):
+  File "lab/mon.py", line 3, in <module>
+    s = socket.socket(socket.AF_UNIX); s.settimeout(60); s.connect(sys.argv[1]); b = b""
+                                                         ^^^^^^^^^^^^^^^^^^^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+Traceback (most recent call last):
+  File "lab/mon.py", line 3, in <module>
+    s = socket.socket(socket.AF_UNIX); s.settimeout(60); s.connect(sys.argv[1]); b = b""
+                                                         ^^^^^^^^^^^^^^^^^^^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+Traceback (most recent call last):
+  File "lab/mon.py", line 3, in <module>
+    s = socket.socket(socket.AF_UNIX); s.settimeout(60); s.connect(sys.argv[1]); b = b""
+                                                         ^^^^^^^^^^^^^^^^^^^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+5: lab0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc fq_codel state DOWN mode DEFAULT group default qlen 1000
+    link/ether ee:3d:0b:6d:80:30 brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+       1053372   10564      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+     541843560   21407      0     105       0       0 
+192.168.127.2 FAILED 
+-- once more, after the old machine is gone:
+no machine recorded
+started x86_64 cpus=4 mem=8192 pid 6815
+start ended with 0
+e4d86473-2bae-432f-a68a-1a029adf2105
+ssh works, up 9.27 s, system: starting
+kernel-swap-boot: disabled, inactive
+kernel-swap-hold: not-found, inactive
+-rw-r--r--. 1 root root     1034 Jan  1 08:29 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root      493 Jan  1 08:29 /etc/systemd/system/kernel-swap-hold.service.new
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:29 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:29 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: activating, pods running: 9
+run 53112941541, try 2, before the cut: tool
+Failed to disable unit: Unit kernel-swap-hold.service does not exist
+prepare ended well
+the power went
+already gone
+started x86_64 cpus=4 mem=8192 pid 6945
+start ended with 0
+feee1cc6-8052-49f6-a3c0-1bdfbec9005b
+ssh works, up 9.28 s, system: starting
+kernel-swap-boot: enabled, active
+kernel-swap-hold: enabled, inactive
+-rw-r--r--. 1 root root     1034 Jan  1 08:31 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root      493 Jan  1 08:31 /etc/systemd/system/kernel-swap-hold.service
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:31 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:31 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: active, pods running: 9
+run 53112941541, try 3, before the cut: tool
+Removed '/etc/systemd/system/multi-user.target.wants/kernel-swap-boot.service'.
+Removed '/etc/systemd/system/sysinit.target.wants/kernel-swap-hold.service'.
+prepare ended well
+the power went
+already gone
+started x86_64 cpus=4 mem=8192 pid 7094
+start ended with 0
+23944436-7dd3-4dcb-82e2-9442de1c8c5d
+ssh works, up 9.29 s, system: starting
+kernel-swap-boot: disabled, inactive
+kernel-swap-hold: not-found, inactive
+-rw-r--r--. 1 root root     1034 Jan  1 08:32 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root      493 Jan  1 08:32 /etc/systemd/system/kernel-swap-hold.service.new
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:32 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:32 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: activating, pods running: 9
+run 53112941541, try 4, before the cut: tool
+Failed to disable unit: Unit kernel-swap-hold.service does not exist
+prepare ended well
+the power went
+already gone
+started x86_64 cpus=4 mem=8192 pid 7192
+start ended with 0
+63088018-f69c-478d-bf7e-f680c9c90334
+ssh works, up 9.35 s, system: starting
+kernel-swap-boot: enabled, active
+kernel-swap-hold: enabled, inactive
+-rw-r--r--. 1 root root     1034 Jan  1 08:32 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root      493 Jan  1 08:32 /etc/systemd/system/kernel-swap-hold.service
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:32 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:32 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: active, pods running: 9
+run 53112941541, try 5, before the cut: tool
+Removed '/etc/systemd/system/multi-user.target.wants/kernel-swap-boot.service'.
+Removed '/etc/systemd/system/sysinit.target.wants/kernel-swap-hold.service'.
+prepare ended well
+the power went
+already gone
+started x86_64 cpus=4 mem=8192 pid 7324
+start ended with 0
+265c40cd-ceeb-4d01-9001-76d297128476
+ssh works, up 9.32 s, system: starting
+kernel-swap-boot: disabled, inactive
+kernel-swap-hold: not-found, inactive
+-rw-r--r--. 1 root root     1034 Jan  1 08:33 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root      493 Jan  1 08:33 /etc/systemd/system/kernel-swap-hold.service.new
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:33 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:33 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: activating, pods running: 9
+run 53112941541, try 6, before the cut: tool
+Failed to disable unit: Unit kernel-swap-hold.service does not exist
+prepare ended well
+the power went
+already gone
+started x86_64 cpus=4 mem=8192 pid 7429
+start ended with 0
+772c81a4-5eff-4e07-942e-f089142f38c9
+ssh works, up 9.23 s, system: starting
+kernel-swap-boot: enabled, active
+kernel-swap-hold: enabled, inactive
+-rw-r--r--. 1 root root     1034 Jan  1 08:33 /etc/systemd/system/kernel-swap-boot.service
+-rw-r--r--. 1 root root      493 Jan  1 08:33 /etc/systemd/system/kernel-swap-hold.service
+-rwxr-xr-x. 1 root root 17650012 Jan  1 08:33 /usr/local/libexec/kernel-swap/kernel-swap
+
+/etc/systemd/system/k3s.service.d:
+total 4
+-rw-r--r--. 1 root root 75 Jan  1 08:33 kernel-swap.conf
+failed units: 
+tables of the tool: 0
+k3s: active, pods running: 9
