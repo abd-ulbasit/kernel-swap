@@ -18,6 +18,8 @@ import (
 // errorMark holds the write error that stopped a swap. It is in /run, so it ends with this kernel.
 const errorMark = "/run/kernel-swap/write-error"
 
+const writing = "write everything to the disks"
+
 // headStart is how long everything else goes on while the first write is under way. The pods stand
 // still meanwhile, and a program that writes without end would make that as long as it likes.
 var headStart = 5 * time.Second
@@ -37,16 +39,11 @@ func Unwritten(root string) string {
 
 // writeMost begins the first write, and waits only a little for it.
 func (m *maker) writeMost() error {
-	m.first = make(chan struct{})
-	go func() {
-		m.firstErr = m.write()
-		close(m.first)
-	}()
-	// Also after another error: whoever ends before it has ended never hears what it says.
-	m.undo = append(m.undo, func() error { <-m.first; return nil })
+	m.undo = append(m.undo, m.gather)
+	m.first = m.start(writing, m.write)
 	select {
-	case <-m.first:
-		return m.firstErr
+	case <-m.first.done:
+		return m.end(m.ctx, m.first)
 	case <-time.After(headStart):
 		return nil // once all others are frozen, it comes to an end
 	}
@@ -54,10 +51,10 @@ func (m *maker) writeMost() error {
 
 // endMost waits for the first write. What it says counts: the kernel tells an error only once, so the
 // second write would know nothing of it.
-func (m *maker) endMost() error {
-	<-m.first
-	return m.firstErr
-}
+func (m *maker) endMost() error { return m.end(m.ctx, m.first) }
+
+// writeRest writes what came since, now that nobody adds to it.
+func (m *maker) writeRest() error { return m.end(m.ctx, m.start(writing, m.write)) }
 
 // write writes out every file system on a disk, one by one. "sync" without a name does all of them at
 // once, but never says that a write failed.

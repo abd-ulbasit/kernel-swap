@@ -5,6 +5,7 @@
 // none, so one request on its way at the wrong moment stops the old kernel for ever, after the
 // point of no return. A sync alone does not help: other programs go on writing. See docs/FINDINGS.md.
 // The writes are also where a broken disk shows. An error that nobody hears of before the jump is lost.
+// A disk that never answers must not hold the machine for ever: see patient.go.
 // If this package were wrong, the machine would hang at the jump and somebody would have to
 // switch it off and on. Or, if the way back were wrong, all programs of the node would stay frozen.
 package quiet
@@ -42,13 +43,13 @@ var (
 )
 
 type maker struct {
-	ctx  context.Context
-	r    run.Runner
-	root string
-	undo []func() error // in the order done
-	// first is closed when the first write has ended, and then firstErr holds what it says.
-	first    chan struct{}
-	firstErr error
+	ctx   context.Context
+	r     run.Runner
+	root  string
+	undo  []func() error // in the order done
+	jobs  []*job         // all that wait for a disk
+	first *job
+	stuck bool // one of them has not ended, and its process is still in our group
 }
 
 // Make freezes every other program, writes everything out and waits until no disk has a request.
@@ -64,7 +65,7 @@ func Make(ctx context.Context, r run.Runner, root string) (back func() error, er
 		}
 	}()
 	// Most is written while everybody runs, so that the machine does not stand still for long.
-	for _, do := range []func() error{m.keepOOMAway, m.leaveGroup, m.writeMost, m.stopDiscards, m.freeze, m.endMost, m.write, m.sync, m.drain} {
+	for _, do := range []func() error{m.keepOOMAway, m.leaveGroup, m.writeMost, m.stopDiscards, m.freeze, m.endMost, m.writeRest, m.sync, m.drain} {
 		err := ctx.Err()
 		if err == nil {
 			err = do()
@@ -92,8 +93,10 @@ func (m *maker) path(parts ...string) string {
 
 // sync is for the file systems that write does not know.
 func (m *maker) sync() error {
-	_, err := m.r.Run(m.ctx, nil, "sync")
-	return err
+	return m.end(m.ctx, m.start("sync", func() error {
+		_, err := m.r.Run(m.ctx, nil, "sync")
+		return err
+	}))
 }
 
 // keepOOMAway: if this process were killed now, nobody would wake the others.
@@ -136,9 +139,12 @@ func (m *maker) remount(ctx context.Context, mount node.Mount, option string) er
 			options = append(options, o)
 		}
 	}
-	// With both the disk and the folder given, mount does not look into fstab.
-	_, err := m.r.Run(ctx, nil, "mount", "-o", strings.Join(append(options, option), ","), "--", mount.Source, mount.Target)
-	return err
+	// It waits for all that is being written there.
+	return m.end(ctx, m.start("remount "+mount.Target+" with "+option, func() error {
+		// With both the disk and the folder given, mount does not look into fstab.
+		_, err := m.r.Run(ctx, nil, "mount", "-o", strings.Join(append(options, option), ","), "--", mount.Source, mount.Target)
+		return err
+	}))
 }
 
 // leaveGroup moves this process into a group of its own, so that the freeze does not stop it, nor any
@@ -158,7 +164,11 @@ func (m *maker) leaveGroup() error {
 	}
 	m.undo = append(m.undo, func() error {
 		// The old group may be gone: systemd removes the group of a unit that has no process left.
-		return errors.Join(enter(m.path(groups, old)), os.Remove(own))
+		err := enter(m.path(groups, old))
+		if m.stuck {
+			return err // the next swap uses the group again
+		}
+		return errors.Join(err, os.Remove(own))
 	})
 	return enter(own)
 }

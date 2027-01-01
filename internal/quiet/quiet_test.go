@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -31,6 +32,7 @@ const mounts = `6 1 0:1 /root/usr /usr ro,relatime - btrfs /dev/vda2 rw,discard=
 // disks answer a while after they were asked.
 type world struct {
 	t      *testing.T
+	mu     sync.Mutex // a write that somebody gave up goes on beside the way back
 	root   string
 	events []string
 	fail   string
@@ -129,6 +131,8 @@ func (w *world) allFrozen() bool {
 }
 
 func (w *world) Run(ctx context.Context, _ []byte, name string, args ...string) ([]byte, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
 	line := strings.Join(append([]string{name}, args...), " ")
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", line, err)

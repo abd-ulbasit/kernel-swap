@@ -65,7 +65,7 @@ const Program                                     // where prepare copies the pr
 func Units() map[string]string                    // file name -> text: kernel-swap-hold.service, kernel-swap-boot.service
 
 // internal/quiet: everything written has to be on the disks, and no disk request may be on its way at the jump. Freezes all other programs through their cgroups.
-func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back. A disk that did not take a write is such an error
+func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back. A disk that did not take a write, or did not answer for two minutes, is such an error
 func Unwritten(root string) string                // what an earlier Make could not write. The kernel tells each error once, so it is kept until the machine restarts
 
 // internal/units: limits set through systemd. A value written into the cgroup file is lost at the next "systemctl daemon-reload".

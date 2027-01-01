@@ -91,7 +91,7 @@ func (m *real) MachineReasons(ctx context.Context, n node.Node, kernel string) (
 	}
 	reasons := check.Machine(ctx, m.r, m.l, n, kernel, m.dir)
 	if lost := quiet.Unwritten(m.l.Path("/")); lost != "" {
-		reasons = append(reasons, "an earlier swap found a broken disk, and the programs that wrote to it may not know yet: "+lost+". Only a normal reboot is safe now")
+		reasons = append(reasons, "an earlier swap met a disk that failed or did not answer, and the programs that wrote to it may not know yet: "+lost+". Only a normal reboot is safe now")
 	}
 	if why := plan.Real(m.dir); why != "" {
 		reasons = append(reasons, why)
