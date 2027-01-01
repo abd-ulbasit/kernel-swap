@@ -1,0 +1,63 @@
+135.26 step check
+135.86 step note
+135.86 step weights
+136.29 step images
+136.30 step load
+136.59 step begin-work
+136.60 step stop-k3s
+139.26 step hold
+139.27 step reread
+139.79 step facts
+140.07 step save
+140.61 failed at save: save the pods into /var/lib/kernel-swap: save pod default/podinfo-67ffbb5f6b-4l8cn, container "" 58235057536b35b3d882b987fa497b64b692df1d07f371fb981cc0905969b9da: no Error line in /var/lib/kernel-swap/work/58235057536b35b3d882b987fa497b64b692df1d07f371fb981cc0905969b9da/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_podinfo-67ffbb5f6b-4l8cn-58235057536b.log | save pod default/memory-8bb6bbbb-l999p, container "holder" f6b17c17ce2989c91b86e8c9c516abf3a6e72ca9547f7cc65fb58e0311bba067: no Error line in /var/lib/kernel-swap/work/f6b17c17ce2989c91b86e8c9c516abf3a6e72ca9547f7cc65fb58e0311bba067/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-8bb6bbbb-l999p-f6b17c17ce29.log | save pod default/memory-8bb6bbbb-l999p, container "" b22e513bd4026e647358e02943d70c7c717eedabb9efa8b4ddd5e82b05ba7718: no Error line in /var/lib/kernel-swap/work/b22e513bd4026e647358e02943d70c7c717eedabb9efa8b4ddd5e82b05ba7718/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-8bb6bbbb-l999p-b22e513bd402.log
+140.63 step undo-load
+140.64 step undo-plan
+140.64 step undo-save
+140.73 step undo-hold
+140.74 step undo-stop-k3s
+140.80 step discard
+146.73 step undo-begin-work
+146.74 step undo-images
+146.75 step record
+277.73 step check
+278.32 step note
+278.33 step weights
+278.78 step images
+278.79 step load
+279.02 step begin-work
+279.03 step stop-k3s
+281.79 step hold
+281.80 step reread
+282.30 step facts
+282.61 step save
+284.30 a swap was killed before the jump
+284.30 step undo-load
+284.31 step undo-plan
+284.32 step undo-save
+284.52 step undo-hold
+284.53 step discard
+284.54 step delete
+426.66 step check
+427.25 step note
+427.25 step weights
+427.70 step images
+427.71 step load
+427.96 step begin-work
+427.96 step stop-k3s
+430.57 step hold
+432.29 a swap was killed before the jump
+432.29 step undo-load
+432.31 step undo-plan
+432.31 step undo-save
+432.40 step undo-hold
+432.41 step discard
+432.42 step delete
+571.75 step check
+7.59 step read-plan
+7.61 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+7.62 step open
+8.16 step discard
+[    6.519483] lab systemd[1]: kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap skipped, unmet condition check ConditionKernelCommandLine=kernelswap.id
+[    7.528375] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[    7.628538] lab kernel-swap[640]: nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+[    7.730272] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

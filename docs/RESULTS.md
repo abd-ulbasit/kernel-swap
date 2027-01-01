@@ -96,7 +96,7 @@ Written by [lab/table.py](../lab/table.py) from [k3s.csv](../results/k3s.csv), j
 One client writes to Postgres all the time and notes every commit that the database confirmed. Then the virtual machine is killed when the tool begins a step. After the restart every pod must be a new one and ready, nothing of the swap may be left, and every confirmed commit must be there.
 
 - **What proves that no image was used twice** is that every container is a new one and that no image is left. The database alone does not prove it: in these runs hardly anything was written between the save and the cut, so an old image would still hold every confirmed row. Only the runs `after` wrote for 20 s in between, and there the images were gone already.
-- **Nine steps were not tested this way:** `note`, `weights`, `images`, `load`, `begin-work`, `stop-k3s`, `hold`, `reread` and `facts`, all before the save. `check` was cut once, with version `86612a9`. Nor was `discard`, the clean-up at every start of k3s.
+- **Nine steps were not tested this way:** `note`, `weights`, `images`, `load`, `begin-work`, `stop-k3s`, `hold`, `reread` and `facts`, all before the save. `check` was cut twice, with versions `86612a9` and `4670178`. Nor was `discard`, the clean-up at every start of k3s.
 - `containers` with 2 s came too late both times, because bringing the containers back took only 1.1 s, and 0.8 s in the older run. The power went 0.1 s after `nudge` had begun in [this one](../results/raw-cuts/x86_64-containers-2-2), and 0.7 s after the end of the swap in [the older one](../results/raw-cuts/x86_64-containers-2-1).
 - A killed virtual machine is milder than a real power cut. It does not lose what the disk had accepted and not yet made safe.
 
@@ -146,7 +146,7 @@ One client writes to Postgres all the time and notes every commit that the datab
 
 ### Other versions
 
-The same two tables for all runs of other versions. `earlier` are those before commit `8a129e0`, `c982184`, `86612a9`, `6839aac`, `bdfe3b6` and `bb37f27` came after it, in this order. Runs 21 to 24 of ARM are not newer than the others: they come from the first hour on that machine, and were added later for the sake of completeness. Do not compare the rows of `earlier` with each other:
+The same two tables for all runs of other versions. `earlier` are those before commit `8a129e0`, `c982184`, `86612a9`, `6839aac`, `bdfe3b6`, `bb37f27` and `4670178` came after it, in this order. Runs 21 to 24 of ARM are not newer than the others: they come from the first hour on that machine, and were added later for the sake of completeness. Do not compare the rows of `earlier` with each other:
 
 - Reboots and kexecs 1 to 3 ran with eight pods and three open connections, before the pod with 500 MiB was there. An older judge looked at them.
 - In reboots and kexecs 4 to 6 the machine waited 45 s for that pod, which did not end when told to ([finding](FINDINGS.md)). So they look worse than they should.
@@ -197,6 +197,12 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | `bb37f27` | x86_64 | reboot while eight programs write to the disk | 1 of 1 | 0 of 9 | 0 of 5 | 50.4 |  | 52.6 |
 | `bb37f27` | x86_64 | `kexec` while eight programs write to the disk | 1 of 1 | 0 of 9 | 0 of 5 | 46.4 |  | 48.8 |
 | `bb37f27` | x86_64 | **swap** while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 27.7 | 30.2 | 38.9 |
+| `4670178` | x86_64 | **swap** | 1 of 1 | 9 of 9 | 5 of 5 | 14.4 | 16.0 | 19.9 |
+| `4670178` | x86_64 | reboot while eight programs write to the disk | 1 of 1 | 0 of 9 | 0 of 5 | 48.9 |  | 50.1 |
+| `4670178` | x86_64 | **swap** while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 75.7 | 78.2 | 84.5 |
+| `4670178` | x86_64 | tool killed with `kill -9` before the jump | 2 of 2 | 9 of 9 | 5 of 5 | 3.6 (1 runs) | 3.5 (1 runs) | 14.3 to 15.1 |
+| `4670178` | x86_64 | one pod cannot be saved: CRIU is killed | 1 of 1 | 9 of 9 | 5 of 5 | 2.4 | 1.8 | 8.6 |
+| `4670178` | x86_64 | one pod cannot be saved: the disk is full | 1 of 1 | 9 of 9 | 5 of 5 | 3.6 | 3.5 | 9.0 |
 <!-- end -->
 
 <!-- cuts_earlier -->
@@ -250,6 +256,8 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | `bdfe3b6` | x86_64 | `network` | 0 | 1 of 1 | 395 | 41.2 |
 | `bdfe3b6` | x86_64 | `after`: a finished swap | 20 | 1 of 1 | 1141 | 43.8 |
 | `bdfe3b6` | x86_64 | `mark-done`, after the database wrote on for a while | 12 | 1 of 1 | 977 | 39.5 |
+| `4670178` | x86_64 | `check` | 0 | 1 of 1 | 279 | 43.0 |
+| `4670178` | x86_64 | `after`: a finished swap | 20 | 1 of 1 | 1264 | 45.9 |
 <!-- end -->
 
 On x86 a plain `kexec -e` on a busy disk [did not hang](../results/plain.csv) in the one try that jumped. On ARM it hung in 3 of 3 ([finding](FINDINGS.md)).

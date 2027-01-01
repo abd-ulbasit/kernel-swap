@@ -1,0 +1,245 @@
+[  181.843092] lab k3s[16430]: I0101 05:30:01.868343   16430 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[  181.873793] lab k3s[16430]: I0101 05:30:01.899044   16430 operation_generator.go:560] "MountVolume.MountDevice succeeded for volume \"pvc-53a7052e-44cd-4b23-ab51-ddfe36e98522\" (UniqueName: \"kubernetes.io/local-volume/pvc-53a7052e-44cd-4b23-ab51-ddfe36e98522\") pod \"postgres-0\" (UID: \"d44205e1-8f4a-4c67-a959-485448a38a77\") device mount path \"/var/lib/rancher/k3s/storage/pvc-53a7052e-44cd-4b23-ab51-ddfe36e98522_default_postgres-data-postgres-0\"" pod="default/postgres-0"
+[  181.879356] lab k3s[16430]: I0101 05:30:01.904598   16430 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[  181.879356] lab k3s[16430]: time="2027-01-01T05:30:01Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[  181.879356] lab k3s[16430]: I0101 05:30:01.904651   16430 npc_iptables.go:44] Starting network policy controller
+[  181.900385] lab k3s[16430]: I0101 05:30:01.925639   16430 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[  182.301022] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  182.393031] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/apps.yaml\"" object=kube-system/apps reason=AppliedManifest type=Normal
+[  182.394214] lab k3s[16430]: I0101 05:30:02.419468   16430 controller.go:667] quota admission added evaluator for: addons.k3s.cattle.io
+[  182.397407] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/ccm.yaml\"" object=kube-system/ccm reason=ApplyingManifest type=Normal
+[  182.413552] lab k3s[16430]: I0101 05:30:02.438792   16430 controller.go:667] quota admission added evaluator for: rolebindings.rbac.authorization.k8s.io
+[  182.415635] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/ccm.yaml\"" object=kube-system/ccm reason=AppliedManifest type=Normal
+[  182.418202] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/coredns.yaml\"" object=kube-system/coredns reason=ApplyingManifest type=Normal
+[  182.519383] lab k3s[16430]: I0101 05:30:02.544621   16430 controller.go:667] quota admission added evaluator for: deployments.apps
+[  182.524422] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/coredns.yaml\"" object=kube-system/coredns reason=AppliedManifest type=Normal
+[  182.527073] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/gateway-api-crd.yaml\"" object=kube-system/gateway-api-crd reason=ApplyingManifest type=Normal
+[  182.530273] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/gateway-api-crd.yaml\"" object=kube-system/gateway-api-crd reason=AppliedManifest type=Normal
+[  182.534479] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/local-storage.yaml\"" object=kube-system/local-storage reason=ApplyingManifest type=Normal
+[  182.592132] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Starting rbac.authorization.k8s.io/v1, Kind=ClusterRoleBinding controller"
+[  182.595765] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Starting batch/v1, Kind=Job controller"
+[  182.595765] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Starting /v1, Kind=Secret controller"
+[  182.595765] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Starting /v1, Kind=ServiceAccount controller"
+[  182.595765] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Starting /v1, Kind=ConfigMap controller"
+[  182.599276] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Starting helm.cattle.io/v1, Kind=HelmChartConfig controller"
+[  182.599336] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Starting helm.cattle.io/v1, Kind=HelmChart controller"
+[  182.629456] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/local-storage.yaml\"" object=kube-system/local-storage reason=AppliedManifest type=Normal
+[  182.629532] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/aggregated-metrics-reader.yaml\"" object=kube-system/aggregated-metrics-reader reason=ApplyingManifest type=Normal
+[  182.670296] lab k3s[16430]: I0101 05:30:02.695554   16430 shared_informer.go:531] "Caches are synced"
+[  182.672641] lab k3s[16430]: I0101 05:30:02.697884   16430 shared_informer.go:531] "Caches are synced"
+[  182.672641] lab k3s[16430]: I0101 05:30:02.697921   16430 shared_informer.go:531] "Caches are synced"
+[  182.672641] lab k3s[16430]: I0101 05:30:02.697935   16430 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  182.672641] lab k3s[16430]: I0101 05:30:02.697938   16430 garbagecollector.go:169] "Proceeding to collect garbage"
+[  182.703092] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/aggregated-metrics-reader.yaml\"" object=kube-system/aggregated-metrics-reader reason=AppliedManifest type=Normal
+[  182.705887] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/auth-delegator.yaml\"" object=kube-system/auth-delegator reason=ApplyingManifest type=Normal
+[  182.708080] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/auth-delegator.yaml\"" object=kube-system/auth-delegator reason=AppliedManifest type=Normal
+[  182.710593] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/auth-reader.yaml\"" object=kube-system/auth-reader reason=ApplyingManifest type=Normal
+[  182.712928] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/auth-reader.yaml\"" object=kube-system/auth-reader reason=AppliedManifest type=Normal
+[  182.712928] lab k3s[16430]: I0101 05:30:02.738145   16430 shared_informer.go:531] "Caches are synced"
+[  182.716533] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-apiservice.yaml\"" object=kube-system/metrics-apiservice reason=ApplyingManifest type=Normal
+[  182.720512] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-apiservice.yaml\"" object=kube-system/metrics-apiservice reason=AppliedManifest type=Normal
+[  182.723428] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-deployment.yaml\"" object=kube-system/metrics-server-deployment reason=ApplyingManifest type=Normal
+[  182.730135] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Started tunnel to 192.168.127.2:6443"
+[  182.730135] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Stopped tunnel to 127.0.0.1:6443"
+[  182.730135] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Connecting to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  182.730260] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  182.730722] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  182.732196] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Handling backend connection request [lab]"
+[  182.732283] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  182.732283] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  182.733039] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-deployment.yaml\"" object=kube-system/metrics-server-deployment reason=AppliedManifest type=Normal
+[  182.735347] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-service.yaml\"" object=kube-system/metrics-server-service reason=ApplyingManifest type=Normal
+[  182.737837] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-service.yaml\"" object=kube-system/metrics-server-service reason=AppliedManifest type=Normal
+[  182.740648] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml\"" object=kube-system/resource-reader reason=ApplyingManifest type=Normal
+[  182.808826] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml\"" object=kube-system/resource-reader reason=AppliedManifest type=Normal
+[  182.812059] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=ApplyingManifest type=Normal
+[  182.914583] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=AppliedManifest type=Normal
+[  182.918857] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=ApplyingManifest type=Normal
+[  182.924578] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[  182.927413] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[  182.930312] lab k3s[16430]: time="2027-01-01T05:30:02Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+103.71 step check
+104.06 step note
+104.06 step weights
+104.33 step images
+104.34 step load
+104.54 step begin-work
+104.55 step stop-k3s
+107.18 step hold
+107.20 step reread
+107.50 step facts
+107.65 step save
+108.70 step seal
+109.70 step jump
+5.74 step early-hold
+6.81 step boot-hold
+6.83 step read-plan
+7.32 step mark-used
+7.32 step modules
+7.40 step settings
+7.40 step state
+7.41 step flannel
+7.41 step mounts
+7.50 step tmpfs
+7.53 step binds
+7.53 step network
+7.97 step forwarding
+7.97 step iptables
+8.05 step conntrack
+8.06 step sandboxes
+8.41 step pod-settings
+8.51 step containers
+9.31 step cgroups
+9.53 step wake
+9.53 step compare
+9.87 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:45282>10.43.0.1:443: (missing) -> SYN-SENT
+9.87 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:45294>10.43.0.1:443: (missing) -> SYN-SENT
+9.87 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:45300>10.43.0.1:443: (missing) -> SYN-SENT
+9.87 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:38728>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:38730>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:38736>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36748>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36750>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36762>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36772>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36786>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51024>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51030>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51044>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51048>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51060>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51074>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51084>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51092>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51102>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51114>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51126>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51136>10.43.0.1:443: (missing) -> SYN-SENT
+9.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51144>10.43.0.1:443: (missing) -> SYN-SENT
+9.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51154>10.43.0.1:443: (missing) -> SYN-SENT
+9.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51156>10.43.0.1:443: (missing) -> SYN-SENT
+9.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51164>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51166>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51170>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51182>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51186>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51192>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 ok
+9.92 step end-work
+9.92 step wait-address
+9.96 step open
+10.00 step nudge
+10.18 nudged 6 ends of connections
+10.18 step mark-done
+10.19 step delete
+10.23 step record
+10.26 step close-pipes
+10.31 step discard
+10.32 step delete
+150.14 step check
+151.04 step note
+151.17 step weights
+151.62 step images
+152.03 step load
+152.88 step begin-work
+152.98 step stop-k3s
+155.79 step hold
+155.97 step reread
+156.35 step facts
+156.66 step save
+159.10 step seal
+220.51 step jump
+5.76 step early-hold
+5.95 step boot-hold
+5.98 step read-plan
+6.49 step mark-used
+6.49 step modules
+6.57 step settings
+6.58 step state
+6.59 step flannel
+6.59 step mounts
+6.68 step tmpfs
+6.71 step binds
+6.72 step network
+7.15 step forwarding
+7.15 step iptables
+7.24 step conntrack
+7.27 step sandboxes
+7.64 step pod-settings
+7.81 step containers
+8.70 step cgroups
+8.87 step wake
+8.88 step compare
+9.19 look 1, changed by itself pod/default/postgres-0/shm/PostgreSQL.1591575956: size=1048576 crc=8d477010 mode=-rw------- owner=999:999 -> size=1048576 crc=d065b6fa mode=-rw------- owner=999:999
+9.20 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:43676>10.43.0.1:443: (missing) -> SYN-SENT
+9.20 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:46390>10.43.0.1:443: (missing) -> SYN-SENT
+9.20 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:46396>10.43.0.1:443: (missing) -> SYN-SENT
+9.21 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:44144>10.43.0.1:443: (missing) -> SYN-SENT
+9.21 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:55688>10.43.0.1:443: (missing) -> SYN-SENT
+9.22 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:55690>10.43.0.1:443: (missing) -> SYN-SENT
+9.22 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:34984>10.43.0.1:443: (missing) -> SYN-SENT
+9.23 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:34994>10.43.0.1:443: (missing) -> SYN-SENT
+9.23 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:35004>10.43.0.1:443: (missing) -> SYN-SENT
+9.23 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:35006>10.43.0.1:443: (missing) -> SYN-SENT
+9.24 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:45358>10.43.0.1:443: (missing) -> SYN-SENT
+9.24 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:34126>10.43.0.1:443: (missing) -> SYN-SENT
+9.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:34136>10.43.0.1:443: (missing) -> SYN-SENT
+9.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:34144>10.43.0.1:443: (missing) -> SYN-SENT
+9.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49310>10.43.0.1:443: (missing) -> SYN-SENT
+9.26 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49322>10.43.0.1:443: (missing) -> SYN-SENT
+9.26 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49324>10.43.0.1:443: (missing) -> SYN-SENT
+9.27 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49340>10.43.0.1:443: (missing) -> SYN-SENT
+9.27 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49346>10.43.0.1:443: (missing) -> SYN-SENT
+9.27 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49352>10.43.0.1:443: (missing) -> SYN-SENT
+9.28 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49360>10.43.0.1:443: (missing) -> SYN-SENT
+9.28 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49368>10.43.0.1:443: (missing) -> SYN-SENT
+9.29 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49382>10.43.0.1:443: (missing) -> SYN-SENT
+9.29 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49394>10.43.0.1:443: (missing) -> SYN-SENT
+9.30 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49402>10.43.0.1:443: (missing) -> SYN-SENT
+9.30 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49414>10.43.0.1:443: (missing) -> SYN-SENT
+9.30 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49420>10.43.0.1:443: (missing) -> SYN-SENT
+9.31 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49428>10.43.0.1:443: (missing) -> SYN-SENT
+9.31 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49432>10.43.0.1:443: (missing) -> SYN-SENT
+9.32 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49440>10.43.0.1:443: (missing) -> SYN-SENT
+9.32 ok
+9.32 step end-work
+9.32 step wait-address
+9.33 step open
+9.34 step nudge
+9.51 nudged 5 ends of connections
+9.51 step mark-done
+9.51 step delete
+9.54 step record
+9.55 step close-pipes
+9.58 step discard
+9.59 step delete
+150.87 step hold-off
+6.86 step read-plan
+6.90 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.90 step open
+7.26 step discard
+170.06 step check
+170.40 step note
+170.41 step weights
+170.69 step images
+170.69 step load
+170.87 step begin-work
+170.87 step stop-k3s
+173.54 step hold
+173.56 step reread
+173.84 step facts
+174.01 step save
+174.97 step seal
+176.19 failed at seal: the disk of /var has 14 MB free, and the way back needs 258 MB
+176.19 step undo-load
+176.20 step undo-plan
+176.20 step undo-save
+176.33 step undo-hold
+176.34 step undo-stop-k3s
+176.38 step discard
+179.69 step undo-begin-work
+179.70 step undo-images
+179.83 step record
+[  176.028348] kill9: kernel-swap paused at step seal
+[  176.272350] kill9: disk full at step seal
+[  176.273691] kill9: kernel-swap paused for 0 s at step seal

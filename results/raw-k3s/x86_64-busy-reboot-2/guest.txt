@@ -1,0 +1,220 @@
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:33276: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:44660: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:33260: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:33274: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:44656: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:33324: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:44680: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:44668: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:33294: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:44688: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:44694: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:33262: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:33292: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: time="2027-01-01T05:27:19Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:33252: dial tcp 10.42.0.9:10250: connect: no route to host"
+[   19.623566] lab k3s[766]: E0101 05:27:19.648243     766 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   19.623566] lab k3s[766]: I0101 05:27:19.648261     766 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   19.623566] lab k3s[766]: E0101 05:27:19.648381     766 controller.go:157] "Unhandled Error" err=<
+[   19.623566] lab k3s[766]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: error trying to reach service: proxy error from 127.0.0.1:6443 while dialing 10.42.0.9:10250, code 502: 502 Bad Gateway
+[   19.623566] lab k3s[766]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   19.623566] lab k3s[766]:  > logger="UnhandledError"
+[   19.623566] lab k3s[766]: E0101 05:27:19.648425     766 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   19.623566] lab k3s[766]: W0101 05:27:19.648436     766 handler_proxy.go:100] no RequestInfo found in the context
+[   19.623566] lab k3s[766]: E0101 05:27:19.648461     766 controller.go:113] "Unhandled Error" err=<
+[   19.623566] lab k3s[766]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   19.623566] lab k3s[766]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   19.623566] lab k3s[766]:  > logger="UnhandledError"
+[   19.624395] lab k3s[766]: I0101 05:27:19.649494     766 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   19.624395] lab k3s[766]: W0101 05:27:19.649602     766 handler_proxy.go:100] no RequestInfo found in the context
+[   19.624395] lab k3s[766]: E0101 05:27:19.649653     766 controller.go:157] "Unhandled Error" err=<
+[   19.624395] lab k3s[766]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   19.624395] lab k3s[766]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   19.624395] lab k3s[766]:  > logger="UnhandledError"
+[   19.624465] lab k3s[766]: E0101 05:27:19.649685     766 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   19.986623] lab k3s[766]: E0101 05:27:20.011729     766 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   20.624425] lab k3s[766]: W0101 05:27:20.649660     766 handler_proxy.go:100] no RequestInfo found in the context
+[   20.624792] lab k3s[766]: E0101 05:27:20.649740     766 controller.go:113] "Unhandled Error" err=<
+[   20.624792] lab k3s[766]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   20.624792] lab k3s[766]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   20.624792] lab k3s[766]:  > logger="UnhandledError"
+[   20.624792] lab k3s[766]: I0101 05:27:20.649754     766 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   20.624792] lab k3s[766]: W0101 05:27:20.650076     766 handler_proxy.go:100] no RequestInfo found in the context
+[   20.624892] lab k3s[766]: E0101 05:27:20.650085     766 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   20.626085] lab k3s[766]: I0101 05:27:20.651327     766 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   21.986753] lab k3s[766]: E0101 05:27:22.011970     766 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   23.061100] lab k3s[766]: I0101 05:27:23.086350     766 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   23.078998] lab k3s[766]: I0101 05:27:23.104209     766 server.go:177] "Pod update broadcasted" podUID="523e5cf0-572f-4327-8bc0-3b035c52dd3b" type="MODIFIED"
+[   25.768538] lab k3s[766]: I0101 05:27:25.793781     766 server.go:177] "Pod update broadcasted" podUID="7913cb64-d3d4-45bc-89bb-e546bf6e6731" type="MODIFIED"
+[   25.987608] lab k3s[766]: E0101 05:27:26.012853     766 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   26.204828] lab k3s[766]: I0101 05:27:26.230061     766 server.go:177] "Pod update broadcasted" podUID="7913cb64-d3d4-45bc-89bb-e546bf6e6731" type="MODIFIED"
+[   28.117074] lab k3s[766]: I0101 05:27:28.140521     766 server.go:177] "Pod update broadcasted" podUID="841e2339-6fe3-47a9-8843-e08b658e829a" type="MODIFIED"
+[   28.242535] lab k3s[766]: I0101 05:27:28.267780     766 server.go:177] "Pod update broadcasted" podUID="841e2339-6fe3-47a9-8843-e08b658e829a" type="MODIFIED"
+[   28.262930] lab k3s[766]: time="2027-01-01T05:27:28Z" level=info msg="Event occurred" apiVersion=v1 fieldPath= kind=Service logger=service-lb-controller message="Updated LoadBalancer with new IPs: [] -> [192.168.127.2]" object=kube-system/traefik reason=UpdatedLoadBalancer type=Normal
+[   28.866938] lab k3s[766]: I0101 05:27:28.892174     766 server.go:177] "Pod update broadcasted" podUID="98244f42-2c29-4b06-906a-cd52205ba78a" type="MODIFIED"
+[   28.887935] lab k3s[766]: time="2027-01-01T05:27:28Z" level=info msg="Event occurred" apiVersion=v1 fieldPath= kind=Service logger=service-lb-controller message="Updated LoadBalancer with new IPs: [192.168.127.2] -> [192.168.127.2]" object=kube-system/traefik reason=UpdatedLoadBalancer type=Normal
+[   29.148368] lab k3s[766]: I0101 05:27:29.173387     766 server.go:177] "Pod update broadcasted" podUID="f667d09c-99f2-40d5-9ca2-58f9c86a00fc" type="MODIFIED"
+[   33.988146] lab k3s[766]: E0101 05:27:34.013397     766 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   34.147782] lab k3s[766]: I0101 05:27:34.172163     766 server.go:177] "Pod update broadcasted" podUID="8b4daa07-a5c9-4723-afa1-0b49755d1c34" type="MODIFIED"
+[   34.203718] lab k3s[766]: I0101 05:27:34.228968     766 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[   37.800811] lab k3s[766]: I0101 05:27:37.825909     766 server.go:177] "Pod update broadcasted" podUID="d44205e1-8f4a-4c67-a959-485448a38a77" type="MODIFIED"
+[   37.837737] lab k3s[766]: I0101 05:27:37.862985     766 server.go:177] "Pod update broadcasted" podUID="d44205e1-8f4a-4c67-a959-485448a38a77" type="MODIFIED"
+103.71 step check
+104.06 step note
+104.06 step weights
+104.33 step images
+104.34 step load
+104.54 step begin-work
+104.55 step stop-k3s
+107.18 step hold
+107.20 step reread
+107.50 step facts
+107.65 step save
+108.70 step seal
+109.70 step jump
+5.74 step early-hold
+6.81 step boot-hold
+6.83 step read-plan
+7.32 step mark-used
+7.32 step modules
+7.40 step settings
+7.40 step state
+7.41 step flannel
+7.41 step mounts
+7.50 step tmpfs
+7.53 step binds
+7.53 step network
+7.97 step forwarding
+7.97 step iptables
+8.05 step conntrack
+8.06 step sandboxes
+8.41 step pod-settings
+8.51 step containers
+9.31 step cgroups
+9.53 step wake
+9.53 step compare
+9.87 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:45282>10.43.0.1:443: (missing) -> SYN-SENT
+9.87 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:45294>10.43.0.1:443: (missing) -> SYN-SENT
+9.87 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:45300>10.43.0.1:443: (missing) -> SYN-SENT
+9.87 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:38728>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:38730>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:38736>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36748>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36750>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36762>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36772>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:36786>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51024>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51030>10.43.0.1:443: (missing) -> SYN-SENT
+9.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51044>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51048>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51060>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51074>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51084>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51092>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51102>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51114>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51126>10.43.0.1:443: (missing) -> SYN-SENT
+9.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51136>10.43.0.1:443: (missing) -> SYN-SENT
+9.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51144>10.43.0.1:443: (missing) -> SYN-SENT
+9.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51154>10.43.0.1:443: (missing) -> SYN-SENT
+9.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51156>10.43.0.1:443: (missing) -> SYN-SENT
+9.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51164>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51166>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51170>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51182>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51186>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:51192>10.43.0.1:443: (missing) -> SYN-SENT
+9.91 ok
+9.92 step end-work
+9.92 step wait-address
+9.96 step open
+10.00 step nudge
+10.18 nudged 6 ends of connections
+10.18 step mark-done
+10.19 step delete
+10.23 step record
+10.26 step close-pipes
+10.31 step discard
+10.32 step delete
+150.14 step check
+151.04 step note
+151.17 step weights
+151.62 step images
+152.03 step load
+152.88 step begin-work
+152.98 step stop-k3s
+155.79 step hold
+155.97 step reread
+156.35 step facts
+156.66 step save
+159.10 step seal
+220.51 step jump
+5.76 step early-hold
+5.95 step boot-hold
+5.98 step read-plan
+6.49 step mark-used
+6.49 step modules
+6.57 step settings
+6.58 step state
+6.59 step flannel
+6.59 step mounts
+6.68 step tmpfs
+6.71 step binds
+6.72 step network
+7.15 step forwarding
+7.15 step iptables
+7.24 step conntrack
+7.27 step sandboxes
+7.64 step pod-settings
+7.81 step containers
+8.70 step cgroups
+8.87 step wake
+8.88 step compare
+9.19 look 1, changed by itself pod/default/postgres-0/shm/PostgreSQL.1591575956: size=1048576 crc=8d477010 mode=-rw------- owner=999:999 -> size=1048576 crc=d065b6fa mode=-rw------- owner=999:999
+9.20 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:43676>10.43.0.1:443: (missing) -> SYN-SENT
+9.20 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:46390>10.43.0.1:443: (missing) -> SYN-SENT
+9.20 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-hv5qm/tcp/10.42.0.8:46396>10.43.0.1:443: (missing) -> SYN-SENT
+9.21 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:44144>10.43.0.1:443: (missing) -> SYN-SENT
+9.21 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:55688>10.43.0.1:443: (missing) -> SYN-SENT
+9.22 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-wckg2/tcp/10.42.0.10:55690>10.43.0.1:443: (missing) -> SYN-SENT
+9.22 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:34984>10.43.0.1:443: (missing) -> SYN-SENT
+9.23 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:34994>10.43.0.1:443: (missing) -> SYN-SENT
+9.23 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:35004>10.43.0.1:443: (missing) -> SYN-SENT
+9.23 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:35006>10.43.0.1:443: (missing) -> SYN-SENT
+9.24 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-n246k/tcp/10.42.0.9:45358>10.43.0.1:443: (missing) -> SYN-SENT
+9.24 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:34126>10.43.0.1:443: (missing) -> SYN-SENT
+9.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:34136>10.43.0.1:443: (missing) -> SYN-SENT
+9.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:34144>10.43.0.1:443: (missing) -> SYN-SENT
+9.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49310>10.43.0.1:443: (missing) -> SYN-SENT
+9.26 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49322>10.43.0.1:443: (missing) -> SYN-SENT
+9.26 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49324>10.43.0.1:443: (missing) -> SYN-SENT
+9.27 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49340>10.43.0.1:443: (missing) -> SYN-SENT
+9.27 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49346>10.43.0.1:443: (missing) -> SYN-SENT
+9.27 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49352>10.43.0.1:443: (missing) -> SYN-SENT
+9.28 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49360>10.43.0.1:443: (missing) -> SYN-SENT
+9.28 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49368>10.43.0.1:443: (missing) -> SYN-SENT
+9.29 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49382>10.43.0.1:443: (missing) -> SYN-SENT
+9.29 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49394>10.43.0.1:443: (missing) -> SYN-SENT
+9.30 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49402>10.43.0.1:443: (missing) -> SYN-SENT
+9.30 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49414>10.43.0.1:443: (missing) -> SYN-SENT
+9.30 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49420>10.43.0.1:443: (missing) -> SYN-SENT
+9.31 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49428>10.43.0.1:443: (missing) -> SYN-SENT
+9.31 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49432>10.43.0.1:443: (missing) -> SYN-SENT
+9.32 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-wxmv2/tcp/10.42.0.14:49440>10.43.0.1:443: (missing) -> SYN-SENT
+9.32 ok
+9.32 step end-work
+9.32 step wait-address
+9.33 step open
+9.34 step nudge
+9.51 nudged 5 ends of connections
+9.51 step mark-done
+9.51 step delete
+9.54 step record
+9.55 step close-pipes
+9.58 step discard
+9.59 step delete
+150.87 step hold-off
+6.86 step read-plan
+6.90 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.90 step open
+7.26 step discard
