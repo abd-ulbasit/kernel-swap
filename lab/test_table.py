@@ -66,6 +66,7 @@ class Test(unittest.TestCase):
         text = table.bad(); self.assertEqual(len(text.splitlines()), 4); self.assertIn("lost/pod", text); self.assertIn("raw-cuts/x-seal-0-3) | rows_lost", text)
     def test_a_changed_number_is_seen(self):
         doc = table.fill("a\n<!-- k3s -->\n\n<!-- end -->\nb <!-- other -->\n<!-- cuts -->\nold\n<!-- end -->\n"); self.assertEqual(table.fill(doc), doc); self.assertNotIn("old", doc)
+        self.assertIn("text that stays", table.fill("<!-- cuts -->\n<!-- end -->\ntext that stays\n<!-- k3s -->\nold\n<!-- end -->\n"))      # an empty block once ate all up to the next end
         wrong = doc.replace("2 of 3", "3 of 3", 1); self.assertNotEqual(table.fill(wrong), wrong)
         with self.assertRaises(SystemExit): table.fill("no mark")
 if __name__ == "__main__": unittest.main()

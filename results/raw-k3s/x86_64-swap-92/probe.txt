@@ -1,0 +1,76 @@
+Overall:
+    Device size:		       42840621056
+    Device allocated:		        5393874944
+    Device unallocated:		       37446746112
+    Device missing:		                 0
+    Device slack:		                 0
+    Used:			        2563706880
+    Free (estimated):		       39870230528	(min: 21146857472)
+    Free (statfs, df):		       39869181952
+    Data ratio:			              1.00
+    Metadata ratio:		              2.00
+    Global reserve:		           9043968	(used: 0)
+    Multiple profiles:		                no
+
+Data,single: Size:4840226816, Used:2416742400 (49.93%)
+   /dev/vda3	4840226816
+
+Metadata,DUP: Size:268435456, Used:73465856 (27.37%)
+   /dev/vda3	 536870912
+
+/root/busy1 104857600 204800
+/root/busy2 104857600 204800
+/root/busy3 104857600 204800
+/root/busy4 104857600 204800
+/root/busy5 104857600 204800
+/root/busy6 104857600 204800
+/root/busy7 104857600 204800
+/root/busy8 104857600 204800
+probe 7.2.11-300.fc45.x86_64 up 154.1
+154.1 disk: writes 0 MB 0 ms 0, reads 0 MB 0, flushes 0 ms 0, discards 0 MB 0, in flight 0; dirty MB 3 writeback MB 0 free MB 5010
+154.1 btrfs-transaction: transaction_kthread < kthread < ret_from_fork < ret_from_fork_asm
+155.1 disk: writes 47 MB 0 ms 21, reads 44 MB 5, flushes 14 ms 1, discards 0 MB 0, in flight 0; dirty MB 3 writeback MB 0 free MB 4920
+155.1 btrfs-transaction: transaction_kthread < kthread < ret_from_fork < ret_from_fork_asm
+156.1 disk: writes 624 MB 7 ms 2300, reads 25 MB 73, flushes 32 ms 8, discards 0 MB 0, in flight 0; dirty MB 0 writeback MB 0 free MB 4671
+156.1 btrfs-transaction: transaction_kthread < kthread < ret_from_fork < ret_from_fork_asm
+157.1 disk: writes 56 MB 0 ms 17, reads 0 MB 0, flushes 16 ms 2, discards 0 MB 0, in flight 0; dirty MB 1 writeback MB 0 free MB 4674
+157.1 btrfs-transaction: transaction_kthread < kthread < ret_from_fork < ret_from_fork_asm
+158.03 fsync /var/lib/kernel-swap-log/log.txt took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+158.1 disk: writes 59 MB 0 ms 37, reads 3 MB 0, flushes 14 ms 6, discards 0 MB 0, in flight 0; dirty MB 1 writeback MB 0 free MB 5214
+158.1 btrfs-transaction: transaction_kthread < kthread < ret_from_fork < ret_from_fork_asm
+159.1 disk: writes 183 MB 2 ms 152, reads 0 MB 0, flushes 8 ms 1, discards 0 MB 0, in flight 0; dirty MB 475 writeback MB 0 free MB 4772
+159.1 btrfs-transaction: transaction_kthread < kthread < ret_from_fork < ret_from_fork_asm
+160.1 disk: writes 566 MB 489 ms 35245, reads 31 MB 1, flushes 6 ms 37, discards 0 MB 0, in flight 9; dirty MB 89 writeback MB 32 free MB 4600
+160.1 btrfs-transaction: transaction_kthread < kthread < ret_from_fork < ret_from_fork_asm
+160.84 fsync /var/lib/kernel-swap/images/1b7fc2e36d442e6a59124fb13fe4568199a6769e7fafa9e81d60c99df805e662/core-13.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+160.86 fsync /var/lib/kernel-swap/images/1b7fc2e36d442e6a59124fb13fe4568199a6769e7fafa9e81d60c99df805e662/tcp-stream-4f5a.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+160.88 fsync /var/lib/kernel-swap/images/1fb1ecc16a53d000fa470b89de51af449e77eb721770308478d9f400b3efd52f/seccomp.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+160.90 fsync /var/lib/kernel-swap/images/229773c75e7364f15dfd90fb71ea23058f14bcf7bafa38fe71bcff70b9ded802/ipcns-var-11.img took 0.02 s: 1x 
+160.92 fsync /var/lib/kernel-swap/images/35b6e2bb649f61f1faf919fe16cfcf710733d84fdb8188431e2defd5392b9039/fdinfo-2.img took 0.03 s: 1x folio_wait_bit_common < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+160.95 fsync /var/lib/kernel-swap/images/3ef25e03430b7d029d5c6be8ec539bceec13917a4b4b4d74ad4183389b911302/cgroup.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+160.99 fsync /var/lib/kernel-swap/images/76c90da0e45bc814370d8a70a93b3a1a1946a7c79aed295e4c3c288ac82b0b71/timens-13.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.03 fsync /var/lib/kernel-swap/images/955c4b8255bfd314d97e37030d0e4f13c19fd9667805b78c091ddce8466dd747/timens-0.img took 0.02 s: 1x folio_wait_bit_common < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.05 fsync /var/lib/kernel-swap/images/a2421c0168df797b02ca5d9c9559f6f93b5276e9b76ae15b84ac55cf98a839ac/ids-1.img took 0.02 s: 1x 
+161.09 fsync /var/lib/kernel-swap/images/a7fcb863ac135816c55a3a8b09690b389049e6375ef3b03dbb0ce20c82fb4077/fs-1.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.1 disk: writes 3162 MB 76 ms 6983, reads 5 MB 0, flushes 606 ms 63, discards 0 MB 0, in flight 8; dirty MB 6 writeback MB 0 free MB 4594
+161.1 btrfs-transaction: transaction_kthread < kthread < ret_from_fork < ret_from_fork_asm
+161.11 fsync /var/lib/kernel-swap/images/aeb63a5ac262d4eb7858250edbd4b0a3b49510b376d9d16e9afe7456e854f839/core-1.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.13 fsync /var/lib/kernel-swap/images/af3f1c2d28ee5887340238ed294382307ed584462a1c172d0ab00a49964bb875/inventory.img took 0.03 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.16 fsync /var/lib/kernel-swap/images/b459bf77f9399a11550280574e3aa2f07e53920c5577df7f7074b22a5ee9a559/fdinfo-2.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.18 fsync /var/lib/kernel-swap/images/b7e67128ebad346437e7c302507499089d219448572762d059e40cd89372ac7a/core-1.img took 0.02 s: 1x barrier_all_devices < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.23 fsync /var/lib/kernel-swap/images/c548e2bb913009d1ac06d4644e5796e24eb4750a90aabb8bcc7d9e73cac574a2/mm-1.img took 0.02 s: 1x folio_wait_bit_common < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.25 fsync /var/lib/kernel-swap/images/cee2fd02692362b053fede156c4b6820b612bb1af2264b3b0c8a4856207c203a/core-8.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.37 fsync /var/lib/kernel-swap/images/d1c9df06600f446df27002b3de037b34e6ecac56a0c1ae190da5b4df00e2a51c/remap-fpath.img took 0.02 s: 1x folio_wait_bit_common < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.39 fsync /var/lib/kernel-swap/images/e7522310ca607c9f23ba04ae7e6c8cf1ab314d9d8c98069af1c54793063a05e4/netns-10.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.41 fsync /var/lib/kernel-swap/images/fe06461d52b15a1b99f96c215ea10b67f83a7685a78b29ac58f66979791cc83e/core-836.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.45 fsync /var/lib/kernel-swap/images/fe06461d52b15a1b99f96c215ea10b67f83a7685a78b29ac58f66979791cc83e/mm-57.img took 0.03 s: 1x folio_wait_bit_common < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.50 fsync /var/lib/kernel-swap/images/fe06461d52b15a1b99f96c215ea10b67f83a7685a78b29ac58f66979791cc83e/pipes-data.img took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.52 fsync /var/lib/kernel-swap/output/76c90da0e45bc814370d8a70a93b3a1a1946a7c79aed295e4c3c288ac82b0b71.stdout took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.54 fsync /var/lib/kernel-swap/shm.0.tar took 0.02 s: 1x barrier_all_devices < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.56 fsync /var/lib/kernel-swap/state/229773c75e7364f15dfd90fb71ea23058f14bcf7bafa38fe71bcff70b9ded802.json took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.58 fsync /var/lib/kernel-swap/tmpfs.0.tar took 0.02 s: 1x folio_wait_bit_common < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.60 fsync /var/lib/kernel-swap/tmpfs.5.tar took 0.02 s: 1x folio_wait_bit_common < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.62 fsync /var/lib/kernel-swap/work/85cb7e3df71dc58caf49c378555d45d70b7695c453d04b6055ab211cf7833594/dump.log took 0.02 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync
+161.64 fsync /var/lib/kernel-swap/work/cee2fd02692362b053fede156c4b6820b612bb1af2264b3b0c8a4856207c203a/stats-dump took 0.02 s: 1x 
+161.66 fsync /var/lib/kernel-swap/images/a2421c0168df797b02ca5d9c9559f6f93b5276e9b76ae15b84ac55cf98a839ac took 0.02 s: 1x barrier_all_devices < write_all_supers < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync < do_syscall_64
+161.68 fsync /var/lib/kernel-swap/work/3ef25e03430b7d029d5c6be8ec539bceec13917a4b4b4d74ad4183389b911302 took 0.03 s: 1x btrfs_btree_wait_writeback_range < __btrfs_wait_marked_extents < btrfs_wait_tree_log_extents < btrfs_sync_log < btrfs_sync_file < do_fsync < __x64_sys_fsync

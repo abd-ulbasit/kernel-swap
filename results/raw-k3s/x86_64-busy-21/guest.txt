@@ -1,0 +1,360 @@
+[   18.977941] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-apiservice.yaml\"" object=kube-system/metrics-apiservice reason=ApplyingManifest type=Normal
+[   18.981048] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-apiservice.yaml\"" object=kube-system/metrics-apiservice reason=AppliedManifest type=Normal
+[   18.983517] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-deployment.yaml\"" object=kube-system/metrics-server-deployment reason=ApplyingManifest type=Normal
+[   18.992310] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-deployment.yaml\"" object=kube-system/metrics-server-deployment reason=AppliedManifest type=Normal
+[   18.994674] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-service.yaml\"" object=kube-system/metrics-server-service reason=ApplyingManifest type=Normal
+[   18.996573] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-service.yaml\"" object=kube-system/metrics-server-service reason=AppliedManifest type=Normal
+[   18.998948] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml\"" object=kube-system/resource-reader reason=ApplyingManifest type=Normal
+[   19.070345] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml\"" object=kube-system/resource-reader reason=AppliedManifest type=Normal
+[   19.073442] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=ApplyingManifest type=Normal
+[   19.173798] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=AppliedManifest type=Normal
+[   19.177490] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=ApplyingManifest type=Normal
+[   19.282653] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[   19.285531] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[   19.289113] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[   19.296603] lab k3s[2386]: I0101 06:20:25.423893    2386 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[   19.340361] lab k3s[2386]: I0101 06:20:25.467638    2386 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[   19.340361] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[   19.340447] lab k3s[2386]: I0101 06:20:25.467691    2386 npc_iptables.go:44] Starting network policy controller
+[   19.369113] lab k3s[2386]: I0101 06:20:25.496405    2386 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[   19.596920] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Starting rbac.authorization.k8s.io/v1, Kind=ClusterRoleBinding controller"
+[   19.599531] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Starting batch/v1, Kind=Job controller"
+[   19.599531] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Starting /v1, Kind=Secret controller"
+[   19.599531] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Starting /v1, Kind=ConfigMap controller"
+[   19.599629] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Starting /v1, Kind=ServiceAccount controller"
+[   19.602123] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Starting helm.cattle.io/v1, Kind=HelmChart controller"
+[   19.602310] lab k3s[2386]: time="2027-01-01T06:20:25Z" level=info msg="Starting helm.cattle.io/v1, Kind=HelmChartConfig controller"
+[   19.950673] lab k3s[2386]: I0101 06:20:26.077891    2386 shared_informer.go:531] "Caches are synced"
+[   20.004157] lab k3s[2386]: I0101 06:20:26.131424    2386 shared_informer.go:531] "Caches are synced"
+[   20.008494] lab k3s[2386]: I0101 06:20:26.135778    2386 shared_informer.go:531] "Caches are synced"
+[   20.008494] lab k3s[2386]: I0101 06:20:26.135801    2386 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[   20.008494] lab k3s[2386]: I0101 06:20:26.135806    2386 garbagecollector.go:169] "Proceeding to collect garbage"
+[   20.008494] lab k3s[2386]: I0101 06:20:26.135794    2386 shared_informer.go:531] "Caches are synced"
+[   20.166156] lab k3s[2386]: time="2027-01-01T06:20:26Z" level=info msg="Started tunnel to 192.168.127.2:6443"
+[   20.166156] lab k3s[2386]: time="2027-01-01T06:20:26Z" level=info msg="Stopped tunnel to 127.0.0.1:6443"
+[   20.166156] lab k3s[2386]: time="2027-01-01T06:20:26Z" level=info msg="Connecting to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[   20.166313] lab k3s[2386]: time="2027-01-01T06:20:26Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[   20.166313] lab k3s[2386]: time="2027-01-01T06:20:26Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[   20.167863] lab k3s[2386]: time="2027-01-01T06:20:26Z" level=info msg="Handling backend connection request [lab]"
+[   20.167995] lab k3s[2386]: time="2027-01-01T06:20:26Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[   20.167995] lab k3s[2386]: time="2027-01-01T06:20:26Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[   22.870310] lab k3s[2386]: I0101 06:20:28.997565    2386 server.go:177] "Pod update broadcasted" podUID="c9808be0-bc12-4aab-af4b-f152d6cd4a13" type="MODIFIED"
+[   22.894876] lab k3s[2386]: I0101 06:20:29.022155    2386 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[   22.895054] lab k3s[2386]: I0101 06:20:29.022347    2386 controller.go:667] quota admission added evaluator for: endpoints
+[   22.895494] lab k3s[2386]: I0101 06:20:29.022768    2386 controller.go:667] quota admission added evaluator for: replicasets.apps
+[   22.900345] lab k3s[2386]: W0101 06:20:29.027615    2386 handler_proxy.go:100] no RequestInfo found in the context
+[   22.900382] lab k3s[2386]: E0101 06:20:29.027669    2386 controller.go:157] "Unhandled Error" err=<
+[   22.900382] lab k3s[2386]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   22.900382] lab k3s[2386]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   22.900382] lab k3s[2386]:  > logger="UnhandledError"
+[   22.900425] lab k3s[2386]: E0101 06:20:29.027702    2386 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   22.900425] lab k3s[2386]: I0101 06:20:29.027723    2386 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[   23.400838] lab k3s[2386]: E0101 06:20:29.528107    2386 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   24.401810] lab k3s[2386]: E0101 06:20:30.529086    2386 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   26.402983] lab k3s[2386]: E0101 06:20:32.530251    2386 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   30.403797] lab k3s[2386]: E0101 06:20:36.531057    2386 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   38.404519] lab k3s[2386]: E0101 06:20:44.531786    2386 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   49.954555] lab k3s[2386]: E0101 06:20:56.081815    2386 resource_quota_controller.go:460] "Error during resource discovery" err="unable to retrieve the complete list of server APIs: metrics.k8s.io/v1beta1: stale GroupVersion discovery: metrics.k8s.io/v1beta1" logger="UnhandledError"
+[   50.008216] lab k3s[2386]: I0101 06:20:56.135497    2386 garbagecollector.go:803] "failed to discover some groups" groups="map[\"metrics.k8s.io/v1beta1\":\"stale GroupVersion discovery: metrics.k8s.io/v1beta1\"]"
+[   52.875353] lab k3s[2386]: I0101 06:20:59.002620    2386 server.go:177] "Pod update broadcasted" podUID="c9808be0-bc12-4aab-af4b-f152d6cd4a13" type="MODIFIED"
+[   52.898274] lab k3s[2386]: I0101 06:20:59.025557    2386 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+7.03 step read-plan
+7.04 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+7.05 step open
+7.46 step discard
+171.28 step hold-off
+7.00 step read-plan
+7.00 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+7.01 step open
+7.46 step discard
+168.45 step check
+168.91 step note
+168.91 step weights
+169.19 step images
+169.20 step load
+169.46 step begin-work
+169.46 step stop-k3s
+172.11 step hold
+172.12 step reread
+172.48 step facts
+172.72 step save
+174.10 step seal
+176.22 step jump
+5.89 step early-hold
+6.92 step boot-hold
+6.95 step read-plan
+8.25 step mark-used
+8.25 step modules
+8.33 step settings
+8.33 step state
+8.35 step flannel
+8.35 step mounts
+8.48 step tmpfs
+8.51 step binds
+8.52 step network
+9.11 step forwarding
+9.12 step iptables
+9.21 step conntrack
+9.25 step sandboxes
+9.64 step pod-settings
+9.81 step containers
+10.89 step cgroups
+11.13 step wake
+11.13 step compare
+11.48 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.38:53432>10.43.0.1:443: (missing) -> SYN-SENT
+11.49 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.38:53444>10.43.0.1:443: (missing) -> SYN-SENT
+11.49 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.38:53460>10.43.0.1:443: (missing) -> SYN-SENT
+11.49 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lgxv9/tcp/10.42.0.35:48872>10.43.0.1:443: (missing) -> SYN-SENT
+11.50 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lgxv9/tcp/10.42.0.35:48874>10.43.0.1:443: (missing) -> SYN-SENT
+11.50 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lgxv9/tcp/10.42.0.35:48876>10.43.0.1:443: (missing) -> SYN-SENT
+11.51 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:47132>10.43.0.1:443: (missing) -> SYN-SENT
+11.51 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:47142>10.43.0.1:443: (missing) -> SYN-SENT
+11.51 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:47146>10.43.0.1:443: (missing) -> SYN-SENT
+11.52 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:47152>10.43.0.1:443: (missing) -> SYN-SENT
+11.52 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:47156>10.43.0.1:443: (missing) -> SYN-SENT
+11.53 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37518>10.43.0.1:443: (missing) -> SYN-SENT
+11.53 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37524>10.43.0.1:443: (missing) -> SYN-SENT
+11.53 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37526>10.43.0.1:443: (missing) -> SYN-SENT
+11.54 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37528>10.43.0.1:443: (missing) -> SYN-SENT
+11.54 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37542>10.43.0.1:443: (missing) -> SYN-SENT
+11.55 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37550>10.43.0.1:443: (missing) -> SYN-SENT
+11.55 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37552>10.43.0.1:443: (missing) -> SYN-SENT
+11.55 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37560>10.43.0.1:443: (missing) -> SYN-SENT
+11.56 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37566>10.43.0.1:443: (missing) -> SYN-SENT
+11.56 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37576>10.43.0.1:443: (missing) -> SYN-SENT
+11.56 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37582>10.43.0.1:443: (missing) -> SYN-SENT
+11.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37584>10.43.0.1:443: (missing) -> SYN-SENT
+11.57 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37598>10.43.0.1:443: (missing) -> SYN-SENT
+11.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37606>10.43.0.1:443: (missing) -> SYN-SENT
+11.58 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37618>10.43.0.1:443: (missing) -> SYN-SENT
+11.59 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37620>10.43.0.1:443: (missing) -> SYN-SENT
+11.59 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37630>10.43.0.1:443: (missing) -> SYN-SENT
+11.59 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37634>10.43.0.1:443: (missing) -> SYN-SENT
+11.60 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37648>10.43.0.1:443: (missing) -> SYN-SENT
+11.60 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37664>10.43.0.1:443: (missing) -> SYN-SENT
+11.61 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37670>10.43.0.1:443: (missing) -> SYN-SENT
+11.61 ok
+11.61 step end-work
+11.61 step wait-address
+11.62 step open
+11.63 step nudge
+11.81 nudged 6 ends of connections
+11.82 step mark-done
+11.82 step delete
+11.86 step record
+11.87 step close-pipes
+11.92 step discard
+11.93 step delete
+151.75 step check
+152.67 step note
+152.68 step weights
+153.39 step images
+153.51 step load
+154.36 step begin-work
+154.38 step stop-k3s
+157.11 step hold
+157.18 step reread
+157.89 step facts
+158.44 step save
+160.81 step seal
+174.77 step jump
+5.97 step early-hold
+6.99 step boot-hold
+7.01 step read-plan
+8.36 step mark-used
+8.37 step modules
+8.45 step settings
+8.45 step state
+8.46 step flannel
+8.47 step mounts
+8.58 step tmpfs
+8.62 step binds
+8.62 step network
+9.19 step forwarding
+9.19 step iptables
+9.27 step conntrack
+9.31 step sandboxes
+9.66 step pod-settings
+9.80 step containers
+10.87 step cgroups
+11.18 step wake
+11.19 step compare
+11.50 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.38:42976>10.43.0.1:443: (missing) -> SYN-SENT
+11.50 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.38:42988>10.43.0.1:443: (missing) -> SYN-SENT
+11.50 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.38:42998>10.43.0.1:443: (missing) -> SYN-SENT
+11.51 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/127.0.0.1:48096>127.0.0.1:8080: (missing) -> ESTAB wscale:1,10
+11.51 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/[::ffff:127.0.0.1]:8080>[::ffff:127.0.0.1]:48096: (missing) -> ESTAB wscale:10,1
+11.51 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lgxv9/tcp/10.42.0.35:43098>10.43.0.1:443: (missing) -> SYN-SENT
+11.51 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lgxv9/tcp/10.42.0.35:43114>10.43.0.1:443: (missing) -> SYN-SENT
+11.51 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:33842>10.43.0.1:443: (missing) -> SYN-SENT
+11.51 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:33854>10.43.0.1:443: (missing) -> SYN-SENT
+11.52 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:33864>10.43.0.1:443: (missing) -> SYN-SENT
+11.52 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:33868>10.43.0.1:443: (missing) -> SYN-SENT
+11.52 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.36:33872>10.43.0.1:443: (missing) -> SYN-SENT
+11.52 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37304>10.43.0.1:443: (missing) -> SYN-SENT
+11.52 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37310>10.43.0.1:443: (missing) -> SYN-SENT
+11.52 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37326>10.43.0.1:443: (missing) -> SYN-SENT
+11.53 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37334>10.43.0.1:443: (missing) -> SYN-SENT
+11.53 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37342>10.43.0.1:443: (missing) -> SYN-SENT
+11.53 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37356>10.43.0.1:443: (missing) -> SYN-SENT
+11.53 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37360>10.43.0.1:443: (missing) -> SYN-SENT
+11.54 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37372>10.43.0.1:443: (missing) -> SYN-SENT
+11.54 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37376>10.43.0.1:443: (missing) -> SYN-SENT
+11.54 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37386>10.43.0.1:443: (missing) -> SYN-SENT
+11.55 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.31:37396>10.43.0.1:443: (missing) -> SYN-SENT
+11.55 ok
+11.55 step end-work
+11.55 step wait-address
+11.56 step open
+11.59 step nudge
+11.78 nudged 6 ends of connections
+11.78 step mark-done
+11.78 step delete
+11.83 step record
+11.84 step close-pipes
+11.90 step discard
+11.91 step delete
+154.73 step hold-off
+7.01 step read-plan
+7.04 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+7.04 step open
+7.50 step discard
+173.90 step hold-off
+6.99 step read-plan
+7.01 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+7.01 step open
+7.44 step discard
+169.71 step check
+170.15 step note
+170.15 step weights
+170.43 step images
+170.44 step load
+170.68 step begin-work
+170.68 step stop-k3s
+173.25 step hold
+173.27 step reread
+173.64 step facts
+173.88 step save
+175.26 step seal
+177.32 step jump
+5.86 step early-hold
+6.89 step boot-hold
+6.91 step read-plan
+8.18 step mark-used
+8.19 step modules
+8.26 step settings
+8.26 step state
+8.28 step flannel
+8.28 step mounts
+8.41 step tmpfs
+8.44 step binds
+8.45 step network
+9.03 step forwarding
+9.03 step iptables
+9.13 step conntrack
+9.17 step sandboxes
+9.55 step pod-settings
+9.71 step containers
+10.82 step cgroups
+11.05 step wake
+11.06 step compare
+11.38 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.56:33622>10.43.0.1:443: (missing) -> SYN-SENT
+11.39 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.56:33630>10.43.0.1:443: (missing) -> SYN-SENT
+11.39 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.56:33640>10.43.0.1:443: (missing) -> SYN-SENT
+11.40 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lgxv9/tcp/10.42.0.57:47576>10.43.0.1:443: (missing) -> SYN-SENT
+11.40 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lgxv9/tcp/10.42.0.57:47582>10.43.0.1:443: (missing) -> SYN-SENT
+11.40 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-lgxv9/tcp/10.42.0.57:47596>10.43.0.1:443: (missing) -> SYN-SENT
+11.41 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.54:39900>10.43.0.1:443: (missing) -> SYN-SENT
+11.41 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.54:39904>10.43.0.1:443: (missing) -> SYN-SENT
+11.41 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.54:39914>10.43.0.1:443: (missing) -> SYN-SENT
+11.42 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.54:39930>10.43.0.1:443: (missing) -> SYN-SENT
+11.42 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.54:39944>10.43.0.1:443: (missing) -> SYN-SENT
+11.42 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57452>10.43.0.1:443: (missing) -> SYN-SENT
+11.43 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57466>10.43.0.1:443: (missing) -> SYN-SENT
+11.43 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57474>10.43.0.1:443: (missing) -> SYN-SENT
+11.43 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57482>10.43.0.1:443: (missing) -> SYN-SENT
+11.44 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57488>10.43.0.1:443: (missing) -> SYN-SENT
+11.44 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57490>10.43.0.1:443: (missing) -> SYN-SENT
+11.44 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57502>10.43.0.1:443: (missing) -> SYN-SENT
+11.45 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57512>10.43.0.1:443: (missing) -> SYN-SENT
+11.45 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57524>10.43.0.1:443: (missing) -> SYN-SENT
+11.46 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57540>10.43.0.1:443: (missing) -> SYN-SENT
+11.46 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57550>10.43.0.1:443: (missing) -> SYN-SENT
+11.46 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57552>10.43.0.1:443: (missing) -> SYN-SENT
+11.47 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57562>10.43.0.1:443: (missing) -> SYN-SENT
+11.47 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57570>10.43.0.1:443: (missing) -> SYN-SENT
+11.47 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57578>10.43.0.1:443: (missing) -> SYN-SENT
+11.48 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57588>10.43.0.1:443: (missing) -> SYN-SENT
+11.48 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57600>10.43.0.1:443: (missing) -> SYN-SENT
+11.48 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57608>10.43.0.1:443: (missing) -> SYN-SENT
+11.49 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57616>10.43.0.1:443: (missing) -> SYN-SENT
+11.49 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57618>10.43.0.1:443: (missing) -> SYN-SENT
+11.50 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:57626>10.43.0.1:443: (missing) -> SYN-SENT
+11.50 ok
+11.50 step end-work
+11.50 step wait-address
+11.51 step open
+11.52 step nudge
+11.73 nudged 6 ends of connections
+11.73 step mark-done
+11.74 step delete
+11.79 step record
+11.80 step close-pipes
+11.85 step discard
+11.86 step delete
+151.72 step check
+152.69 step note
+152.70 step weights
+153.39 step images
+153.41 step load
+154.07 step begin-work
+154.09 step stop-k3s
+156.89 step hold
+156.90 step reread
+157.72 step facts
+158.27 step save
+160.11 step seal
+168.88 step jump
+5.90 step early-hold
+6.91 step boot-hold
+6.93 step read-plan
+8.20 step mark-used
+8.20 step modules
+8.28 step settings
+8.28 step state
+8.30 step flannel
+8.30 step mounts
+8.42 step tmpfs
+8.45 step binds
+8.46 step network
+9.01 step forwarding
+9.01 step iptables
+9.10 step conntrack
+9.14 step sandboxes
+9.49 step pod-settings
+9.63 step containers
+10.61 step cgroups
+10.89 step wake
+10.90 step compare
+11.23 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.56:37462>10.43.0.1:443: (missing) -> SYN-SENT
+11.23 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.56:37468>10.43.0.1:443: (missing) -> SYN-SENT
+11.24 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-zwqm5/tcp/10.42.0.56:37484>10.43.0.1:443: (missing) -> SYN-SENT
+11.24 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.54:43764>10.43.0.1:443: (missing) -> SYN-SENT
+11.24 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-w27mn/tcp/10.42.0.54:43776>10.43.0.1:443: (missing) -> SYN-SENT
+11.24 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:40330>10.43.0.1:443: (missing) -> SYN-SENT
+11.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:40340>10.43.0.1:443: (missing) -> SYN-SENT
+11.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:40342>10.43.0.1:443: (missing) -> SYN-SENT
+11.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:40358>10.43.0.1:443: (missing) -> SYN-SENT
+11.25 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-x5fnb/tcp/10.42.0.51:40360>10.43.0.1:443: (missing) -> SYN-SENT
+11.26 ok
+11.26 step end-work
+11.26 step wait-address
+11.27 step open
+11.28 step nudge
+11.49 nudged 6 ends of connections
+11.49 step mark-done
+11.49 step delete
+11.56 step record
+11.57 step close-pipes
+11.64 step discard
+11.65 step delete

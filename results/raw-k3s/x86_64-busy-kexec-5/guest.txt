@@ -1,0 +1,127 @@
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:40310: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:53348: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:40230: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:40286: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:40268: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:40270: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:40250: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:40258: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:40232: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:53360: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: E0101 05:51:11.706870     773 controller.go:157] "Unhandled Error" err=<
+[   19.692518] lab k3s[773]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: error trying to reach service: proxy error from 127.0.0.1:6443 while dialing 10.42.0.25:10250, code 502: 502 Bad Gateway
+[   19.692518] lab k3s[773]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   19.692518] lab k3s[773]:  > logger="UnhandledError"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:53392: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: E0101 05:51:11.706925     773 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   19.692518] lab k3s[773]: W0101 05:51:11.706937     773 handler_proxy.go:100] no RequestInfo found in the context
+[   19.692518] lab k3s[773]: E0101 05:51:11.706964     773 controller.go:113] "Unhandled Error" err=<
+[   19.692518] lab k3s[773]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   19.692518] lab k3s[773]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   19.692518] lab k3s[773]:  > logger="UnhandledError"
+[   19.692518] lab k3s[773]: time="2027-01-01T05:51:11Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:53382: dial tcp 10.42.0.25:10250: connect: no route to host"
+[   19.692518] lab k3s[773]: E0101 05:51:11.707191     773 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   19.692967] lab k3s[773]: W0101 05:51:11.707442     773 handler_proxy.go:100] no RequestInfo found in the context
+[   19.692967] lab k3s[773]: E0101 05:51:11.707462     773 controller.go:157] "Unhandled Error" err=<
+[   19.692967] lab k3s[773]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   19.692967] lab k3s[773]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   19.692967] lab k3s[773]:  > logger="UnhandledError"
+[   19.692967] lab k3s[773]: E0101 05:51:11.707517     773 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   19.693536] lab k3s[773]: I0101 05:51:11.708024     773 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   19.693536] lab k3s[773]: I0101 05:51:11.708028     773 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   19.694037] lab k3s[773]: E0101 05:51:11.708465     773 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   20.068448] lab k3s[773]: E0101 05:51:12.083080     773 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   20.694185] lab k3s[773]: W0101 05:51:12.708566     773 handler_proxy.go:100] no RequestInfo found in the context
+[   20.694185] lab k3s[773]: E0101 05:51:12.708833     773 controller.go:113] "Unhandled Error" err=<
+[   20.694185] lab k3s[773]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   20.694185] lab k3s[773]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   20.694185] lab k3s[773]:  > logger="UnhandledError"
+[   20.694185] lab k3s[773]: I0101 05:51:12.708844     773 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   20.694898] lab k3s[773]: W0101 05:51:12.709275     773 handler_proxy.go:100] no RequestInfo found in the context
+[   20.694898] lab k3s[773]: E0101 05:51:12.709300     773 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   20.695778] lab k3s[773]: I0101 05:51:12.710463     773 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   21.098465] lab k3s[773]: I0101 05:51:13.113035     773 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   21.099235] lab k3s[773]: I0101 05:51:13.113894     773 server.go:177] "Pod update broadcasted" podUID="b75c82aa-65b6-44a3-9e27-acb3758a84ca" type="MODIFIED"
+[   21.206422] lab k3s[773]: W0101 05:51:13.221020     773 manager.go:1079] Failed to process watch event {EventType:0 Name:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod63e3203f_98cb_4e68_83bc_6b4e5a74ed22.slice/cri-containerd-92eda120c89ca5956d123c7ebd78b31639f055ca208e1b0c97c0f9aaf41ed981.scope WatchSource:0}: not found: rpc error: code = NotFound desc = task 92eda120c89ca5956d123c7ebd78b31639f055ca208e1b0c97c0f9aaf41ed981 not found
+[   21.911756] lab k3s[773]: I0101 05:51:13.926415     773 server.go:177] "Pod update broadcasted" podUID="2d030c0c-1dfa-410c-969b-a1d4ed50c98e" type="MODIFIED"
+[   22.478540] lab k3s[773]: I0101 05:51:14.493200     773 server.go:177] "Pod update broadcasted" podUID="2d030c0c-1dfa-410c-969b-a1d4ed50c98e" type="MODIFIED"
+[   24.068622] lab k3s[773]: E0101 05:51:16.083275     773 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   24.793524] lab k3s[773]: I0101 05:51:16.808172     773 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   24.811110] lab k3s[773]: I0101 05:51:16.825777     773 server.go:177] "Pod update broadcasted" podUID="34d90ad8-83e3-4ed4-a171-91e70aa03b1f" type="MODIFIED"
+[   25.257119] lab k3s[773]: I0101 05:51:17.271574     773 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   25.257832] lab k3s[773]: I0101 05:51:17.272470     773 server.go:177] "Pod update broadcasted" podUID="5ca2100c-a409-47ba-a115-accb2d755e7a" type="MODIFIED"
+[   31.356026] lab k3s[773]: I0101 05:51:23.370485     773 server.go:177] "Pod update broadcasted" podUID="361dbba2-51a0-43bc-8011-6a7b911c63a6" type="MODIFIED"
+[   31.482397] lab k3s[773]: I0101 05:51:23.496938     773 server.go:177] "Pod update broadcasted" podUID="361dbba2-51a0-43bc-8011-6a7b911c63a6" type="MODIFIED"
+[   31.494516] lab k3s[773]: time="2027-01-01T05:51:23Z" level=info msg="Event occurred" apiVersion=v1 fieldPath= kind=Service logger=service-lb-controller message="Updated LoadBalancer with new IPs: [] -> [192.168.127.2]" object=kube-system/traefik reason=UpdatedLoadBalancer type=Normal
+[   32.069376] lab k3s[773]: E0101 05:51:24.083914     773 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   32.163739] lab k3s[773]: I0101 05:51:24.178398     773 server.go:177] "Pod update broadcasted" podUID="63e3203f-98cb-4e68-83bc-6b4e5a74ed22" type="MODIFIED"
+[   32.200074] lab k3s[773]: I0101 05:51:24.214742     773 server.go:177] "Pod update broadcasted" podUID="63e3203f-98cb-4e68-83bc-6b4e5a74ed22" type="MODIFIED"
+[   34.436857] lab k3s[773]: I0101 05:51:26.451346     773 server.go:177] "Pod update broadcasted" podUID="934e88b7-f4e9-47f0-a466-eaf53a8b0afc" type="MODIFIED"
+[   34.474699] lab k3s[773]: I0101 05:51:26.489373     773 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+187.91 step check
+188.60 step note
+188.61 step weights
+189.11 step images
+189.13 step load
+189.47 step begin-work
+189.48 step stop-k3s
+192.24 step hold
+192.26 step reread
+193.20 step facts
+193.58 step save
+195.00 step seal
+200.57 step jump
+5.80 step early-hold
+6.83 step boot-hold
+6.85 step read-plan
+7.39 step mark-used
+7.39 step modules
+7.46 step settings
+7.46 step state
+7.47 step flannel
+7.47 step mounts
+7.57 step tmpfs
+7.59 step binds
+7.60 step network
+8.03 step forwarding
+8.03 step iptables
+8.11 step conntrack
+8.12 step sandboxes
+8.44 step pod-settings
+8.53 step containers
+9.31 step cgroups
+9.49 step wake
+9.49 step compare
+9.70 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-2kct7/tcp/10.42.0.9:50040>10.43.0.1:443: (missing) -> SYN-SENT
+9.70 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-r9grk/tcp/10.42.0.6:45010>10.43.0.1:443: (missing) -> SYN-SENT
+9.70 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-r9grk/tcp/10.42.0.6:50412>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-bdswc/tcp/10.42.0.7:35676>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-bdswc/tcp/10.42.0.7:35692>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-7dwzn/tcp/10.42.0.18:47292>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-7dwzn/tcp/10.42.0.18:47300>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-7dwzn/tcp/10.42.0.18:47316>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-7dwzn/tcp/10.42.0.18:47322>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-7dwzn/tcp/10.42.0.18:47336>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-7dwzn/tcp/10.42.0.18:47338>10.43.0.1:443: (missing) -> SYN-SENT
+9.71 ok
+9.71 step end-work
+9.71 step wait-address
+9.72 step open
+9.75 step nudge
+9.91 nudged 6 ends of connections
+9.91 step mark-done
+9.92 step delete
+9.95 step record
+9.96 step close-pipes
+9.99 step discard
+9.99 step delete
+151.87 step hold-off
+6.84 step read-plan
+6.84 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.85 step open
+7.23 step discard
+174.72 step hold-off
+6.86 step read-plan
+6.86 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.86 step open
+7.28 step discard

@@ -31,6 +31,9 @@ class T(unittest.TestCase):
         put(f"{self.b}/raw-cuts/x86_64-swap-1/before.json", "{}")           # a row in the other table is none
         with self.assertRaisesRegex(SystemExit, "raw-cuts/x86_64-swap-1: raw files without a row"): imp.take(self.b, "c0ffee1", self.r)
         self.assertFalse(os.path.exists(self.r))
+    def test_what_has_no_row_is_named(self):
+        put(f"{self.a}/raw-odd/0.txt", "x"); put(f"{self.a}/raw-use/0.txt", "x"); put(f"{self.a}/node.log", "x")
+        self.assertEqual(imp.rest(self.a), ["raw-odd/0.txt", "raw-use/0.txt"]); self.assertEqual(imp.rest(self.b), [])
     def test_a_run_without_a_processor_is_not_taken(self):
         "the lab asks the machine for its name, and one that hangs does not answer"
         put(f"{self.a}/k3s.csv", "run,way,result\n-swap-1,swap,no before\n"); put(f"{self.a}/raw-k3s/-swap-1/host.txt", "x")

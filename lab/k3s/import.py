@@ -38,6 +38,9 @@ def take(folder, version, results=R):
             w = csv.DictWriter(h, [*r, "version"], lineterminator="\n"); new and w.writeheader(); w.writerow({**r, "run": name, "version": version})
         out.append(name)
     return out
+def rest(folder):
+    "texts that belong to no table: pods that are refused, and what the swap used. They are copied by hand, so they are named here"
+    return sorted(f"{raw}/{n}" for raw in os.listdir(folder) if raw.startswith("raw-") and raw not in KINDS.values() for n in os.listdir(os.path.join(folder, raw)))
 def check(results=R):
     "today's judge on every stored run. Runs from before the judge looked at the pods' output have no such facts, and are counted apart"
     bad, seen, old = [], 0, 0
@@ -56,4 +59,4 @@ def check(results=R):
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]: sys.exit(bool(check()))
     if not re.fullmatch("[0-9a-f]{7}", "".join(sys.argv[1:2])) or not sys.argv[2:]: sys.exit("usage: import.py <commit, 7 letters> <folder>...")
-    for folder in sys.argv[2:]: print(*take(folder, sys.argv[1]), sep="\n")
+    for folder in sys.argv[2:]: print(*take(folder, sys.argv[1]), *(f"{n}: has no row, copy it by hand" for n in rest(folder)), sep="\n")

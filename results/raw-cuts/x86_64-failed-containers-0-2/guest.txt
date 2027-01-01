@@ -1,0 +1,88 @@
+51.10 step note
+51.11 step weights
+51.46 step images
+51.46 step load
+52.30 step begin-work
+52.31 step stop-k3s
+54.86 step hold
+54.88 step reread
+55.25 step facts
+55.43 step save
+56.80 step seal
+59.09 step jump
+6.13 step early-hold
+7.10 step boot-hold
+7.13 step read-plan
+9.91 step mark-used
+9.91 step modules
+10.01 step settings
+10.01 step state
+10.03 step flannel
+10.03 step mounts
+10.16 step tmpfs
+10.20 step binds
+10.20 step network
+10.75 step forwarding
+10.76 step iptables
+10.86 step conntrack
+10.87 step sandboxes
+11.38 step pod-settings
+11.52 step containers
+12.62 step cgroups
+12.86 step wake
+12.86 step compare
+13.13 step hold-off
+13.15 a restore was killed: "restore"
+13.17 step restart
+7.20 step read-plan
+7.24 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+7.25 step delete
+7.33 step open
+7.76 step discard
+53.99 step check
+54.74 step note
+54.75 step weights
+55.12 step images
+55.13 step load
+55.98 step begin-work
+55.99 step stop-k3s
+58.78 step hold
+58.79 step reread
+59.17 step facts
+59.35 step save
+61.72 step seal
+62.92 step jump
+6.04 step early-hold
+7.05 step boot-hold
+7.07 step read-plan
+9.69 step mark-used
+9.69 step modules
+9.79 step settings
+9.79 step state
+9.81 step flannel
+9.81 step mounts
+9.94 step tmpfs
+9.98 step binds
+9.99 step network
+10.57 step forwarding
+10.57 step iptables
+10.68 step conntrack
+10.70 step sandboxes
+11.19 step pod-settings
+11.33 step containers
+11.43 failed, the pods start again: restore, containers: pod default/postgres-0, container "postgres": start container f75860c37ada032e2e09a3e898f9613624b8b626771b56e857f3f186a6dd9c89: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer | criu swrk failed: signal: killed | pod default/memory-8bb6bbbb-t7zft, container "holder": start container 4cfc87fdfe595c6e3be56caf4f779241639b6f19e6c7d20dc935e3dcede8259a: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer | criu swrk failed: signal: killed
+11.44 step abort
+12.25 step end-work
+12.25 step open
+12.26 step delete
+12.29 step record
+12.30 step close-pipes
+12.35 step discard
+[    5.947056] lab systemd[1]: Starting kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap...
+[    6.138352] lab systemd[1]: Finished kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap.
+[    7.027803] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[   11.445737] lab kernel-swap[668]: failed, the pods start again: restore, containers: pod default/postgres-0, container "postgres": start container f75860c37ada032e2e09a3e898f9613624b8b626771b56e857f3f186a6dd9c89: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer
+[   11.445737] lab kernel-swap[668]: criu swrk failed: signal: killed
+[   11.445737] lab kernel-swap[668]: pod default/memory-8bb6bbbb-t7zft, container "holder": start container 4cfc87fdfe595c6e3be56caf4f779241639b6f19e6c7d20dc935e3dcede8259a: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer
+[   11.445737] lab kernel-swap[668]: criu swrk failed: signal: killed
+[   12.308686] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

@@ -5,7 +5,7 @@
 # check: fail if the document is not up to date
 import collections, csv, functools, json, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
-VERSION = "8a129e0"
+VERSION = "9f3f9d8"
 MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
 WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", **{"busy-reboot": "reboot while eight programs write to the disk", "busy-kexec": "`kexec` while eight programs write to the disk"}, **{"busy-after": "**swap** while eight programs write to the disk, right after a change without load", "busy": "**swap** while eight programs write to the disk, others: first on the machine, or after a run under load"}, kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed", full="one pod cannot be saved: the disk is full")
 def rows(name):
@@ -96,7 +96,7 @@ def cuts(earlier=False):
         out.append(lead(rs[0], earlier) + f"| {cpu} | {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def fill(old):
-    new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|short|rule|bad|cuts|cuts_earlier) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)
+    new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|short|rule|bad|cuts|cuts_earlier) -->\n).*?(<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + "\n" + m[3], old)
     if n == 0: sys.exit("the document has no table mark")
     return new
 if __name__ == "__main__":
