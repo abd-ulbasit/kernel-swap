@@ -1,0 +1,45 @@
+# Build b7f520d, before the order was fixed. A helper brings the semaphore back, and the program that uses it is another container. Four tries, none went wrong:
+# CRIU makes semaphores at the very start of a restore. Written by lab/k3s/odd.sh semaphore
+run local, 7.2.11-300.fc45.aarch64 aarch64 300cbf37aacb 
+pod/odd-semaphore created
+odd-semaphore	app	containerd://43034a72f811358bb4c5a3b99f4cbbdaee4a33e4ec36b2bf2a6e7eb61c3b70ec	0	true
+odd-semaphore	helper	containerd://1e7ededa6a1014f23d1ebe5690130dc89c79595ea20c2c1405c9542f4d554d75	0	true
+odd-semaphore	helper2	containerd://43414aab80b76036448e3f36b1e5bd2612d35ea64b2af1f6cf2b5497f6068302	0	true
+ok   the tool says ok
+ok   another kernel, 7.3.11-300.fc45.aarch64
+ok   odd-semaphore app: 56 7.3.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper: 56 7.3.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper2: 56 7.3.11-300.fc45.aarch64 ok
+run local, 7.3.11-300.fc45.aarch64 aarch64 300cbf37aacb 
+pod/odd-semaphore created
+odd-semaphore	app	containerd://0f69b7f8c2a2c078b660d0efe1737009194b521e524dcc19ffd6e9c45e555cdd	0	true
+odd-semaphore	helper	containerd://684f6959245b2ead4f4d99a246398ac5c2600f2816e982fd8722268763acc4c4	0	true
+odd-semaphore	helper2	containerd://d8b71e7d2c61e5b081204d45a097cad3548f17fc472eb8232584c88837f04eac	0	true
+ok   the tool says ok
+ok   another kernel, 7.2.11-300.fc45.aarch64
+ok   odd-semaphore app: 50 7.2.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper: 49 7.2.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper2: 49 7.2.11-300.fc45.aarch64 ok
+run local, 7.2.11-300.fc45.aarch64 aarch64 300cbf37aacb 
+pod/odd-semaphore created
+pod/odd-semaphore created
+pod/odd-semaphore created
+pod/odd-semaphore created
+odd-semaphore	app	containerd://188dbb70e41fc4f7473b13c813493062cbc387bdb7f02b95e202899024f27141	0	true
+odd-semaphore	helper	containerd://0d0a96d5493447d4ddad91b984cf75a108802a457544ad57cf1b29318226b60b	0	true
+odd-semaphore	helper2	containerd://70b0ce713b8e2bded8233dee2f93baab79fa7c8e67e88ead6775929e5c703614	0	true
+ok   the tool says ok
+ok   another kernel, 7.3.11-300.fc45.aarch64
+ok   odd-semaphore app: 51 7.3.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper: 51 7.3.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper2: 51 7.3.11-300.fc45.aarch64 ok
+run local, 7.3.11-300.fc45.aarch64 aarch64 300cbf37aacb 
+pod/odd-semaphore created
+odd-semaphore	app	containerd://b9fa733570899a538bea01fff8918f296a2cbb313aa68ddf993f09b2fd6b0907	0	true
+odd-semaphore	helper	containerd://aa2369314bf076f3ae1a2f231ee9e44d4b1a2b8ff0d4a6fa38a528fef8665356	0	true
+odd-semaphore	helper2	containerd://f4782a7ebc7352f7377637fccad5adf62d15f3c6910bf9e77b46a66d7bbddc0a	0	true
+ok   the tool says ok
+ok   another kernel, 7.2.11-300.fc45.aarch64
+ok   odd-semaphore app: 45 7.2.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper: 47 7.2.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper2: 47 7.2.11-300.fc45.aarch64 ok

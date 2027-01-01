@@ -1,5 +1,5 @@
 # The program of the odd pods (odd.yaml). Each keeps one unusual thing that a swap could lose, and says once a second whether it is still there:
-# "<number> <kernel> ok" or "<number> <kernel> CHANGED <what>". A program that started again begins at 1 and cannot know the old contents.
+# "<number> <kernel> ok" or "<number> <kernel> CHANGED <what>". What was wrong once stays wrong. A program that started again begins at 1 and cannot know the old contents.
 # usage: odd.py memory | semaphore | settings <file>... | nothing | once
 import ctypes, os, signal, socket, struct, sys, tempfile, time, zlib
 signal.signal(signal.SIGTERM, lambda *_: os._exit(0))            # see holder.py
@@ -17,13 +17,14 @@ def semaphore():
         got = C.msgrcv(q, b, 8, 0, 0o4000); C.msgsnd(q, b.raw, 8, 0); return taken, got, b.raw
     return look
 def settings(): return lambda: [open(f).read().split() for f in sys.argv[2:]]
-def nothing():
-    "100 MiB, so that it comes back later than a small program in the same pod"
-    b = os.urandom(100 << 20); return lambda: len(b)
+def nothing(): return lambda: 0
 def once():
     "a program like that of a Job: it ends as soon as it sees the new kernel"
     first = os.uname().release
     while os.uname().release == first: time.sleep(.05)
     print("done on", os.uname().release, flush=True); sys.exit()
-look = dict(memory=memory, semaphore=semaphore, settings=settings, nothing=nothing, once=once)[sys.argv[1]](); first = look(); n = 0
-while True: n += 1; now = look(); print(n, os.uname().release, "ok" if now == first else f"CHANGED {first} became {now}", flush=True); time.sleep(1)
+mode = sys.argv[1]; look = dict(memory=memory, semaphore=semaphore, settings=settings, nothing=nothing, once=once)[mode](); first = look(); wrong = ""; n = 0
+while True:
+    for _ in range(100 if mode == "semaphore" else 1):           # a busy program notices when something comes back late, and not only when it is gone
+        now = look(); wrong = wrong or now != first and f"CHANGED {first} became {now}"; time.sleep(.01 if mode == "semaphore" else 1)
+    n += 1; print(n, os.uname().release, wrong or "ok", flush=True)
