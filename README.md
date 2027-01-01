@@ -3,11 +3,11 @@
 Change the Linux kernel of a running single-node [k3s](https://k3s.io) machine. The pods keep their memory, their open connections and their restart count.
 
     kernel-swap check                      # which pods will survive, and what stops a swap here
-    kernel-swap prepare                    # once: installs two boot units
+    kernel-swap prepare                    # once: copies the program and two boot units into place
     kernel-swap swap --to 7.3.11-300.fc45.x86_64
     kernel-swap verify                     # did it end well, and is it still so
 
-`swap` stops k3s and blocks all network traffic of the machine except SSH, DHCP and neighbour discovery. It freezes every pod with [CRIU](https://criu.org), saves it to disk, and starts the other kernel with `kexec`. Before k3s starts there, it brings the same processes back and compares them with before: containers, processes, open files, connections, mounts, limits, firewall rules, network and kernel settings. Then it opens the traffic again.
+`swap` stops k3s and blocks all network traffic of the machine except SSH, DHCP and neighbour discovery. It freezes every pod with [CRIU](https://criu.org), saves it to disk, and starts the other kernel with `kexec`. Before k3s starts there, it brings the same processes back, lets them run only when all are there, and compares them with before: containers, processes, open files, connections, mounts, limits, firewall rules, network and kernel settings. Then it opens the traffic again.
 
 **Status: it works in the test lab, on x86 and ARM, in virtual machines.** It has never run on real hardware. It is a demonstration, not a product: do not use it on a machine you care about. `kernel-swap` is a working name.
 
@@ -45,16 +45,16 @@ Every run of every measured series, also the bad ones and those of earlier versi
 ## If something goes wrong
 
 - **A pod cannot be saved:** `check` knows most reasons and names them, and `swap` refuses before anything is touched. Then a normal reboot is the way. What `check` does not know shows at the save, see the next line.
-- **Saving fails half way:** the pods wake up and go on. They lost seconds, not state. One exception: if somebody kills CRIU itself with `kill -9` while it works inside a program, that program can die, and k3s starts its container again ([seen once](docs/RESULTS.md#runs-that-were-not-good)).
+- **Saving fails half way, or a disk does not take a write:** the pods wake up and go on. They lost seconds, not state. One exception: if somebody kills CRIU itself with `kill -9` while it works inside a program, that program can die, and k3s starts its container again ([seen once](docs/RESULTS.md#runs-that-were-not-good)).
 - **Restoring fails, or something is missing afterwards:** everything restored is stopped, and k3s starts the pods anew, as after a normal reboot.
-- **The tool is killed before the jump:** nothing restarts by itself. k3s is stopped, the pods stand still and the traffic is blocked until somebody runs `systemctl start k3s`. That wakes the same pods. In the tests the lab did this at once.
+- **The tool is killed before the jump:** nothing restarts by itself. k3s is stopped, the pods stand still and the traffic is blocked until somebody runs `systemctl start k3s`. That wakes the same pods, after a wait of up to 15 minutes if CRIU still saves one of them. In the tests the lab did this at once.
 - **The tool is killed while it restores:** the machine restarts and boots normally.
 - **The power goes:** the machine boots normally. The images are never used a second time.
 - **The new kernel hangs without a panic:** somebody has to switch the machine off and on.
 
 ## What it does not do
 
-- **Refused, with the reason:** pods on the host's network, with IPv6, a second interface, a bandwidth limit, a device, a network volume or a CSI volume, a terminal, their own user namespace, a shared process namespace, `hostPID` or `hostIPC`; two containers of one pod that are connected by a unix socket or that are both attached to System V memory; a hostPath in memory; io_uring; a connection without window scaling; a node with a NetworkPolicy, with nftables rules that `iptables-nft` did not make, with SELinux enforcing, or with a kernel older than 5.14; an open `kubectl exec`.
+- **Refused, with the reason:** pods on the host's network, with IPv6, a second interface, a bandwidth limit, a device, a network volume or a CSI volume, a terminal, their own user namespace, a shared process namespace, `hostPID` or `hostIPC`; two containers of one pod that are connected by a unix socket or that are both attached to System V memory; a hostPath in memory; a volume whose kind the tool does not know, or that nothing mounts again at boot; extra routes, routing rules or queue settings in a pod; an open log file of the machine; io_uring; a container that is paused; a connection without window scaling; a node with a NetworkPolicy, with nftables rules that `iptables-nft` did not make, with SELinux enforcing, with an images folder that is a link, or with a kernel older than 5.14; an open `kubectl exec`.
 - **Refused on Ubuntu and Debian: nearly every pod,** because containerd gives each one an AppArmor profile there, and the tool does not carry it over.
 - **Needs:** CRIU 4.3 or a later 4.x, `kexec-tools`, `conntrack`, `nft`, GNU `tar`, and cgroup v2.
 - **Go programs that listen with multipath TCP** cannot be saved by CRIU ([issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)). They need `GODEBUG=multipathtcp=0` in their pod spec, and it has to stay there. Setting it restarts the pod once. [Since Go 1.24](https://go.dev/doc/go1.24#netpkgnet) multipath TCP is the default for listeners, so it hits many pods, also those of k3s itself. The lab sets it.
@@ -62,7 +62,8 @@ Every run of every measured series, also the bad ones and those of earlier versi
 - **A program that ends by itself while k3s is away** is shown as failed with code 255. The same happens in a plain restart of k3s ([finding](docs/FINDINGS.md)).
 - **A waiting client** normally tries again only after up to twice the time the machine was away. The tool sends the clients outside, and the pods that wait for each other, a packet that ends this wait. That is too many packets when those who wait, times all saved connections, times 12, is more than 200,000. Then nobody gets one, and those who wait do so as before. With no other connections that is the case from 130 clients on. It works for clients on Linux. A client outside that was idle gets the packet too. Its connection stays, but until the next answer it reports an error to a program that asks, and a proxy may then open a new one. On the Mac the other end is the TCP of a user-mode network, and there the packet changed nothing.
 - Only k3s with its own containerd and flannel, one node. Tested with k3s 1.37.4, Fedora 45, and kernels 7.2.11 and 7.3.11, both ways.
-- **Lost without a word, because CRIU does not know of it:** a Landlock sandbox, CPU affinity, a NUMA policy, an I/O priority, and keys in a kernel keyring.
+- **Lost without a word, because CRIU does not know of it:** a Landlock sandbox, a NUMA policy, an I/O priority, and keys in a kernel keyring. Also a kernel setting of the machine that a pod changed and that is not one of [these twelve](internal/node/settings.go).
+- **A restore has 30 minutes at most, and one container 15,** also if it is very large. After that k3s starts the pods anew.
 - Not tested: real hardware, GPUs, more than 500 MiB in pods of a k3s node, other distributions, a connection that a pod opened to a computer outside.
 
 ## Try it
