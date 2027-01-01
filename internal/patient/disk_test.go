@@ -160,6 +160,19 @@ func TestACountThatIsSwitchedOff(t *testing.T) {
 	}
 }
 
+// One of the disks of a btrfs does not count. If only that one answers, the sum stands still.
+func TestOneDiskOfABtrfsDoesNotCount(t *testing.T) {
+	l := machine(t, "20 1 0:20 / / rw - btrfs /dev/vda2 rw\n")
+	for _, name := range []string{"vda2", "vdc"} {
+		put(t, l.Path("/sys/class/block/"+name+"/stat"), numbers(5, 1))
+		put(t, l.Path("/sys/fs/btrfs/0f-1/devices/"+name+"/stat"), "")
+	}
+	put(t, l.Path("/sys/class/block/vdc/queue/iostats"), "0\n")
+	if _, err := Disk(l, "/"); err == nil {
+		t.Error("no error")
+	}
+}
+
 func TestAllDisksTogether(t *testing.T) {
 	l := machine(t, "")
 	if _, err := AllDisks(l); err == nil {

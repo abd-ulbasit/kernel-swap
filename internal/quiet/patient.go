@@ -27,6 +27,9 @@ var (
 
 const look = time.Second
 
+// moment is what each command on the way back gets in any case. Its disk may be fine and only another one dead.
+const moment = time.Second
+
 // job is work that waits for a disk. Nobody can kill a process that does, so the only way to give up is
 // to go on without it. If the tool waited with everything frozen, sshd too, somebody would have to
 // switch the machine off.
@@ -46,18 +49,21 @@ type job struct {
 // waiting is for which disks a job waits now, and what they had completed when it began to.
 type waiting struct {
 	answered func() uint64
+	counted  bool
 	before   uint64
 	from     time.Time
 }
 
-// waitsFor is called before each command. A disk that nobody counts seems silent from there on, so that
-// each command has as long as it had before anybody counted.
+// waitsFor is called before each command. A disk that nobody counts seems silent from there on.
 func (j *job) waitsFor(answered func() uint64, err error) {
 	if err != nil {
 		answered = func() uint64 { return 0 }
 	}
-	j.waits.Store(&waiting{answered, answered(), time.Now()})
+	j.waits.Store(&waiting{answered, err == nil, answered(), time.Now()})
 }
+
+// counted says whether silence means anything: does somebody count what this disk completes?
+func (j *job) counted() bool { return j.waits.Load().counted }
 
 // silent is how long the job has waited since its disk completed something. If nobody asked for a while it
 // says too little, never too much.
@@ -103,6 +109,7 @@ func (m *maker) start(what string, do func(context.Context, *job) error) *job {
 
 // end waits for a job, but not for ever, and not after a cancel.
 func (m *maker) end(j *job) error {
+	from := time.Now()
 	ticks := time.NewTicker(min(look, answer))
 	defer ticks.Stop()
 	for {
@@ -113,11 +120,16 @@ func (m *maker) end(j *job) error {
 		if err := m.ctx.Err(); err != nil {
 			return err
 		}
-		began := time.Since(m.began)
+		began, silent := time.Since(m.began), j.silent()
+		if !j.counted() {
+			silent = min(silent, time.Since(from)) // only the clock is left, so it starts late
+		}
 		switch {
-		case j.silent() >= answer:
+		case silent >= answer:
 			return fmt.Errorf("%s: no answer from the disk for %s", j.what, answer)
-		case m.goingBack && began >= grace && m.dead(j):
+		case !m.goingBack && m.other(j, func(o *job) bool { return o.counted() && o.silent() >= answer }):
+			return fmt.Errorf("%s: another command had no answer from its disk for %s", j.what, answer)
+		case m.goingBack && began >= grace && silent >= moment && m.other(j, (*job).seemsDead):
 			return fmt.Errorf("%s: no answer from the disk, and another command waits for one already", j.what)
 		case began >= m.longest:
 			return fmt.Errorf("%s: the disk is too slow, it was not done after %s", j.what, m.longest)
@@ -130,16 +142,19 @@ func (m *maker) end(j *job) error {
 	}
 }
 
-// dead says whether a job other than this one waits for a disk that seems to be dead.
-func (m *maker) dead(but *job) bool {
-	return slices.ContainsFunc(m.jobs, func(j *job) bool { return j != but && !j.over() && j.silent() >= grace })
+// other says whether one of the other jobs that have not ended is like that.
+func (m *maker) other(than *job, like func(*job) bool) bool {
+	return slices.ContainsFunc(m.jobs, func(j *job) bool { return j != than && !j.over() && like(j) })
 }
+
+// seemsDead is enough on the way back, where the pods need no disk. It may be wrong for a slow one.
+func (j *job) seemsDead() bool { return j.silent() >= grace }
 
 // gather waits a little for the jobs that somebody gave up. The pods stand still until this ends. A job
 // that has not ended may have taken the only word of a write error with it, so it is remembered.
 func (m *maker) gather() error {
 	from := time.Now()
-	if m.dead(nil) {
+	if m.other(nil, (*job).seemsDead) {
 		from = m.began // the way back waited for it already
 	}
 	late := time.After(grace - time.Since(from))

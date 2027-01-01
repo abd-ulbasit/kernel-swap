@@ -10,6 +10,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
 // The other tests make the limits short. Here they are the real ones, and the clock is a pretended one. So
@@ -19,29 +21,38 @@ func ticking(w *world) { wait = func(d time.Duration) { time.Sleep(d); w.step(d)
 
 func TestADeadDiskHoldsTheMachineForTwoMinutesAndALittle(t *testing.T) {
 	for name, at := range hangs {
-		t.Run(name, func(t *testing.T) {
-			w := newWorld(t)
-			if name == "the way back" {
-				w.busy = []string{"0 1"}
-			}
-			d := w.dead(at)
-			synctest.Test(t, func(t *testing.T) {
-				ticking(w)
-				d.answers, d.stuck = make(chan struct{}), make(chan struct{})
-				defer close(d.answers)
-				start := time.Now()
-				_, err := Make(t.Context(), d, d.root)
-				if took := time.Since(start); took < 2*time.Minute || took > 2*time.Minute+11*time.Second {
-					t.Errorf("it took %s", took)
-				}
-				if err == nil || !strings.Contains(err.Error(), "no answer") {
-					t.Errorf("got %v", err)
-				}
-				<-d.stuck
-			})
-			d.asBefore(name)
-		})
+		for most, counted := range map[time.Duration]bool{2*time.Minute + 11*time.Second: true, 2*time.Minute + 16*time.Second: false} {
+			t.Run(fmt.Sprintf("%s, counted: %v", name, counted), func(t *testing.T) { deadDiskHolds(t, name, at, counted, most) })
+		}
 	}
+}
+
+func deadDiskHolds(t *testing.T, name, at string, counted bool, most time.Duration) {
+	w := newWorld(t)
+	if name == "the way back" {
+		w.busy = []string{"0 1"}
+	}
+	d := w.dead(at)
+	synctest.Test(t, func(t *testing.T) {
+		ticking(w)
+		if counted {
+			for _, disk := range []string{"vda1", "vda2", "vdb", "vdc", "vdd"} {
+				w.counts(disk, false)
+			}
+		}
+		d.answers, d.stuck = make(chan struct{}), make(chan struct{})
+		defer close(d.answers)
+		start := time.Now()
+		_, err := Make(t.Context(), d, d.root)
+		if took := time.Since(start); took < 2*time.Minute || took > most {
+			t.Errorf("it took %s", took)
+		}
+		if err == nil || !strings.Contains(err.Error(), "no answer") {
+			t.Errorf("got %v", err)
+		}
+		<-d.stuck
+	})
+	d.asBefore(name)
 }
 
 // counts is a disk that says how many requests it answered. alive: it goes on answering.
@@ -89,7 +100,7 @@ func TestASlowDiskIsNotADeadOne(t *testing.T) {
 		{115 * time.Second, true, false, true, 230 * time.Second, 240 * time.Second},
 		{170 * time.Second, true, true, true, 340 * time.Second, 350 * time.Second}, // it was too slow before
 		{170 * time.Second, true, false, false, 2 * time.Minute, 2*time.Minute + 11*time.Second},
-		{170 * time.Second, false, false, false, 2 * time.Minute, 2*time.Minute + 11*time.Second},
+		{170 * time.Second, false, false, false, 2 * time.Minute, 2*time.Minute + 16*time.Second},
 		{time.Hour, true, true, false, 7 * time.Minute, 7*time.Minute + 11*time.Second}, // sshd is frozen too, so not for ever
 	} {
 		t.Run(fmt.Sprint(c), func(t *testing.T) {
@@ -138,6 +149,94 @@ func TestEachOfThemMayBeSlow(t *testing.T) {
 			})
 		})
 	}
+}
+
+// Where nobody counts what a disk completes, only the clock is left. What was good in version 9f3f9d8 has to
+// stay good. There the two minutes began when somebody waited for the command, and not when it started.
+func TestWithoutACountItIsAsBefore(t *testing.T) {
+	for name, takes := range map[string]map[string]time.Duration{
+		"the head start is a gift":   {"sync -f /data$": 123 * time.Second},
+		"and so is a remount beside": {"sync -f /data$": 150 * time.Second, slowRemountThere: 60 * time.Second},
+		"each disk has its own time": {"sync -f /$": 80 * time.Second, "sync -f /data$": 80 * time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			synctest.Test(t, func(t *testing.T) {
+				ticking(w)
+				if _, err := Make(t.Context(), once{slow{w, takes}, map[string]bool{}}, w.root); err != nil || Unwritten(w.root) != "" {
+					t.Errorf("%v, and the mark says %q", err, Unwritten(w.root))
+				}
+				time.Sleep(3 * time.Hour)
+			})
+		})
+	}
+}
+
+// Nobody counts what the disk of the first write completes, and meanwhile the tool waits for the root disk,
+// which is alive. The silence of the first one means nothing then.
+func TestSilenceWithoutACountMeansNothing(t *testing.T) {
+	w := newWorld(t)
+	synctest.Test(t, func(t *testing.T) {
+		ticking(w)
+		w.counts("vda2", true)
+		takes := map[string]time.Duration{"sync -f /data$": 180 * time.Second, "mount -o remount,rw,relatime,nodiscard": 150 * time.Second}
+		if _, err := Make(t.Context(), once{slow{w, takes}, map[string]bool{}}, w.root); err != nil || Unwritten(w.root) != "" {
+			t.Errorf("%v, and the mark says %q", err, Unwritten(w.root))
+		}
+		time.Sleep(3 * time.Hour)
+	})
+}
+
+// once: a command is slow the first time only. Nothing is left to write the second time.
+type once struct {
+	slow
+	done map[string]bool
+}
+
+func (o once) Run(ctx context.Context, in []byte, name string, args ...string) ([]byte, error) {
+	line := strings.Join(append([]string{name}, args...), " ")
+	o.mu.Lock()
+	again := o.done[line]
+	o.done[line] = true
+	o.mu.Unlock()
+	if again {
+		return o.world.Run(ctx, in, name, args...)
+	}
+	return o.slow.Run(ctx, in, name, args...)
+}
+
+// The first write hangs on a dead disk, and meanwhile somebody waits for another one that is alive and slow.
+func TestTheDeadOneIsNotTheOneThatIsWaitedFor(t *testing.T) {
+	w := newWorld(t)
+	d := w.dead("sync -f /quiet")
+	synctest.Test(t, func(t *testing.T) {
+		ticking(w)
+		w.counts("vdb", true)
+		w.counts("vdc", false)
+		w.counts("vda2", true)
+		d.answers, d.stuck = make(chan struct{}), make(chan struct{})
+		start := time.Now()
+		_, err := Make(t.Context(), slowRunner{d, slowRemountThere, 400 * time.Second}, d.root)
+		if took := time.Since(start); err == nil || took > 2*time.Minute+15*time.Second {
+			t.Errorf("after %s: %v", took, err)
+		}
+		close(d.answers)
+		time.Sleep(3 * time.Hour)
+	})
+}
+
+// slowRunner: besides the dead disk, one command needs a while.
+type slowRunner struct {
+	*deadDisk
+	at    string
+	takes time.Duration
+}
+
+func (s slowRunner) Run(ctx context.Context, in []byte, name string, args ...string) ([]byte, error) {
+	if strings.HasPrefix(strings.Join(append([]string{name}, args...), " "), s.at) {
+		time.Sleep(s.takes)
+	}
+	return s.deadDisk.Run(ctx, in, name, args...)
 }
 
 // Somebody stops the swap while a write goes on, on a disk that is only slow. The way back needs the disk
@@ -228,6 +327,40 @@ func TestTheRightOneIsNamed(t *testing.T) {
 	}
 }
 
+// Seen on a real machine: the disk of the images was dead, and the root disk was fine. On the way back the
+// root disk got no time at all, was called dead too, and the mark named it and not the other one.
+func TestAHealthyDiskBesideADeadOneGetsAMoment(t *testing.T) {
+	for name, c := range map[string]struct {
+		dead string
+		run  func(*deadDisk) run.Runner
+	}{
+		"after the dead one":  {"sync -f /data (all", func(d *deadDisk) run.Runner { return remountsToo{d, 300 * time.Millisecond} }},
+		"before the dead one": {"sync -f /quiet (all", func(d *deadDisk) run.Runner { return slowRunner{d, slowRemountBack, 3 * time.Second} }},
+	} {
+		t.Run(name, func(t *testing.T) { healthyBesideDead(t, c.dead, c.run) })
+	}
+}
+
+func healthyBesideDead(t *testing.T, dead string, runner func(*deadDisk) run.Runner) {
+	w := newWorld(t)
+	d := w.dead(dead)
+	synctest.Test(t, func(t *testing.T) {
+		ticking(w)
+		d.answers, d.stuck = make(chan struct{}), make(chan struct{})
+		defer close(d.answers)
+		start := time.Now()
+		_, err := Make(t.Context(), runner(d), d.root)
+		if took := time.Since(start); took > 2*time.Minute+13*time.Second {
+			t.Errorf("it took %s", took)
+		}
+		for what, said := range map[string]string{"the error": err.Error(), "the mark": Unwritten(w.root)} {
+			if strings.Contains(said, "remount / ") || !strings.Contains(said, writing) && !strings.Contains(said, "/data") || strings.Contains(dead, "/quiet") && strings.Contains(said, "remount") {
+				t.Errorf("%s names the wrong disk: %s", what, said)
+			}
+		}
+	})
+}
+
 // The way back has a context that no cancel reaches. What began before must not get that one.
 func TestAJobKeepsItsContext(t *testing.T) {
 	type key struct{}
@@ -257,19 +390,25 @@ func TestADeadDiskThatStopsTheFreeze(t *testing.T) {
 		d.answers, d.stuck = make(chan struct{}), make(chan struct{})
 		defer close(d.answers)
 		start := time.Now()
-		_, err := Make(t.Context(), remountsToo{d}, d.root)
+		_, err := Make(t.Context(), remountsToo{d, 0}, d.root)
 		if took := time.Since(start); took > time.Minute+17*time.Second {
 			t.Errorf("it took %s: %v", took, err)
 		}
 	})
 }
 
-// remountsToo: the way back of btrfs waits for the same disk.
-type remountsToo struct{ *deadDisk }
+// remountsToo: the way back of btrfs waits for the same disk. The root disk needs only a moment.
+type remountsToo struct {
+	*deadDisk
+	root time.Duration
+}
 
 func (r remountsToo) Run(ctx context.Context, in []byte, name string, args ...string) ([]byte, error) {
 	if strings.HasPrefix(strings.Join(args, " "), "-o remount,rw,nosuid,relatime,discard=async") {
 		<-r.answers
+	}
+	if strings.Contains(strings.Join(args, " "), "-o remount,rw,relatime,discard=async") {
+		time.Sleep(r.root)
 	}
 	return r.deadDisk.Run(ctx, in, name, args...)
 }
