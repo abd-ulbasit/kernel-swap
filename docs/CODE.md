@@ -53,7 +53,8 @@ func Destroy(dir string) error               // plan.json first, so a half-delet
 // internal/patient: work that waits for a disk. Nobody can stop a process that waits for a dead one, so the work runs beside and is left behind if it has to be.
 // Dead is not a matter of seconds: time counts only while the disk completes no request (/sys/class/block/<disk>/stat) and the work itself gets no further.
 func Ask(ctx, l, folder, what string, silence time.Duration, do func(ctx context.Context, beat func()) error) error // ErrNoAnswer after that silence. After a cancel it waits Grace, 10 s, for do to end
-func Disk(l node.Layout, folder string) (moved func() uint64, err error) // what the disks below a folder completed. Not known for ZFS or a network disk: then the silence may be five times as long
+func Disk(l node.Layout, folder string) (moved func() uint64, err error) // what the disks below a folder completed. Not known for ZFS, for a network disk, or if the counting is switched off: then the silence may be five times as long
+func DiskOf(l, source string)                     // the same for a device such as /dev/vda2. AllDisks(l): for all together
 
 // internal/hold: one nftables table that lets only loopback, SSH, DHCP and neighbour discovery through.
 func Rules(sshPort int, podLinks []string) string // drops all through the pod bridges (k3s: "cni0") before the exceptions; panics on a name On would reject
@@ -70,7 +71,7 @@ const Program                                     // where prepare copies the pr
 func Units() map[string]string                    // file name -> text: kernel-swap-hold.service, kernel-swap-boot.service
 
 // internal/quiet: everything written has to be on the disks, and no disk request may be on its way at the jump. Freezes all other programs through their cgroups.
-func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back. A disk that did not take a write, or did not answer, is such an error. All waits together have two minutes, the way back 10 s more
+func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back. A disk that did not take a write, or did not answer, is such an error. A disk that completes nothing for two minutes counts as dead, and then the way back has 10 s. One that goes on answering has seven minutes for everything together, and the way back two more
 func Unwritten(root string) string                // what an earlier Make could not write, or that it was killed while it wrote. The kernel tells each error once, so it is kept until the machine restarts
 
 // internal/units: limits set through systemd. A value written into the cgroup file is lost at the next "systemctl daemon-reload".

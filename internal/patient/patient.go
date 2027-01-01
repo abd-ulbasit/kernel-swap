@@ -27,16 +27,28 @@ var ErrNoAnswer = errors.New("no answer from the disk")
 
 const (
 	look = time.Second
-	// unknown is how many times longer the silence may be when nobody counts what the disk answers.
-	unknown = 5
+	// withoutCount is how many times longer the silence may be when nobody counts what the disk answers.
+	withoutCount = 5
 	// Grace is how long somebody who cannot wait still waits, for a disk that is only slow.
 	Grace = 10 * time.Second
 )
 
+// findDisk is a variable so that a test can have one that hangs.
+var findDisk = Disk
+
 // Ask does work on the disk below a folder, see Work.
 func Ask(ctx context.Context, l node.Layout, folder, what string, silence time.Duration, do func(ctx context.Context, beat func()) error) error {
-	moved, unknown := Disk(l, folder)
-	err := Work{What: what, Silence: silence, Moved: moved}.Do(ctx, do)
+	var moved func() uint64
+	var unknown error
+	// The search looks the folder up, and that may need the same disk. Nobody can tell yet whether it answers.
+	err := Work{What: what + ": find the disk of " + folder, Silence: silence / withoutCount}.Do(ctx, func(context.Context, func()) error {
+		moved, unknown = findDisk(l, folder)
+		return nil
+	})
+	if err != nil {
+		return err // the search may still run and write to both, so nobody may read them
+	}
+	err = Work{What: what, Silence: silence, Moved: moved}.Do(ctx, do)
 	if errors.Is(err, ErrNoAnswer) {
 		return errors.Join(err, unknown) // why it was not seen whether the disk still answers
 	}
@@ -61,7 +73,7 @@ func (w Work) Do(ctx context.Context, do func(ctx context.Context, beat func()) 
 	done := beside(func() error { return do(inner, func() { beats.Add(1) }) })
 	silence, moved := w.Silence, w.Moved
 	if moved == nil {
-		silence, moved = unknown*silence, func() uint64 { return 0 }
+		silence, moved = withoutCount*silence, func() uint64 { return 0 }
 	}
 	ticks := time.NewTicker(look)
 	defer ticks.Stop()

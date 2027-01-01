@@ -134,3 +134,50 @@ func TestNoCount(t *testing.T) {
 		t.Error("three numbers are not a count")
 	}
 }
+
+// With the counting switched off the numbers stand still, and a living disk would be taken for a dead one.
+func TestACountThatIsSwitchedOff(t *testing.T) {
+	for name, file := range map[string]string{"a whole disk": "/sys/devices/vda/queue/iostats", "a partition": "/sys/devices/vda/vda2/../queue/iostats"} {
+		part := "vda"
+		if name == "a partition" {
+			part = "vda/vda2"
+		}
+		l := machine(t, "20 1 0:20 / / rw - ext4 /dev/"+filepath.Base(part)+" rw\n")
+		put(t, l.Path("/sys/devices/"+part+"/stat"), numbers(5, 1))
+		put(t, l.Path("/sys/class/block/x"), "")
+		if err := os.Symlink("../../devices/"+part, l.Path("/sys/class/block/"+filepath.Base(part))); err != nil {
+			t.Fatal(err)
+		}
+		for on, good := range map[string]bool{"1\n": true, "0\n": false} {
+			put(t, l.Path(file), on)
+			if _, err := Disk(l, "/"); (err == nil) != good {
+				t.Errorf("%s with iostats %q: %v", name, on, err)
+			}
+			if _, err := AllDisks(l); (err == nil) != good {
+				t.Errorf("all disks, %s with iostats %q: %v", name, on, err)
+			}
+		}
+	}
+}
+
+func TestAllDisksTogether(t *testing.T) {
+	l := machine(t, "")
+	if _, err := AllDisks(l); err == nil {
+		t.Error("no disk at all, and no error")
+	}
+	for _, name := range []string{"vda", "vdb"} {
+		put(t, l.Path("/sys/class/block/"+name+"/stat"), numbers(5, 1))
+	}
+	put(t, l.Path("/sys/class/block/odd/stat"), "1 2 3\n") // one that does not count is no reason to count none
+	moved, err := AllDisks(l)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"vda", "vdb"} {
+		before := moved()
+		put(t, l.Path("/sys/class/block/"+name+"/stat"), numbers(5, 9))
+		if moved() == before {
+			t.Errorf("%s answered, and nobody saw it", name)
+		}
+	}
+}

@@ -69,7 +69,7 @@ func (m *maker) writeRest() error { return m.end(m.start(writing, m.write)) }
 
 // write writes out every file system on a disk, one by one. "sync" without a name does all of them at
 // once, but never says that a write failed.
-func (m *maker) write(ctx context.Context) error {
+func (m *maker) write(ctx context.Context, j *job) error {
 	mounts, err := m.mounts()
 	if err != nil {
 		return err
@@ -85,6 +85,7 @@ func (m *maker) write(ctx context.Context) error {
 			continue
 		}
 		done[mount.Device] = true
+		j.waitsFor(m.disk(mount))
 		// A cancel waits for it: a sync that is killed may take the only word of an error with it.
 		if _, err := m.r.Run(context.WithoutCancel(ctx), nil, "sync", "-f", mount.Target); err != nil {
 			err = fmt.Errorf("write everything on %s to the disk: %w", mount.Target, err)

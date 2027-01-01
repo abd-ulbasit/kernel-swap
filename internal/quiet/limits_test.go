@@ -3,6 +3,7 @@ package quiet
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -43,36 +44,202 @@ func TestADeadDiskHoldsTheMachineForTwoMinutesAndALittle(t *testing.T) {
 	}
 }
 
-// slow is a disk on which every command that waits for it takes a while.
+// counts is a disk that says how many requests it answered. alive: it goes on answering.
+func (w *world) counts(disk string, alive bool) {
+	w.put("sys/class/block/"+disk+"/stat", "1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0\n")
+	if !alive {
+		return
+	}
+	go func() {
+		for n := 2; w.t.Context().Err() == nil && n < 200; n++ {
+			time.Sleep(40 * time.Second)
+			w.put("sys/class/block/"+disk+"/stat", fmt.Sprintf("1 0 0 0 %d 0 0 0 1 9 9 0 0 0 0 0 0\n", n))
+		}
+	}()
+}
+
+// slow is a disk that needs a while for some commands. The keys are how they begin, with a $ at the end for
+// the whole of one.
 type slow struct {
 	*world
-	each time.Duration
+	takes map[string]time.Duration
 }
 
 func (s slow) Run(ctx context.Context, in []byte, name string, args ...string) ([]byte, error) {
-	if name == "sync" || name == "mount" {
-		time.Sleep(s.each)
+	for at, d := range s.takes {
+		if strings.HasPrefix(strings.Join(append([]string{name}, args...), " ")+"$", at) {
+			time.Sleep(d)
+		}
 	}
 	return s.world.Run(ctx, in, name, args...)
 }
 
-// There are eleven such commands, and some run beside others. Each one alone stays far below the limit.
-func TestTheLimitIsOneForAll(t *testing.T) {
-	for each, good := range map[time.Duration]bool{10 * time.Second: true, 20 * time.Second: false} {
+// A slow disk is not a dead one. In the version before, each command had two minutes of its own, so what was
+// good then has to stay good, also if nobody counts what the disk answers. A review found that one limit in
+// seconds for all of them ended such swaps.
+func TestASlowDiskIsNotADeadOne(t *testing.T) {
+	for _, c := range []struct {
+		each          time.Duration
+		counts, alive bool
+		good          bool
+		least, most   time.Duration
+	}{
+		{70 * time.Second, false, false, true, 140 * time.Second, 150 * time.Second},
+		{115 * time.Second, false, false, true, 230 * time.Second, 240 * time.Second},
+		{115 * time.Second, true, false, true, 230 * time.Second, 240 * time.Second},
+		{170 * time.Second, true, true, true, 340 * time.Second, 350 * time.Second}, // it was too slow before
+		{170 * time.Second, true, false, false, 2 * time.Minute, 2*time.Minute + 11*time.Second},
+		{170 * time.Second, false, false, false, 2 * time.Minute, 2*time.Minute + 11*time.Second},
+		{time.Hour, true, true, false, 7 * time.Minute, 7*time.Minute + 11*time.Second}, // sshd is frozen too, so not for ever
+	} {
+		t.Run(fmt.Sprint(c), func(t *testing.T) {
+			w := newWorld(t)
+			synctest.Test(t, func(t *testing.T) {
+				ticking(w)
+				if c.counts {
+					w.counts("vdb", c.alive)
+				}
+				start := time.Now()
+				_, err := Make(t.Context(), slow{w, map[string]time.Duration{"sync -f /data": c.each}}, w.root)
+				if took := time.Since(start); (err == nil) != c.good || took < c.least || took > c.most {
+					t.Errorf("after %s: %v", took, err)
+				}
+				if (Unwritten(w.root) == "") != c.good {
+					t.Errorf("the mark says %q", Unwritten(w.root))
+				}
+				time.Sleep(3 * time.Hour) // what was left behind comes to an end
+			})
+		})
+	}
+}
+
+const (
+	slowRemountThere = "mount -o remount,rw,nosuid,relatime,nodiscard"
+	slowRemountBack  = "mount -o remount,rw,nosuid,relatime,discard=async"
+)
+
+// The same for each of the others that wait for a disk on the way there.
+func TestEachOfThemMayBeSlow(t *testing.T) {
+	for name, takes := range map[string]map[string]time.Duration{
+		"the remount":                      {slowRemountThere: 170 * time.Second},
+		"the last sync":                    {"sync$": 170 * time.Second},
+		"the remount beside a slow write":  {"sync -f /data": 50 * time.Second, slowRemountThere: 30 * time.Second},
+		"a slow write beside that remount": {"sync -f /data": 80 * time.Second, slowRemountThere: 30 * time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			synctest.Test(t, func(t *testing.T) {
+				ticking(w)
+				w.counts("vdb", true)
+				if _, err := Make(t.Context(), slow{w, takes}, w.root); err != nil || Unwritten(w.root) != "" {
+					t.Errorf("%v, and the mark says %q", err, Unwritten(w.root))
+				}
+				time.Sleep(3 * time.Hour)
+			})
+		})
+	}
+}
+
+// Somebody stops the swap while a write goes on, on a disk that is only slow. The way back needs the disk
+// too, and has to wait for it: if it gave up, no swap would be possible until a reboot.
+func TestACancelOnASlowDisk(t *testing.T) {
+	w := newWorld(t)
+	synctest.Test(t, func(t *testing.T) {
+		ticking(w)
+		ctx, cancel := context.WithCancel(t.Context())
+		w.put("sys/class/block/vdb/stat", "1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0\n")
+		go func() {
+			for n := range 100 {
+				time.Sleep(5 * time.Second)
+				w.put("sys/class/block/vdb/stat", fmt.Sprintf("1 0 0 0 %d 0 0 0 1 9 9 0 0 0 0 0 0\n", n+2))
+				if n == 5 {
+					cancel()
+				}
+			}
+		}()
+		_, err := Make(ctx, slow{w, map[string]time.Duration{"sync -f /data": 55 * time.Second, slowRemountBack: 20 * time.Second}}, w.root)
+		if !errors.Is(err, context.Canceled) || strings.Contains(err.Error(), "no answer") || strings.Contains(err.Error(), "too slow") || Unwritten(w.root) != "" {
+			t.Errorf("%v, and the mark says %q", err, Unwritten(w.root))
+		}
+		time.Sleep(3 * time.Hour)
+	})
+}
+
+// The pods stand still on the way back and need no disk to go on. So it ends also if the disk answers and
+// answers and the remount is never done.
+func TestTheWayBackEnds(t *testing.T) {
+	w := newWorld(t)
+	w.busy = []string{"0 1"}
+	synctest.Test(t, func(t *testing.T) {
+		ticking(w)
+		w.counts("vdb", true)
+		start := time.Now()
+		_, err := Make(t.Context(), slow{w, map[string]time.Duration{slowRemountBack: time.Hour}}, w.root)
+		if took := time.Since(start); err == nil || took > 2*time.Minute+21*time.Second {
+			t.Errorf("after %s: %v", took, err)
+		}
+		time.Sleep(3 * time.Hour)
+	})
+}
+
+// The other disks go on. That is no sign of life of the one that is waited for.
+func TestADeadDiskBesideALivingOne(t *testing.T) {
+	for name, at := range hangs {
+		t.Run(name, func(t *testing.T) {
+			if name == "the last sync" {
+				t.Skip("that one asks all disks")
+			}
+			w := newWorld(t)
+			if name == "the way back" {
+				w.busy = []string{"0 1"}
+			}
+			d := w.dead(at)
+			synctest.Test(t, func(t *testing.T) {
+				ticking(w)
+				w.counts("vda2", true)
+				w.counts("vdb", false)
+				d.answers, d.stuck = make(chan struct{}), make(chan struct{})
+				start := time.Now()
+				_, err := Make(t.Context(), d, d.root)
+				if took := time.Since(start); err == nil || took < 2*time.Minute || took > 2*time.Minute+11*time.Second {
+					t.Errorf("after %s: %v", took, err)
+				}
+				close(d.answers)
+				time.Sleep(3 * time.Hour)
+			})
+		})
+	}
+}
+
+// Only the one that did not answer is named. When the time was over, chance decided for all the others.
+func TestTheRightOneIsNamed(t *testing.T) {
+	for range 20 {
 		w := newWorld(t)
+		d := w.dead("sync -f /data (all")
 		synctest.Test(t, func(t *testing.T) {
 			ticking(w)
-			start := time.Now()
-			_, err := Make(t.Context(), slow{w, each}, w.root)
-			took := time.Since(start)
-			if (err == nil) != good || took > 2*time.Minute+11*time.Second {
-				t.Errorf("%s for each: after %s %v", each, took, err)
+			d.answers, d.stuck = make(chan struct{}), make(chan struct{})
+			defer close(d.answers)
+			_, err := Make(t.Context(), d, d.root)
+			if strings.Count(err.Error(), "still no answer") != 1 || !strings.HasPrefix(Unwritten(w.root), writing) {
+				t.Errorf("%v, and the mark says %q", err, Unwritten(w.root))
 			}
-			if good && took < time.Minute {
-				t.Errorf("%s for each: only %s, so this shows nothing", each, took)
-			}
-			time.Sleep(time.Hour) // what was left behind comes to an end
 		})
+	}
+}
+
+// The way back has a context that no cancel reaches. What began before must not get that one.
+func TestAJobKeepsItsContext(t *testing.T) {
+	type key struct{}
+	for range 200 {
+		m := &maker{ctx: context.WithValue(t.Context(), key{}, "before")}
+		var got any
+		j := m.start("x", func(ctx context.Context, _ *job) error { got = ctx.Value(key{}); return nil })
+		m.ctx = t.Context()
+		<-j.done
+		if got != "before" {
+			t.Fatal("it got the one of the way back")
+		}
 	}
 }
 

@@ -7,6 +7,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
 var boom = errors.New("boom")
@@ -125,4 +127,20 @@ func TestWhatTheWorkSaysComesBack(t *testing.T) {
 			t.Errorf("got %v, want %v", err, want)
 		}
 	}
+}
+
+// To find the disk the folder is looked up, and that may need the same disk.
+func TestTheSearchForTheDiskHangs(t *testing.T) {
+	old := findDisk
+	defer func() { findDisk = old }()
+	synctest.Test(t, func(t *testing.T) {
+		answers := make(chan struct{})
+		defer close(answers)
+		findDisk = func(node.Layout, string) (func() uint64, error) { <-answers; return nil, nil }
+		start := time.Now()
+		err := Ask(t.Context(), node.Layout{}, "/x", "seal", 2*time.Minute, func(context.Context, func()) error { t.Error("it began"); return nil })
+		if took := time.Since(start); !errors.Is(err, ErrNoAnswer) || took > 2*time.Minute+2*time.Second {
+			t.Errorf("after %s: %v", took, err)
+		}
+	})
 }

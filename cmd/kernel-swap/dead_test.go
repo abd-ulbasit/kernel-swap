@@ -251,3 +251,52 @@ func TestTheLastLinesAreWaitedFor(t *testing.T) {
 		took(t, "the end with a dead disk", 10*time.Second, 10*time.Second, m.close)
 	})
 }
+
+// The same through the front door: every command waits for its lines.
+func TestACommandWaitsForItsLines(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		m, _ := newReal(t)
+		answer := dead(t, m)
+		m.Log("one")
+		go func() { time.Sleep(4 * time.Second); answer() }()
+		took(t, "status", 4*time.Second, 4*time.Second, func() { runCommand(t.Context(), m, arguments{name: "status"}, &bytes.Buffer{}) })
+		if got := get(filepath.Join(m.logDir, "log.txt")); !strings.Contains(got, "one") {
+			t.Errorf("the log holds %q", got)
+		}
+	})
+}
+
+// The images may lie on a disk of their own. Then the one of the log says nothing about them.
+func TestTheRightDiskIsAsked(t *testing.T) {
+	for images, want := range map[bool]time.Duration{true: 5 * time.Minute, false: 2 * time.Minute} {
+		synctest.Test(t, func(t *testing.T) {
+			m, _ := newReal(t)
+			defer dead(t, m)()
+			put(t, m.l.Path("/proc/self/mountinfo"), "20 1 0:20 / / rw - ext4 /dev/vda rw\n21 20 0:21 / "+m.dir+" rw - ext4 /dev/vdb rw\n")
+			put(t, m.l.Path("/sys/class/block/vdb/stat"), "1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0\n")
+			slow := func() error {
+				alive := map[bool]string{true: "vdb", false: "vda"}[images]
+				for i := range 5 {
+					time.Sleep(time.Minute)
+					put(t, m.l.Path("/sys/class/block/"+alive+"/stat"), "1 0 0 0 "+strings.Repeat("1", i+2)+" 0 0 0 0 0 0 0 0 0 0 0 0\n")
+				}
+				return nil
+			}
+			sealPlan = func(context.Context, string, *plan.Plan, func()) error { return slow() }
+			room = func(node.Layout, node.Node, string) error { return slow() }
+			discardPlan = func(string) error { return slow() }
+			for what, do := range map[string]func() error{
+				"seal":    func() error { return m.Seal(t.Context(), &plan.Plan{}) },
+				"room":    func() error { return m.Room(t.Context(), node.Node{}) },
+				"discard": func() error { return m.DiscardPlan(true) },
+			} {
+				took(t, what, want, want+2*time.Second, func() {
+					if err := do(); (err == nil) != images {
+						t.Errorf("%s: %v", what, err)
+					}
+				})
+			}
+			time.Sleep(time.Hour)
+		})
+	}
+}

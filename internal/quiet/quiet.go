@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
+	"github.com/abd-ulbasit/kernel-swap/internal/patient"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
@@ -44,16 +45,17 @@ var (
 )
 
 type maker struct {
-	ctx     context.Context
-	limited context.Context // ends with the one limit for all that waits for a disk
-	limit   time.Duration   // that limit
-	r       run.Runner
-	root    string
-	undo    []func() error // in the order done
-	jobs    []*job         // all that wait for a disk
-	first   *job
-	stuck   bool        // one of them has not ended, and its process is still in our group
-	lost    atomic.Bool // a disk did not take a write, or never said so
+	ctx       context.Context
+	began     time.Time     // when this way began, there or back
+	longest   time.Duration // for so long everything together may take
+	goingBack bool
+	r         run.Runner
+	root      string
+	undo      []func() error // in the order done
+	jobs      []*job         // all that wait for a disk
+	first     *job
+	stuck     bool        // one of them has not ended, and its process is still in our group
+	lost      atomic.Bool // a disk did not take a write, or never said so
 }
 
 // Make freezes every other program, writes everything out and waits until no disk has a request.
@@ -61,8 +63,7 @@ type maker struct {
 // Until then this process must not write a file, or the disk is no longer quiet.
 func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) {
 	// The way back must work after a cancel, and with everything frozen nobody else can do it.
-	m := &maker{ctx: ctx, r: r, root: root}
-	defer m.within(answer)()
+	m := &maker{ctx: ctx, r: r, root: root, began: time.Now(), longest: longest}
 	done := false
 	defer func() {
 		if !done {
@@ -83,21 +84,9 @@ func Make(ctx context.Context, r run.Runner, root string) (back func() error, er
 	return m.back, nil
 }
 
-// within sets one limit for everything that waits for a disk from now on. Each command with a limit of
-// its own once made seven minutes of it.
-func (m *maker) within(limit time.Duration) (stop func()) {
-	m.limit = limit
-	m.limited, stop = context.WithTimeout(m.ctx, limit)
-	return stop
-}
-
+// back has less time: the pods stand still, and they need no disk to go on.
 func (m *maker) back() error {
-	m.ctx = context.WithoutCancel(m.ctx)
-	limit := answer
-	if m.unanswered() {
-		limit = grace // it had its time already
-	}
-	defer m.within(limit)()
+	m.ctx, m.began, m.longest, m.goingBack = context.WithoutCancel(m.ctx), time.Now(), answer, true
 	var errs []error
 	for _, undo := range slices.Backward(m.undo) {
 		errs = append(errs, undo())
@@ -112,7 +101,8 @@ func (m *maker) path(parts ...string) string {
 
 // sync is for the file systems that write does not know.
 func (m *maker) sync() error {
-	return m.end(m.start("sync", func(ctx context.Context) error {
+	return m.end(m.start("sync", func(ctx context.Context, j *job) error {
+		j.waitsFor(patient.AllDisks(m.layout()))
 		_, err := m.r.Run(ctx, nil, "sync")
 		return err
 	}))
@@ -157,7 +147,8 @@ func (m *maker) remount(mount node.Mount, option string) error {
 		}
 	}
 	// It waits for all that is being written there.
-	return m.end(m.start("remount "+mount.Target+" with "+option, func(ctx context.Context) error {
+	return m.end(m.start("remount "+mount.Target+" with "+option, func(ctx context.Context, j *job) error {
+		j.waitsFor(m.disk(mount))
 		// With both the disk and the folder given, mount does not look into fstab.
 		_, err := m.r.Run(ctx, nil, "mount", "-o", strings.Join(append(options, option), ","), "--", mount.Source, mount.Target)
 		return err

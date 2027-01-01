@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -17,13 +18,42 @@ var answered = []int{0, 4, 11, 15}
 
 // Disk finds the disk below a folder. moved gives how many requests it has answered so far.
 func Disk(l node.Layout, folder string) (moved func() uint64, err error) {
-	files, err := statFiles(l, folder)
-	if err != nil {
-		return nil, fmt.Errorf("find the disk of %s: %w", folder, err)
+	source, err := sourceOf(l, folder)
+	if err == nil {
+		moved, err = DiskOf(l, source)
 	}
+	if err != nil {
+		return nil, fmt.Errorf("the disk of %s: %w", folder, err)
+	}
+	return moved, nil
+}
+
+// DiskOf is the same for what stands in front of a mount, for example /dev/vda2.
+func DiskOf(l node.Layout, source string) (moved func() uint64, err error) {
+	files, err := statFiles(l, source)
+	if err != nil {
+		return nil, err
+	}
+	return sumOf(files)
+}
+
+// AllDisks counts all of them. It tells only whether everything is silent.
+func AllDisks(l node.Layout) (moved func() uint64, err error) {
+	files, err := filepath.Glob(l.Path("/sys/class/block/*/stat"))
+	if err != nil {
+		return nil, err
+	}
+	files = slices.DeleteFunc(files, func(file string) bool { return counts(file) != nil })
+	if len(files) == 0 {
+		return nil, errors.New("no disk here counts what it answers")
+	}
+	return sumOf(files)
+}
+
+func sumOf(files []string) (moved func() uint64, err error) {
 	for _, file := range files {
-		if _, err := count(file); err != nil {
-			return nil, fmt.Errorf("ask the disk of %s what it answered: %w", folder, err)
+		if err := counts(file); err != nil {
+			return nil, err
 		}
 	}
 	return func() (sum uint64) {
@@ -35,16 +65,16 @@ func Disk(l node.Layout, folder string) (moved func() uint64, err error) {
 	}, nil
 }
 
-func statFiles(l node.Layout, folder string) ([]string, error) {
+func sourceOf(l node.Layout, folder string) (string, error) {
 	data, err := os.ReadFile(l.Path("/proc/self/mountinfo"))
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	mounts, err := node.ParseMountinfo(data)
-	if err != nil {
-		return nil, err
-	}
-	source := node.Under(mounts, node.RealPath(l, folder)).Source
+	return node.Under(mounts, node.RealPath(l, folder)).Source, err
+}
+
+func statFiles(l node.Layout, source string) ([]string, error) {
 	if !strings.HasPrefix(source, "/dev/") {
 		return nil, fmt.Errorf("%q is not a disk", source)
 	}
@@ -60,6 +90,20 @@ func statFiles(l node.Layout, folder string) ([]string, error) {
 		all[i] = file(filepath.Base(all[i]))
 	}
 	return all, err
+}
+
+// counts says why the numbers of a disk are no use. An administrator can switch the counting off, and then
+// they stand still while the disk answers.
+func counts(file string) error {
+	// Not filepath.Join: for a partition the kernel has to follow the link first, and then go up to the disk.
+	for _, queue := range []string{"/queue", "/../queue"} {
+		data, err := os.ReadFile(filepath.Dir(file) + queue + "/iostats")
+		if err == nil && strings.TrimSpace(string(data)) == "0" {
+			return fmt.Errorf("the counting is switched off in %s%s/iostats", filepath.Dir(file), queue)
+		}
+	}
+	_, err := count(file)
+	return err
 }
 
 func count(file string) (sum uint64, err error) {
