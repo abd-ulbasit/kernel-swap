@@ -8,10 +8,10 @@ set -eu; N=ksdead; F=/var/lib/$N.img; tell() { echo "<3>dead: $*" > "${KMSG:-/de
 stop() { dmsetup suspend --noflush --nolockfs $N; }      # no last flush: it dies as it is
 case $1 in
 disk)
-  [ ! -e /dev/mapper/$N ] || exit 0
+  if mountpoint -q /var/lib/kernel-swap-log; then exit 0; fi
   command -v dmsetup > /dev/null || dnf -y -q install device-mapper
   rm -f $F; truncate -s 6G $F; L=$(losetup -f --show $F); dmsetup create $N --table "0 $(blockdev --getsz "$L") linear $L 0"; mkfs.btrfs -q /dev/mapper/$N; mkdir -p /mnt/$N; mount /dev/mapper/$N /mnt/$N
-  for d in kernel-swap kernel-swap-log; do mkdir -p /mnt/$N/$d /var/lib/$d; mount --bind /mnt/$N/$d /var/lib/$d; done; findmnt -no SOURCE,FSTYPE /var/lib/kernel-swap /var/lib/kernel-swap-log;;
+  for d in kernel-swap kernel-swap-log; do mkdir -p /mnt/$N/$d /var/lib/$d; mount --bind /mnt/$N/$d /var/lib/$d; done; for d in kernel-swap kernel-swap-log; do findmnt -no SOURCE,FSTYPE /var/lib/$d; done;;
 at) exec python3 -I /root/pause.py "$2" 0 now bash /root/dead.sh "$3";;      # the tool stands still until the disk is stopped, so this is never too late
 dead) stop; tell "the disk answers no more"; echo stopped;;
 slow) stop; tell "the disk answers no more"; echo stopped

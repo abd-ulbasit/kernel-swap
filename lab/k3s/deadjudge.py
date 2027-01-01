@@ -43,7 +43,8 @@ def look(folder, version):
         elif not slow and stood > LIMIT: why.append(f"the pods stood still for {stood} s")
     if slow:
         this = console[console.rfind("dead: the disk answers no more"):]
-        if "kernel-swap: step jump" not in this or "no answer" in said: why.append("a slow disk was taken for a dead one")
+        given_up = "no answer" in said.replace("no answer from the disk of the log for", "")       # that one only says that a line of the log comes later
+        if "kernel-swap: step jump" not in this or given_up: why.append("a slow disk was taken for a dead one")
         elif stood is not None and stood < STRONG: why.append(f"the disk was slow for {stood} s only, so this shows nothing")
     if a["boot"] != b["boot"]: why.append("another boot")
     why += machine(b, a, None)

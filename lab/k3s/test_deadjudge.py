@@ -50,6 +50,8 @@ class Dead(unittest.TestCase):
         return dict(clients=c, marks=lambda m: m.update(what="slow", back=T + 290), console=lambda _: console, **({"guest": guest} if guest else {}))
     def test_a_slow_disk(self):
         self.assertEqual(self.go(**self.slow())["result"], "ok"); self.bad("taken for a dead one", **self.slow(steps=("seal",))); self.bad("taken for a dead one", **self.slow(guest=lambda g: "no answer from the disk\n" + g))
+        late = "no answer from the disk of the log for 10s, and this goes on without it: 7.1 step jump\n"       # a line of the log that comes later is no reason to give up
+        self.assertEqual(self.go(**self.slow(guest=lambda g: late + g))["result"], "ok"); self.bad("taken for a dead one", **self.slow(guest=lambda g: late + "seal the plan: no answer from the disk for 2m0s\n" + g))
         self.assertEqual(self.go(**self.slow(stood=180))["result"], "ok"); self.bad("shows nothing", **self.slow(stood=179.9))
     def test_the_pods_are_the_same(self):
         self.bad("another boot", after=lambda a: a.update(boot="b2")); self.bad("other firewall rules", after=lambda a: a["rules"].pop() and None); self.bad("not the expected pods", before=lambda b: b["pods"].pop() and None); self.bad("not the expected pods", before=lambda b: b["pods"][0].update(ready=False))
@@ -75,7 +77,9 @@ class Dead(unittest.TestCase):
     def test_the_words_of_a_series(self):
         with tempfile.TemporaryDirectory() as t:
             go = lambda *w: subprocess.run(["bash", f"{H}/series.sh", *w], env=dict(os.environ, OUT=t, DEAD="/bin/echo"), capture_output=True, text=True)
-            self.assertEqual(go("dead:final-9f3f9d8:jump", "slow:this:seal").stdout, "final-9f3f9d8 jump dead\nthis seal slow\n")
+            self.assertEqual(go("dead:final-9f3f9d8:jump", "slow:final-9f3f9d8:seal").stdout, "final-9f3f9d8 jump dead\nfinal-9f3f9d8 seal slow\n")
+            for words in (("dead:this:jump", "slow:final-9f3f9d8:seal"), ("plain", "dead:this:jump"), ("dead:this:jump", "swap")):      # the machine has one tool
+                r = go(*words); self.assertEqual((r.returncode, r.stdout), (2, "")); self.assertIn("several versions", r.stderr)
             for word in ("dead:this:save", "slow:seal", "dead"): self.assertEqual(go(word).returncode, 2)
     def test_there_is_always_a_row(self):
         with tempfile.TemporaryDirectory() as t:

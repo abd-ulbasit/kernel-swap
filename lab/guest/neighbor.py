@@ -1,7 +1,7 @@
 # The second container of the memory pod. It holds two connections to the first one over the pod's own loopback: on one it asks all the
 # time, on the other the first one speaks all the time. So whichever container comes back first after a swap says something at once,
 # and must not be told "nobody listens here" because the other one is still on its way.
-# When a connection breaks, stays silent for a minute, or another process answers, this ends. Kubernetes counts that as a restart,
+# When a connection breaks, stays silent for a minute (or PATIENCE seconds), or another process answers, this ends. Kubernetes counts that as a restart,
 # and so the judge sees it.
 # With "more" the first one also lifts a System V semaphore before each answer, and this one takes it down again. If each had a copy of its
 # own after a swap, there would be nothing to take. It is not attached to the other's shared memory: CRIU cannot do that for two containers.
@@ -11,7 +11,7 @@ import ctypes, os, signal, socket, struct, sys, threading, time
 signal.signal(signal.SIGTERM, lambda *_: os._exit(0))            # see holder.py
 def connect():
     while True:                                      # the first container fills its memory before it listens
-        try: s = socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=60); return s, s.makefile("rb")
+        try: s = socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=float(os.environ.get("PATIENCE", 60))); return s, s.makefile("rb")
         except OSError: time.sleep(.5)
 def taker():
     C = ctypes.CDLL(None, use_errno=True); i = C.semget(int(sys.argv[1]), 1, 0); assert i >= 0, os.strerror(ctypes.get_errno())

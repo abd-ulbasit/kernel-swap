@@ -7,7 +7,7 @@
 # kill: the program is killed before the jump, see run.sh. cut: the power goes, or with cut:killed-<step> the program is killed after the jump, see cut.sh.
 # cut:wrote-<step>: the tool stands still at the step, the database moves on while the images are still on disk, then the power goes.
 # prepcut:<version>:<now|later|again>: no swap, but power cuts right after "prepare", on a machine that never had the tool, see prepcut.sh. Alone in its series. The version is "this" or the name of a branch.
-# dead:<version>:<seal|jump> | slow:<version>:<seal|jump>: a swap whose own disk stops answering at that step, or nearly does, see dead.sh. The version only names the row.
+# dead:<version>:<seal|jump> | slow:<version>:<seal|jump>: a swap whose own disk stops answering at that step, or nearly does, see dead.sh. Like prepcut, the version also says which tool the machine gets, so all runs of a series need the same one.
 # fail:<step> and cut:failed-<step>: CRIU is killed in that step, so one pod cannot be saved or restored. full:<step>: the disk is full, and CRIU fails by itself.
 # Rows go to out/k3s.csv and out/cuts.csv, raw files to out/raw-k3s and out/raw-cuts. For cuts see ARGS in cut.sh.
 set -u; H=$(cd "$(dirname "$0")" && pwd); O=${OUT:-$PWD/out}; mkdir -p "$O"; bad=0; todo=()
@@ -23,6 +23,9 @@ for x in "$@"; do
     *) echo "unknown run '$x'" >&2; exit 2;;
   esac
 done
+# The workflow builds the tool of the version that the first run names. Another one later would be written down with the wrong name.
+v=$(printf '%s\n' "${todo[@]}" | awk -F: '/^(prepcut|dead|slow):/ { print "version", $2; next } { print "none" }' | sort -u)
+[[ $v != *version* || $(wc -l <<< "$v") -eq 1 ]] || { echo "runs of several versions in one series: $*" >&2; exit 2; }
 for x in "${todo[@]}"; do
   case $x in
     cut:*) IFS=: read -r _ step delay <<< "$x"; RAW=$O/raw-cuts CSV=$O/cuts.csv "${CUT:-$H/cut.sh}" "$step" "${delay:-0}" || bad=1;;
