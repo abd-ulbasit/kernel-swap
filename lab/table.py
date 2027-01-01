@@ -111,9 +111,10 @@ def prepare_cut():
     for (v, k), rs in grouped(rs, lambda r: (who(r), r["kind"])): out.append(f"| {v} | {when[k]} | {lost([r for r in rs if r['n'] == '1'])} | {lost([r for r in rs if r['n'] != '1'])} |")
     return "\n".join(out)
 def dead():
-    out = header(["Version", "The disk", "Good runs", "The pods stood still for (s)", "The disk was away for (s)"], False); what = dict(dead="stops answering at", slow="answers every 90 s, at")
+    out = header(["Version", "The disk", "Good runs", "The pods stood still for (s)", "The disk was away for (s)", "Connections that Go ended after 150 s"], False); what = dict(dead="stops answering at", slow="answers every 90 s, at")
     for (v, w, s), rs in grouped(sorted(rows("dead.csv"), key=lambda r: who(r) != "old"), lambda r: (who(r), r["what"], r["step"])):
-        out.append(f"| {v} | {f'{what[w]} `{s}`' if w else 'never began'} | {len(good(rs))} of {len(rs)} | {span(rs, 'stood_s')} | {span(rs, 'dead_s')} |")
+        n, runs = sum(len(r["gave_up"].split()) for r in rs), sum(bool(r["gave_up"]) for r in rs)
+        out.append(f"| {v} | {f'{what[w]} `{s}`' if w else 'never began'} | {len(good(rs))} of {len(rs)} | {span(rs, 'stood_s')} | {span(rs, 'dead_s')} | {n}{f' in {runs} run' + 's' * (runs > 1) if n else ''} |")
     return "\n".join(out)
 def fill(old):
     new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|k3s_repaired|short|rule|bad|cuts|cuts_earlier|cuts_repaired|prepare_cut|dead) -->\n).*?(<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + "\n" + m[3], old)

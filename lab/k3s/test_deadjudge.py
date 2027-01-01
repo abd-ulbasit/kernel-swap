@@ -10,12 +10,12 @@ def good():
     for h in c["held"].values(): h["last_at"] = 395
     for n in c["new"].values(): n["changes"] = [[.2, True], [8.1, False], [150.0, True]]
     c["new"]["valkey"]["changes"][-1][0] = 153.0
-    d["marks"] = dict(dead=T + 10, back=T + 190, ready=T + 250, k3s="activating", step="seal", what="dead"); d["guest"] = "the swap failed\n== log\n" + "\n".join(LOG) + "\n== check\nall good\n"; d["console"] = "1.0 [ 9.0] dead: the disk answers no more\n"
+    d["marks"] = dict(dead=T + 10, back=T + 190, ready=T + 250, k3s="activating", step="seal", what="dead"); d["timeouts"] = dict(before={"podinfo-5-a": 1, "traefik-6-b": 0, "svclb-traefik-7-c": 0}, after={"podinfo-5-a": 1, "traefik-6-b": 0, "svclb-traefik-7-c": 0}); d["guest"] = "the swap failed\n== log\n" + "\n".join(LOG) + "\n== check\nall good\n"; d["console"] = "1.0 [ 9.0] dead: the disk answers no more\n"
     return d
 class Dead(unittest.TestCase):
     def go(self, drop=(), name="dead-seal-1", run="r1", **change):
         d = good()
-        for k in ("before", "after", "clients", "marks", "left"): d[k]["run"] = run
+        for k in ("before", "after", "clients", "marks", "left", "timeouts"): d[k]["run"] = run
         for k, f in change.items(): d[k] = f(d[k]) or d[k]
         with tempfile.TemporaryDirectory() as t:
             for k, v in d.items():
@@ -23,7 +23,7 @@ class Dead(unittest.TestCase):
                 with open(f"{t}/{k}" + (".txt" if isinstance(v, str) else ".json"), "w") as h: h.write(v) if isinstance(v, str) else json.dump(v, h)
             return deadjudge.judge(t, "new")
     def bad(self, word, **k): r = self.go(**k); self.assertIn(word, r["result"]); return r
-    def test_good(self): self.assertEqual(self.go(), dict(version="new", step="seal", what="dead", result="ok", stood_s=143.0, dead_s=180.0, k3s_meanwhile="activating", next_swap="free"))
+    def test_good(self): self.assertEqual(self.go(), dict(version="new", step="seal", what="dead", result="ok", stood_s=143.0, dead_s=180.0, k3s_meanwhile="activating", next_swap="free", gave_up=""))
     def test_the_pods_waited_for_the_disk(self):
         def late(c): c["new"]["podinfo"]["changes"][-1][0] = 190.5
         self.assertEqual(self.bad("until the disk came back, 180.5 s", clients=late)["stood_s"], 180.5)
@@ -62,6 +62,21 @@ class Dead(unittest.TestCase):
                 with self.subTest(app=app, **broken): self.bad(f"{app}: the held connection", clients=lambda c: c["held"][app].update(broken))
             self.bad(f"{app}: the held connection", clients=lambda c: c["held"].pop(app) and None)
         self.assertEqual(self.go(clients=lambda c: [h.update(last_at=220) for h in c["held"].values()] and None)["result"], "ok"); self.bad("checksum", clients=lambda c: c["held"]["memory"].update(crc=["crc-ok"]))
+    def test_a_program_with_a_limit_of_its_own(self):
+        "Go ends a connection after 150 s without any answer. That is no fault of the swap, but only if the kernel counted it in that pod."
+        def cut(app, at=8.0, **more): return lambda c: c["held"][app].update(error="ConnectionResetError", error_at=160, last_at=at, **more)
+        def count(pod, n=1): return lambda t: t["after"].update({pod: t["before"][pod] + n})
+        for app, pod in (("podinfo", "podinfo-5-a"), ("push", "traefik-6-b")):
+            with self.subTest(app):
+                r = self.go(clients=cut(app), timeouts=count(pod)); self.assertEqual((r["result"], r["gave_up"]), ("ok", app)); broke = f"{app}: the held connection did not go on"
+                for why, change in {"nothing was counted": dict(clients=cut(app)), "counted in another pod": dict(clients=cut(app), timeouts=count("svclb-traefik-7-c")), "the machine did not say": dict(clients=cut(app), timeouts=lambda t: t.update(after=None)), "fewer than before": dict(clients=cut(app), timeouts=count(pod, -1)),
+                        "a pause of 134.9 s": dict(clients=cut(app, 15.1), timeouts=count(pod)), "it broke after the pause": dict(clients=cut(app, 200), timeouts=count(pod)), "no error, only silence": dict(clients=lambda c: c["held"][app].update(last_at=8.0), timeouts=count(pod)), "holes": dict(clients=cut(app, holes=1), timeouts=count(pod)), "another process": dict(clients=cut(app, ids=2), timeouts=count(pod))}.items():
+                    with self.subTest(why): self.assertEqual(self.bad(broke, **change)["gave_up"], "")
+                self.assertEqual(self.go(clients=cut(app, 15.0), timeouts=count(pod))["result"], "ok")
+        self.bad("refused to the end", clients=lambda c: (cut("podinfo")(c), c["new"]["memory"]["changes"].pop()) and None, timeouts=count("podinfo-5-a"))
+        for app in ("memory", "valkey", "postgres"): self.bad(f"{app}: the held connection", clients=cut(app), timeouts=lambda t: t["after"].update({k: 9 for k in t["after"]}))
+        both = lambda c: (cut("podinfo")(c), cut("push")(c)) and None; self.assertEqual(self.go(clients=both, timeouts=lambda t: t["after"].update({"podinfo-5-a": 2, "traefik-6-b": 1}))["gave_up"], "podinfo push")
+        self.bad("not the same containers", clients=cut("podinfo"), timeouts=count("podinfo-5-a"), after=lambda a: a["pods"][0]["containers"][0].__setitem__(0, "containerd://new"))
     def test_nothing_is_left(self):
         for k, v in dict(images=3, hold=1, paused=2, plan=["plan.json"]).items(): self.bad(f"left behind: {k}", left=lambda l: l.update({k: v}))
     def test_the_log(self):
@@ -72,7 +87,7 @@ class Dead(unittest.TestCase):
         self.bad("would begin all the same", marks=jump); r = self.go(marks=jump, guest=no); self.assertEqual((r["result"], r["next_swap"]), ("ok", "refused")); self.bad("would begin all the same", marks=jump, guest=lambda g: "Only a normal reboot is safe now\n" + g)
     def test_files_of_one_run(self):
         self.bad("is from run r2", left=lambda l: l.update(run="r2")); self.bad("is from run None", run=None)
-        for f in ("before", "after", "clients", "marks", "left"): self.bad(f"no {f}", drop=(f,))
+        for f in ("before", "after", "clients", "marks", "left", "timeouts"): self.bad(f"no {f}", drop=(f,))
         self.bad("cannot be judged", drop=("guest",))
     def test_the_words_of_a_series(self):
         with tempfile.TemporaryDirectory() as t:
