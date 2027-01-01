@@ -91,6 +91,7 @@ func newWorld(t *testing.T) *world {
 	for _, id := range []string{"s1", "c1", "s2", "c2"} {
 		put(t, w.statePath(id), state("/", "/var/run/secrets/token"))
 	}
+	put(t, l.Path("/sys/fs/cgroup/cpuset.cpus.effective"), "0-3\n")
 	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/cpu.weight"), "157\n")
 	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/p.slice/memory.max"), "max\n")
 	put(t, l.Path("/sys/fs/cgroup/kubepods.slice/p.slice/cpu.stat"), "not saved\n")
@@ -106,7 +107,9 @@ func (w *world) pod(t *testing.T, name, sandbox, container string) node.Pod {
 	p := node.Pod{Namespace: "default", Name: name, NetNS: "/var/run/netns/cni-" + name}
 	for i, id := range []string{sandbox, container} {
 		c := node.Container{ID: id, Kind: []string{"sandbox", "container"}[i], Name: []string{"", "app"}[i],
-			Bundle: filepath.Join(w.l.Tasks(), id), Pid: 100 + len(id)}
+			Bundle: filepath.Join(w.l.Tasks(), id), Pid: 100 + len(id), Cgroup: "kubepods.slice/p.slice/" + id + ".scope"}
+		put(t, w.l.Path("/sys/fs/cgroup/"+c.Cgroup+"/memory.current"), "4096\n")
+		put(t, w.l.Path("/sys/fs/cgroup/"+c.Cgroup+"/cgroup.procs"), "")
 		must(t, os.MkdirAll(filepath.Join(c.Bundle, "rootfs"), 0o755))
 		if i == 1 {
 			c.Stdout, c.Stderr = pipe(t, id+" out\n"), pipe(t, id+" err\n")

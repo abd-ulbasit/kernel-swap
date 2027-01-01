@@ -100,8 +100,19 @@ func TestMissingCommandIsNamed(t *testing.T) {
 }
 
 func TestZeroLimitIsOneMinute(t *testing.T) {
-	if got := (Real{}).limit(); got != time.Minute {
+	if got := (Real{}).limit(t.Context()); got != time.Minute {
 		t.Fatalf("got %v", got)
+	}
+}
+
+// Killing CRIU half way breaks the connections of a pod, so its caller has to be able to give more time.
+func TestACallerCanSetTheLimit(t *testing.T) {
+	r := Real{Limit: time.Nanosecond}
+	if _, err := r.Run(WithLimit(t.Context(), time.Minute), nil, "sh", "-c", "exit 0"); err != nil {
+		t.Errorf("more time: %v", err)
+	}
+	if _, err := (Real{Limit: time.Minute}).Run(WithLimit(t.Context(), time.Nanosecond), nil, "sh", "-c", "sleep 9"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("less time: %v", err)
 	}
 }
 

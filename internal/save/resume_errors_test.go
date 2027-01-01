@@ -10,12 +10,22 @@ import (
 	"testing"
 )
 
+// oneStopped has one more container, which is stopped.
+type oneStopped struct{ *world }
+
+func (o oneStopped) Run(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+	out, err := o.world.Run(ctx, stdin, name, args...)
+	if slices.Contains(args, "list") && slices.Contains(args, "json") {
+		out = append([]byte(`[{"id":"s1","status":"stopped"},`), out[1:]...)
+	}
+	return out, err
+}
+
 // A container that runs or is stopped is not paused. Resuming it would be a needless error.
 func TestResumeLeavesContainersThatAreNotPaused(t *testing.T) {
 	w := newWorld(t)
-	w.output[" list "] = `[{"id":"s1","status":"stopped"},{"id":"c1","status":"paused"}]`
 	w.paused["c1"] = true
-	must(t, Resume(context.Background(), w, w.l, w.dir))
+	must(t, Resume(context.Background(), oneStopped{w}, w.l, w.dir))
 	if at := w.matching(" resume "); len(at) != 1 || len(w.paused) != 0 {
 		t.Errorf("%q", w.calls)
 	}

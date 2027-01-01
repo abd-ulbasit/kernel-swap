@@ -34,9 +34,13 @@ const (
 func ShmTar(n int) string   { return fmt.Sprintf("shm.%d.tar", n) }
 func TmpfsTar(n int) string { return fmt.Sprintf("tmpfs.%d.tar", n) }
 
+// TarKeep makes tar keep what it leaves out by itself: access lists and extended attributes, such as the
+// right of a program to open a low port. Packing and unpacking both need it.
+var TarKeep = []string{"--numeric-owner", "--acls", "--xattrs", "--xattrs-include=*"}
+
 func (s saver) tar(folder, name string, more ...string) error {
-	args := []string{"-C", s.l.Path(folder), "-cpf", filepath.Join(s.dir, name), "--numeric-owner", "--sparse"}
-	_, err := s.r.Run(s.ctx, nil, "tar", append(append(args, more...), ".")...)
+	args := []string{"-C", s.l.Path(folder), "-cpf", filepath.Join(s.dir, name), "--sparse"}
+	_, err := s.r.Run(s.ctx, nil, "tar", slices.Concat(args, TarKeep, more, []string{"."})...)
 	return err
 }
 

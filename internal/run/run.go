@@ -32,7 +32,17 @@ type Real struct {
 // pipeWait is how long output may stay open after the command itself has ended.
 const pipeWait = time.Second
 
-func (r Real) limit() time.Duration {
+type limitKey struct{}
+
+// WithLimit gives the commands run with the new context another time limit than the usual one.
+func WithLimit(ctx context.Context, limit time.Duration) context.Context {
+	return context.WithValue(ctx, limitKey{}, limit)
+}
+
+func (r Real) limit(ctx context.Context) time.Duration {
+	if own, ok := ctx.Value(limitKey{}).(time.Duration); ok {
+		return own
+	}
 	if r.Limit == 0 {
 		return time.Minute
 	}
@@ -41,7 +51,7 @@ func (r Real) limit() time.Duration {
 
 // Run starts the command in its own process group, so the whole group can be killed.
 func (r Real) Run(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, r.limit())
+	ctx, cancel := context.WithTimeout(ctx, r.limit(ctx))
 	defer cancel()
 
 	var stdout bytes.Buffer

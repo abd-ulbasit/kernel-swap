@@ -20,7 +20,7 @@ import (
 // It asks runc who is paused, and needs no list of pods. A swap may have been killed, and one container
 // may have ended since: then the node cannot be read as a whole, and all others would stay frozen.
 func Resume(ctx context.Context, r run.Runner, l node.Layout, dir string) error {
-	err := errors.Join(resumePaused(ctx, r, l), restoreStates(l, dir), cleanTables(ctx, r, l))
+	err := errors.Join(waitForSavers(ctx, l), resumePaused(ctx, r, l), restoreStates(l, dir), cleanTables(ctx, r, l))
 	if err != nil {
 		return fmt.Errorf("resume the pods: %w", err)
 	}
@@ -45,7 +45,16 @@ func resumePaused(ctx context.Context, r run.Runner, l node.Layout) error {
 			errs = append(errs, fmt.Errorf("container %s: %w", id, err))
 		}
 	}
-	return errors.Join(errs...)
+	return errors.Join(append(errs, nonePaused(ctx, r, l))...)
+}
+
+// nonePaused looks once more: the caller ends the whole swap on our word.
+func nonePaused(ctx context.Context, r run.Runner, l node.Layout) error {
+	list, err := pausedIDs(ctx, r, l)
+	if err == nil && len(list) > 0 {
+		err = fmt.Errorf("still paused: %s", strings.Join(list, " "))
+	}
+	return err
 }
 
 func pausedIDs(ctx context.Context, r run.Runner, l node.Layout) ([]string, error) {

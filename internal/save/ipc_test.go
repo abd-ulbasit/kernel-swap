@@ -19,6 +19,7 @@ func (w *world) sharing(t *testing.T, attached ...string) {
 	p.Containers[2].ID = "c3"
 	for i, c := range p.Containers {
 		p.Containers[i].Name, p.Containers[i].Cgroup = c.ID, "of/"+c.ID
+		put(t, w.l.Path("/sys/fs/cgroup/of/"+c.ID+"/memory.current"), "4096\n")
 		pid := map[string]string{"s1": "901", "c1": "902", "c3": "903"}[c.ID]
 		put(t, w.l.Path("/sys/fs/cgroup/of/"+c.ID+"/cgroup.procs"), pid+"\n")
 		put(t, w.l.Path("/proc/"+pid+"/maps"), "7ffc-7ffd rw-p 00000000 00:00 0 [stack]\n")

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 	"github.com/abd-ulbasit/kernel-swap/internal/output"
@@ -21,12 +23,31 @@ func runc(ctx context.Context, r run.Runner, l node.Layout, args ...string) ([]b
 	return r.Run(ctx, nil, filepath.Join(l.Bin(), "runc"), all...)
 }
 
+// timeFor is how long the save of one container may take. CRIU must never be killed while it works, so
+// this is far more than it needs: 5 MB/s, and ten minutes on top.
+func (s saver) timeFor(c node.Container) (time.Duration, error) {
+	file := s.l.Path(filepath.Join("/sys/fs/cgroup", c.Cgroup, "memory.current"))
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return 0, err
+	}
+	bytes, err := strconv.ParseUint(strings.TrimSpace(string(data)), 10, 63)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", file, err)
+	}
+	return 10*time.Minute + time.Duration(bytes/5e6)*time.Second, nil
+}
+
 // checkpoint saves one paused container. --leave-running leaves it as it is: paused.
 //
 // A cancel is heeded before it, never in the middle: CRIU holds the open connections in a state in
 // which they do not work, and if it is killed nobody takes them out of it.
 func (s saver) checkpoint(t target) error {
 	if err := s.ctx.Err(); err != nil {
+		return err
+	}
+	limit, err := s.timeFor(t.c)
+	if err != nil {
 		return err
 	}
 	images := filepath.Join(s.dir, "images", t.c.ID)
@@ -36,7 +57,7 @@ func (s saver) checkpoint(t target) error {
 			return err
 		}
 	}
-	_, err := runc(context.WithoutCancel(s.ctx), s.r, s.l, "checkpoint", "--leave-running", "--image-path", images,
+	_, err = runc(run.WithLimit(context.WithoutCancel(s.ctx), limit), s.r, s.l, "checkpoint", "--leave-running", "--image-path", images,
 		"--work-path", work, "--tcp-established", "--file-locks", t.c.ID)
 	if err != nil {
 		return failed{s.explain(t, filepath.Join(work, "dump.log"), err), err}

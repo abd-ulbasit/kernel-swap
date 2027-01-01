@@ -17,7 +17,25 @@ func Create(dir string) error {
 	return nil
 }
 
+// Real says why dir cannot be the images folder, "" if it can. A link to a larger disk is a natural idea, but
+// Destroy never follows one: what it deletes has to be where it was told.
+func Real(dir string) string {
+	info, err := os.Lstat(dir)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return ""
+	case err != nil:
+		return err.Error()
+	case !info.IsDir():
+		return dir + " has to be a folder itself, not a link or a file: to have it on another disk, mount that disk there"
+	}
+	return ""
+}
+
 func create(dir string) error {
+	if why := Real(dir); why != "" {
+		return errors.New(why)
+	}
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		if !errors.Is(err, fs.ErrExist) {
 			return err

@@ -43,10 +43,10 @@ func TestSaveOrderAndFlags(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"tar -C " + w.l.Path("/run/k3s/s1/shm") + " -cpf " + w.dir + "/shm.0.tar --numeric-owner --sparse .",
-		"tar -C " + w.l.Path("/var/lib/kubelet/pods/u/volumes/token") + " -cpf " + w.dir + "/tmpfs.0.tar --numeric-owner --sparse .",
-		"tar -C " + w.l.Path("/run/k3s/containerd") + " -cpf " + w.dir + "/run.tar --numeric-owner --sparse --one-file-system .",
-		"tar -C " + w.l.Path("/run/flannel") + " -cpf " + w.dir + "/flannel.tar --numeric-owner --sparse .",
+		"tar -C " + w.l.Path("/run/k3s/s1/shm") + " -cpf " + w.dir + "/shm.0.tar --sparse --numeric-owner --acls --xattrs --xattrs-include=* .",
+		"tar -C " + w.l.Path("/var/lib/kubelet/pods/u/volumes/token") + " -cpf " + w.dir + "/tmpfs.0.tar --sparse --numeric-owner --acls --xattrs --xattrs-include=* .",
+		"tar -C " + w.l.Path("/run/k3s/containerd") + " -cpf " + w.dir + "/run.tar --sparse --numeric-owner --acls --xattrs --xattrs-include=* --one-file-system .",
+		"tar -C " + w.l.Path("/run/flannel") + " -cpf " + w.dir + "/flannel.tar --sparse --numeric-owner --acls --xattrs --xattrs-include=* .",
 	} {
 		if !slices.Contains(w.calls, want) {
 			t.Errorf("no call %q in %q", want, w.calls)
