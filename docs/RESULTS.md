@@ -489,7 +489,7 @@ The small series of version `790d4f6`, 1 January 2027, [run 53151505263](https:/
 
 **The bar for swaps is met:** all 15 kept every pod and every connection.
 
-**The bar for ends before the jump is not fully met: 4 of 5 are good.** In the bad one, *x86_64-fail-save-6*, the lab killed CRIU with `kill -9` while it worked inside a program, as in two older runs. This time the program with the open connections lived on and lost one of them, and the second container of that pod ended and was started again ([finding](FINDINGS.md#criu-killed-by-hand-leaves-connections-behind-in-a-special-mode)). Nothing in its files points to the repairs: they did not change how connections are saved or given back.
+**The bar for ends before the jump is not fully met: 4 of 5 are good.** In the bad one, *x86_64-fail-save-6*, the lab killed CRIU with `kill -9` while it worked inside a pod, as in two older runs. This time `holder`, one of its two containers, lived on and lost its connection to the client. The other one ended and was started again ([finding](FINDINGS.md#criu-killed-by-hand-leaves-connections-behind-in-a-special-mode)). Nothing in its files points to the repairs: they did not change how connections are saved or given back.
 
 **Times beside those of `9f3f9d8`:**
 

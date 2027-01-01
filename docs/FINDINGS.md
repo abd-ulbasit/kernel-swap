@@ -173,7 +173,7 @@ All nine swaps that were the first under load on their machine *and* began in 7.
 
 ## CRIU killed by hand leaves connections behind in a special mode
 
-1 January 2027. To save an open connection, CRIU puts it into a repair mode of the kernel and takes that back at the end. In one run the lab killed CRIU with `kill -9` between the two. CRIU was inside both containers of one pod, `holder` and `neighbor`. Both logs say "Turning repair on" for the connections, four and two, and never "off". Afterwards `holder` was still the same container, but its open connection to the client broke 1.7 s later. `neighbor` was a new container: it had ended, and Kubernetes had started it again.
+1 January 2027. To save an open connection, CRIU puts it into a repair mode of the kernel and takes that back at the end. In one run the lab killed CRIU with `kill -9` between the two. CRIU was inside both containers of one pod, `holder` and `neighbor`. Both logs say "Turning repair on" for the connections, four and two, and never "off". Afterwards `holder` was still the same container, but its open connection to the client broke, 1.7 s after the last answer on it. `neighbor` was a new container: it had ended, and Kubernetes had started it again.
 
 Why `neighbor` ended is not known. It ends itself when a connection to `holder` breaks, and the connections of both were in that mode. Or CRIU was just working in it.
 
