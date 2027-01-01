@@ -84,6 +84,9 @@ pod/d/web/tcp/a: (missing) -> x
 	if code != 0 || out.String() != want {
 		t.Errorf("%d %q", code, &out)
 	}
+	if !f.has("ReadRestored") || f.has("ReadNode") { // a Job may have ended since, and that is no reason to say nothing
+		t.Error("it reads the strict way")
+	}
 	f.before = facts.Facts{"pod/d/db/container/app/id": "2"}
 	out.Reset()
 	if code := verify(t.Context(), f, false, &out); code != 4 || out.String() != "the last swap ended well, but these pods are not the same any more:\npod/d/db/container/app/id: 1 -> 2\n" {

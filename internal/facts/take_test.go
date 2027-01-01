@@ -75,8 +75,8 @@ func (w *world) pretend(t *testing.T, p node.Pod) {
 		w.outputs["nsenter --net=/run/netns/"+name+" iptables-nft-save"] = podRules
 		forward = "1"
 	}
-	w.outputs[nsenter(p.NetNS, "find /proc/sys/net/core ")] = "/proc/sys/net/ipv4/ip_forward:" + forward +
-		"\n/proc/sys/net/ipv4/ping_group_range:0\t2147483647\n"
+	w.outputs[nsenter(p.NetNS, "find /proc/sys/net ")] = "/proc/sys/net/ipv4/ip_forward:" + forward +
+		"\n/proc/sys/net/ipv4/ping_group_range:0\t2147483647\n/proc/sys/net/ipv4/ip_unprivileged_port_start:0\n"
 }
 
 // podRules are the rules the load balancer pod of k3s has inside its own network.

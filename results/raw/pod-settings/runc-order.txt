@@ -1,0 +1,5 @@
+# What k3s logged while it started the pod odd-settings of lab/guest/odd.yaml, and how often. No swap took place.
+      7 ip_local_port_range = \"1000 65535\": write fsmount:fscontext:proc/./sys/net/ipv4/ip_local_port_range: invalid argument"
+      7 ip_local_port_range = \\\"1000 65535\\\": write fsmount:fscontext:proc/./sys/net/ipv4/ip_local_port_range: invalid argument\"" pod="default
+     14 ip_local_port_range = \"1000 65535\": write fsmount:fscontext:proc/./sys/net/ipv4/ip_local_port_range: invalid argument" pod="default/odd-s
+      7 OCI runtime create failed: runc create failed: unable to start container process: error during container init: failed to write sysctl net.ipv4.ip_local_port_range = "1000 65535": write fsmount:fscontext:proc/./sys/net/ipv4/ip_local_port_range: invalid argument

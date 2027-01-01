@@ -19,9 +19,10 @@ var sysctlName = regexp.MustCompile(`^[a-z][A-Za-z0-9_./-]*$`)
 
 // sysctls reads the settings inside the pod: all of its network, and of the others those it asks for.
 func (t taker) sysctls(out Facts, prefix string, p node.Pod) error {
+	var values map[string]string
 	if !p.HostNetwork {
-		values, err := netset.Read(t.ctx, t.r, p.NetNS)
-		if err == nil {
+		var err error
+		if values, err = netset.Read(t.ctx, t.r, p.NetNS); err == nil {
 			err = addAll(out, prefix+"sysctl/", values)
 		}
 		if err != nil {
@@ -32,11 +33,18 @@ func (t taker) sysctls(out Facts, prefix string, p node.Pod) error {
 	if err != nil {
 		return err
 	}
-	names = slices.DeleteFunc(names, func(n string) bool { return strings.HasPrefix(n, "net.") || strings.HasPrefix(n, "net/") })
+	names = slices.DeleteFunc(names, func(n string) bool {
+		n = strings.ReplaceAll(n, "/", ".")
+		_, known := values[n]
+		return known || p.HostNetwork && strings.HasPrefix(n, "net.") // those are the machine's
+	})
 	if len(names) == 0 {
 		return nil
 	}
 	args := []string{fmt.Sprintf("--ipc=/proc/%d/ns/ipc", p.Containers[0].Pid), "cat"}
+	if !p.HostNetwork { // one that can be read and not written is not among the values above
+		args = slices.Insert(args, 0, "--net="+p.NetNS)
+	}
 	for _, name := range names {
 		if !strings.Contains(name, "/") {
 			name = strings.ReplaceAll(name, ".", "/")
@@ -47,12 +55,12 @@ func (t taker) sysctls(out Facts, prefix string, p node.Pod) error {
 	if err != nil {
 		return err
 	}
-	values := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
-	if len(values) != len(names) {
-		return fmt.Errorf("read %d sysctls, got %d lines", len(names), len(values))
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	if len(lines) != len(names) {
+		return fmt.Errorf("read %d sysctls, got %d lines", len(names), len(lines))
 	}
 	for i, name := range names {
-		if err := add(out, prefix+"sysctl/"+name, strings.Join(strings.Fields(values[i]), " ")); err != nil {
+		if err := add(out, prefix+"sysctl/"+name, strings.Join(strings.Fields(lines[i]), " ")); err != nil {
 			return err
 		}
 	}

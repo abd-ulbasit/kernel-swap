@@ -40,7 +40,12 @@ func (t taker) network(out Facts, prefix, netns string) error {
 // smallWindow: an open connection that offers less than this crawls.
 const smallWindow = 2048
 
-const smallMark = " window small"
+// What stands behind an open connection. Without the second mark, a small window on an old kernel
+// would look like one that the swap made small.
+const (
+	smallMark   = " window small"
+	unknownMark = " window unknown"
+)
 
 // parseSS reads "ss -H -O -t -u -a -n -i": kind, state, two queues, local, peer, then details.
 // TIME-WAIT is left out: it ends by itself. Every other state is a socket that has to live on.
@@ -109,8 +114,11 @@ func established(details []string, tells bool) (string, error) {
 			window = n
 		}
 	}
-	if !scale || tells && window < smallWindow {
+	switch {
+	case !scale, tells && window < smallWindow:
 		value += smallMark
+	case !tells:
+		value += unknownMark
 	}
 	return value, nil
 }

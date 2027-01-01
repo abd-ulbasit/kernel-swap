@@ -30,7 +30,7 @@ func (m *real) prepare(ctx context.Context, binary string) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	// Each reload of systemd puts the pods' CPU weights back to 100, see internal/units.
+	// Nothing to do, so no reload either: one can put a pod's CPU weight back to 100, see internal/units.
 	if len(m.notPrepared(ctx, binary)) == 0 {
 		return nil
 	}

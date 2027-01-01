@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// Merge gives own, and behind it what now holds and neither own nor loaded did: rules that another
-// program, such as fail2ban, wrote since loaded was loaded. A boot starts many programs at once.
+// Merge gives own, and behind it what now holds and neither own nor loaded did: rules and policies that
+// another program, such as fail2ban, wrote since loaded was loaded. A boot starts many programs at once.
 func Merge(own, loaded, now Rules) Rules {
 	out, gone := parse(own), parse(loaded)
 	for key, table := range parse(now) {
@@ -17,7 +17,8 @@ func Merge(own, loaded, now Rules) Rules {
 			known[rule]++
 		}
 		for chain, line := range table.chains {
-			if mine.chains[chain] == "" && theirs.chains[chain] == "" {
+			isNew := mine.chains[chain] == "" && theirs.chains[chain] == ""
+			if isNew || policyOf(line, chain) != policyOf(theirs.chains[chain], chain) {
 				mine.chains[chain] = line
 			}
 		}
@@ -33,6 +34,14 @@ func Merge(own, loaded, now Rules) Rules {
 		}
 	}
 	return out.text()
+}
+
+// policyOf reads ":INPUT DROP [0:0]". Without a line the chain has what the kernel gives it.
+func policyOf(line, chain string) string {
+	if f := strings.Fields(line); len(f) > 1 {
+		return f[1]
+	}
+	return policy(chain)
 }
 
 // policy is ACCEPT for the chains that the kernel has by itself. Others have none.

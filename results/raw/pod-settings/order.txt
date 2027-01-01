@@ -1,0 +1,19 @@
+# Fedora 45, kernel 7.2.11, aarch64. In a new network. Commands: 5 lines, below, then what they printed.
+ip netns add t1; x() { nsenter --net=/run/netns/t1 "$@"; }
+echo "one call, low range first:"; x sysctl -qw "net.ipv4.ip_local_port_range=1000 65535" net.ipv4.ip_unprivileged_port_start=0 net.core.somaxconn=77; echo "exit $?"; x sysctl net.ipv4.ip_local_port_range net.ipv4.ip_unprivileged_port_start net.core.somaxconn
+echo "again:"; x sysctl -qw "net.ipv4.ip_local_port_range=1000 65535"; echo "exit $?"; x sysctl net.ipv4.ip_local_port_range
+echo "accept_redirects=1 first, then forwarding:"; x sysctl -qw net.ipv4.conf.all.accept_redirects=1 net.ipv4.ip_forward=0; x sysctl -qw net.ipv4.conf.all.accept_redirects=1 net.ipv4.ip_forward=1; x sysctl net.ipv4.conf.all.accept_redirects net.ipv4.ip_forward
+ip netns del t1
+# ---
+one call, low range first:
+sysctl: setting key "net.ipv4.ip_local_port_range": Invalid argument
+exit 1
+net.ipv4.ip_local_port_range = 32768	60999
+net.ipv4.ip_unprivileged_port_start = 0
+net.core.somaxconn = 77
+again:
+exit 0
+net.ipv4.ip_local_port_range = 1000	65535
+accept_redirects=1 first, then forwarding:
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.ip_forward = 1

@@ -93,14 +93,19 @@ func restoreStates(l node.Layout, dir string) error {
 const networks = "/run/netns"
 
 // cleanTables removes the firewall tables CRIU can leave in a pod network (CRIU issue 2828).
+// It takes the networks from the list of mounts: a plain file in that folder is what is left of one.
 func cleanTables(ctx context.Context, r run.Runner, l node.Layout) error {
-	names, err := os.ReadDir(l.Path(networks))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
+	data, err := os.ReadFile(l.Path("/proc/self/mountinfo"))
+	if err != nil {
+		return err
 	}
+	mounts, err := node.ParseMountinfo(data)
 	errs := []error{err}
-	for _, name := range names {
-		enter := "--net=" + networks + "/" + name.Name()
+	for _, m := range mounts {
+		if m.Type != "nsfs" || filepath.Dir(m.Target) != networks {
+			continue
+		}
+		enter := "--net=" + m.Target
 		data, err := r.Run(ctx, nil, "nsenter", enter, "nft", "list", "tables")
 		if err != nil {
 			errs = append(errs, err)

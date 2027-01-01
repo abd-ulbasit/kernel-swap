@@ -69,7 +69,7 @@ func ready(t *testing.T) *world {
 	for _, name := range []string{"runc", "containerd-shim-runc-v2"} {
 		w.write(t, "var/lib/rancher/k3s/data/current/bin/"+name, "")
 	}
-	w.f.Answer(linkCommand, []byte(`[{"ifname":"eth0","qdisc":"fq_codel"},{"ifname":"veth1","master":"cni0","qdisc":"noqueue"}]`), nil)
+	w.f.Answer(linkCommand, []byte(`[{"ifname":"eth0","qdisc":"fq_codel"},{"ifname":"eth1","master":"bond0","qdisc":"mq"},{"ifname":"veth1","master":"cni0","qdisc":"noqueue"}]`), nil)
 	return w
 }
 

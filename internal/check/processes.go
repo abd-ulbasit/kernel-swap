@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"slices"
 	"strconv"
@@ -17,8 +18,8 @@ import (
 
 // A health check by exec is gone within this time. What is still there was started to stay.
 const (
-	execLooks = 7
-	execPause = 500 * time.Millisecond
+	looks     = 7
+	lookPause = 500 * time.Millisecond
 )
 
 // pause waits, or returns early with the context's error. Tests replace it.
@@ -107,22 +108,25 @@ func ringReasons(l node.Layout, p node.Pod) ([]string, error) {
 	return out, nil
 }
 
+// lasting looks several times and keeps what was there each time. What is read from a running pod comes
+// from several moments: something that just ends can look as if it did not belong there.
+func lasting[K comparable](ctx context.Context, look func() (map[K]string, error)) (map[K]string, error) {
+	stayed, err := look()
+	for i := 1; err == nil && len(stayed) > 0 && i < looks; i++ {
+		if err = pause(ctx, lookPause); err != nil {
+			break
+		}
+		var now map[K]string
+		now, err = look()
+		maps.DeleteFunc(stayed, func(key K, _ string) bool { _, ok := now[key]; return !ok })
+	}
+	return stayed, err
+}
+
 // execReasons refuses a process that was started in the pod from outside and stays, as by
 // "kubectl exec": CRIU saves a container from its first process down, and this one hangs elsewhere.
 func execReasons(ctx context.Context, l node.Layout, p node.Pod) ([]string, error) {
-	stayed, err := fromOutside(l, p)
-	for i := 1; err == nil && len(stayed) > 0 && i < execLooks; i++ {
-		if err = pause(ctx, execPause); err != nil {
-			break
-		}
-		var now map[int]string
-		now, err = fromOutside(l, p)
-		for pid := range stayed {
-			if _, ok := now[pid]; !ok {
-				delete(stayed, pid)
-			}
-		}
-	}
+	stayed, err := lasting(ctx, func() (map[int]string, error) { return fromOutside(l, p) })
 	if err != nil {
 		return nil, err
 	}

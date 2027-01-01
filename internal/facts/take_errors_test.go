@@ -148,7 +148,7 @@ func TestAnEndedContainerIsTakenAsEnded(t *testing.T) {
 
 // Kernels before 6.2 do not tell the size of the window. Then it is not known, and not small.
 func TestWindowOnAnOldKernel(t *testing.T) {
-	for release, want := range map[string]string{"6.1.0-9-amd64": "ESTAB wscale:9,9", "6.2.0": "ESTAB wscale:9,9 window small"} {
+	for release, want := range map[string]string{"6.1.0-9-amd64": "ESTAB wscale:9,9 window unknown", "6.2.0": "ESTAB wscale:9,9 window small"} {
 		w := newWorld(t)
 		w.write(t, "proc/sys/kernel/osrelease", release+"\n")
 		w.outputs[nsenter(w.pod(t, "postgres").NetNS, "ss -H -O -t -u -a -n -i")] = "tcp ESTAB 0 0 a:1 b:2 wscale:9,9\n"
@@ -163,12 +163,14 @@ func TestSettingsOfThePodsMemory(t *testing.T) {
 	w := newWorld(t)
 	p := w.pod(t, "postgres")
 	file := filepath.Join(p.Containers[0].Bundle, "config.json")
-	if err := os.WriteFile(file, []byte(`{"linux":{"sysctl":{"kernel.shmmax":"1","net.core.somaxconn":"5","kernel/msgmax":"2"}}}`), 0o600); err != nil {
+	if err := os.WriteFile(file, []byte(`{"linux":{"sysctl":{"kernel.shmmax":"1","net.core.somaxconn":"5","kernel/msgmax":"2","net/ipv4/ip_forward":"0","net.ipv4.conf.eth0.not_writable":"3"}}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	w.outputs[fmt.Sprintf("nsenter --ipc=/proc/%d/ns/ipc cat /proc/sys/kernel/shmmax /proc/sys/kernel/msgmax", p.Containers[0].Pid)] = "1\n2\n"
+	w.outputs[fmt.Sprintf("nsenter --net=%s --ipc=/proc/%d/ns/ipc cat /proc/sys/kernel/shmmax /proc/sys/kernel/msgmax /proc/sys/net/core/somaxconn /proc/sys/net/ipv4/conf/eth0/not_writable", p.NetNS, p.Containers[0].Pid)] = "1\n2\n5\n3\n"
 	got := w.take(t)
-	if got[pgKey+"sysctl/kernel.shmmax"] != "1" || got[pgKey+"sysctl/kernel/msgmax"] != "2" {
-		t.Errorf("%q %q", got[pgKey+"sysctl/kernel.shmmax"], got[pgKey+"sysctl/kernel/msgmax"])
+	for name, want := range map[string]string{"kernel.shmmax": "1", "kernel/msgmax": "2", "net.core.somaxconn": "5", "net.ipv4.conf.eth0.not_writable": "3", "net.ipv4.ip_forward": "0"} {
+		if got[pgKey+"sysctl/"+name] != want {
+			t.Errorf("%s: %q", name, got[pgKey+"sysctl/"+name])
+		}
 	}
 }

@@ -273,3 +273,17 @@ func TestNudgeGetsAddressesAndImages(t *testing.T) {
 		t.Error("no error")
 	}
 }
+
+// After the restore a program may have come to its end. Before a save that must not be.
+func TestOnlyOneWayToReadTakesAnEndedProgram(t *testing.T) {
+	root := t.TempDir()
+	must(t, os.CopyFS(root, os.DirFS("../../internal/node/testdata/tree")))
+	must(t, os.RemoveAll(filepath.Join(root, "proc/9014")))
+	m := newMachine(node.Layout{Root: root}, &run.Fake{}, &bytes.Buffer{})
+	if _, err := m.ReadRestored(); err != nil {
+		t.Errorf("after the restore: %v", err)
+	}
+	if _, err := m.ReadNode(); err == nil {
+		t.Error("before the save: nobody heard of it")
+	}
+}

@@ -40,11 +40,32 @@ func (x restorer) networks() error {
 		if err := x.ip(podCommands(p)...); err != nil {
 			return err
 		}
-		if err := netset.Write(x.ctx, x.r, "/run/netns/"+p.NetNS, p.Settings); err != nil {
+		if err := x.podSettings(p); err != nil {
 			return err
 		}
 		// Rules inside a pod's network do not come back by themselves, and nothing else shows it.
 		if err := firewall.Load(x.ctx, x.r, p.NetNS, p.Firewall); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// podSettings runs before the sandboxes and again after them. When a sandbox starts, runc writes the
+// settings that the pod asks for, in any order, and stops at the first that the kernel refuses. With all
+// of them there already, none is refused. But a container of the pod may have changed one since it
+// started, and that value has to win over the one runc writes.
+func (x restorer) podSettings(p save.PodNet) error {
+	return netset.Write(x.ctx, x.r, "/run/netns/"+p.NetNS, p.Settings)
+}
+
+func (x restorer) podSettingsAgain() error {
+	var net save.Net
+	if err := x.readJSON(save.NetFile, &net); err != nil {
+		return err
+	}
+	for _, p := range net.Pods {
+		if err := x.podSettings(p); err != nil {
 			return err
 		}
 	}

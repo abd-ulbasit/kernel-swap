@@ -122,7 +122,7 @@ func (w *world) images(t *testing.T) {
 	for i, name := range []string{"cni-a", "cni-b"} {
 		n := fmt.Sprint(11 + i)
 		net.Pods = append(net.Pods, save.PodNet{NetNS: name, Hairpin: i == 0,
-			Settings: map[string]string{"net.core.somaxconn": []string{"1024", "4096"}[i], "net.ipv4.ip_forward": "1", "net.ipv4.old": "5"},
+			Settings: map[string]string{"net.core.somaxconn": []string{"1024", "512"}[i], "net.ipv4.ip_forward": "1", "net.ipv4.old": "5"},
 			Eth:      save.Link{Name: "eth0", MAC: "bb:00:00:00:00:" + n, MTU: 1400, Addrs: []string{"10.42.0." + n + "/24"}},
 			Host:     save.Link{Name: "veth" + n, MAC: "cc:00:00:00:00:" + n, MTU: 1400},
 			Routes:   []string{"default via 10.42.0.1 dev eth0", "10.42.0.0/24 dev eth0 proto kernel scope link"}})
@@ -186,8 +186,17 @@ func (w *world) Run(_ context.Context, stdin []byte, name string, args ...string
 	switch {
 	case name == "tar" && strings.Contains(line, save.RunTar):
 		w.bundles()
-	case strings.Contains(line, " find /proc/sys/net/core "):
-		return []byte("/proc/sys/net/core/somaxconn:4096\n/proc/sys/net/ipv4/ip_forward:1\n"), nil
+	case strings.Contains(line, " find /proc/sys/net "):
+		somaxconn := "4096" // until somebody sets it in this network
+		for _, e := range w.events {
+			if value, ok := strings.CutPrefix(e, "nsenter "+args[0]+" sysctl -qw net.core.somaxconn="); ok {
+				somaxconn = value
+			}
+			if strings.HasPrefix(e, "start s1 ") && strings.HasSuffix(args[0], "cni-a") {
+				somaxconn = "77" // runc writes what the pod asks for
+			}
+		}
+		return []byte("/proc/sys/net/core/somaxconn:" + somaxconn + "\n/proc/sys/net/ipv4/ip_forward:1\n"), nil
 	case strings.Contains(line, " -xpvf "): // prints what it unpacks: here only the folder itself
 		return []byte("./\n" + w.unpacked), nil
 	case name == "mount" || name == "env":

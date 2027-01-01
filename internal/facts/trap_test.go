@@ -168,7 +168,7 @@ func TestPlantedFaults(t *testing.T) {
 		}, want: []string{"host/firewall/ip6tables-nft filter/INPUT"}},
 		{name: "sysctl back to default", plant: func(w *world, t *testing.T) {
 			p := w.pod(t, "svclb")
-			w.output(t, nsenter(p.NetNS, "find /proc/sys/net/core "), "ip_forward:1", "ip_forward:0")
+			w.output(t, nsenter(p.NetNS, "find /proc/sys/net "), "ip_forward:1", "ip_forward:0")
 		}, want: []string{"sysctl/net.ipv4.ip_forward"}},
 		{name: "token changed", setup: func(w *world, t *testing.T) { w.write(t, token(w, t)+"/..2026/token", "abc") },
 			plant: func(w *world, t *testing.T) { w.write(t, token(w, t)+"/..2026/token", "abd") },

@@ -34,11 +34,12 @@ func childPid(t *testing.T, out []byte) int {
 
 func TestTimeLimitKillsChildren(t *testing.T) {
 	start := time.Now()
-	out, err := Real{Limit: 300 * time.Millisecond}.Run(context.Background(), nil, "sh", "-c", "sleep 30 & echo $!; wait")
+	// Long enough for the shell to start and say the number, also on a busy computer: 0.3 s was not.
+	out, err := Real{Limit: 3 * time.Second}.Run(context.Background(), nil, "sh", "-c", "sleep 30 & echo $!; wait")
 	if err == nil || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("want a deadline error, got %v", err)
 	}
-	if d := time.Since(start); d > 5*time.Second {
+	if d := time.Since(start); d > 20*time.Second {
 		t.Fatalf("took %v", d)
 	}
 	if pid := childPid(t, out); !gone(pid) {

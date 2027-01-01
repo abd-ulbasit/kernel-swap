@@ -6,6 +6,7 @@ package netset
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -16,11 +17,9 @@ import (
 
 const root = "/proc/sys/"
 
-// find lists what can be written, of these folders only. Those of each interface are left out: a
-// new network has its values from the machine, and they depend on when it was made.
-// stable_secret cannot be read before it was set.
-var find = []string{"find", root + "net/core", root + "net/unix", root + "net/ipv4", root + "net/ipv4/conf/all", root + "net/ipv6/conf/all",
-	"-maxdepth", "1", "-type", "f", "-perm", "-200", "!", "-name", "stable_secret", "-exec", "grep", "-H", "", "{}", "+"}
+// find lists everything that can be read and written. A machine without IPv6 has no folder for it,
+// so none is named here. stable_secret cannot be read before it was set.
+var find = []string{"find", root + "net", "-type", "f", "-perm", "-600", "!", "-name", "stable_secret", "-exec", "grep", "-H", "", "{}", "+"}
 
 // Read gives the settings of the network by name, such as net.core.somaxconn. netns is its file.
 func Read(ctx context.Context, r run.Runner, netns string) (map[string]string, error) {
@@ -52,22 +51,43 @@ func parse(text string) (map[string]string, error) {
 	return out, nil
 }
 
+// tries is how often Write goes through the settings.
+const tries = 3
+
 // Write gives the network the wanted settings, and touches only those that differ. One that this
 // kernel does not have is left out: nothing on it could read the value.
+//
+// It looks again and repeats what still differs, because the order matters and is not written down
+// anywhere: a port range from 1000 is refused as long as the ports below 1024 are protected, and
+// net.ipv4.ip_forward sets accept_redirects back.
 func Write(ctx context.Context, r run.Runner, netns string, want map[string]string) error {
-	now, err := Read(ctx, r, netns)
-	if err != nil {
-		return err
-	}
-	var changes []string
-	for _, name := range slices.Sorted(maps.Keys(want)) {
-		if value, ok := now[name]; ok && value != want[name] {
-			changes = append(changes, name+"="+want[name])
+	refused := errors.New("the kernel took it and shows another value")
+	for i := 0; ; i++ {
+		now, err := Read(ctx, r, netns)
+		if err != nil {
+			return err
+		}
+		changes := differ(now, want)
+		switch {
+		case len(changes) == 0:
+			return nil
+		case i == tries:
+			first, _, _ := strings.Cut(changes[0], "=") // without the value: one of them is a secret key
+			return fmt.Errorf("the network %s does not get %d old settings back, such as %s: %w", netns, len(changes), first, refused)
+		}
+		if _, err := r.Run(ctx, nil, "nsenter", append([]string{"--net=" + netns, "sysctl", "-qw"}, changes...)...); err != nil {
+			refused = err
 		}
 	}
-	if len(changes) == 0 {
-		return nil
+}
+
+// differ gives "name=value" for each setting that has another value now.
+func differ(now, want map[string]string) []string {
+	var out []string
+	for _, name := range slices.Sorted(maps.Keys(want)) {
+		if value, ok := now[name]; ok && value != want[name] {
+			out = append(out, name+"="+want[name])
+		}
 	}
-	_, err = r.Run(ctx, nil, "nsenter", append([]string{"--net=" + netns, "sysctl", "-qw"}, changes...)...)
-	return err
+	return out
 }

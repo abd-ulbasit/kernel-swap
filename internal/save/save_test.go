@@ -61,7 +61,7 @@ func TestSaveFixesLinkedMountNames(t *testing.T) {
 	linked := get(t, w.statePath("c1"))
 	must(t, w.save(Options{}))
 	got := get(t, w.statePath("c1"))
-	for _, want := range []string{`"destination":"/run/secrets/token"`, "9223372036854775807", "<a&b>", conf} {
+	for _, want := range []string{`"destination":"/run/secrets/token"`, "9223372036854775807", "<a&b>", `"bundle=/x"`, conf} {
 		if !strings.Contains(got, want) {
 			t.Errorf("state of c1 lacks %s: %s", want, got)
 		}
@@ -70,7 +70,7 @@ func TestSaveFixesLinkedMountNames(t *testing.T) {
 		t.Errorf("state of c2, which has no such link: %s", got)
 	}
 	// Without it CRIU refuses a deleted file above 1 MiB that is still open.
-	if text := get(t, filepath.Join(w.dir, "criu.conf")); !strings.Contains(text, "ghost-limit 2G\n") {
+	if text := get(t, filepath.Join(w.dir, "criu.conf")); text != "tcp-established\nfile-locks\nghost-limit 2G\n" {
 		t.Errorf("criu.conf: %q", text)
 	}
 	if get(t, filepath.Join(w.dir, "state", "c1.json")) != linked {
@@ -120,7 +120,7 @@ func TestSaveWritesTheRest(t *testing.T) {
 			NetNS: x.ns,
 			Eth:   Link{Name: "eth0", MAC: "bb:00:00:00:00:" + x.n, MTU: 1450, Addrs: []string{x.ip + "/24"}},
 			Host:  Link{Name: x.host, MAC: "aa:00:00:00:00:" + x.n, MTU: 1450}, Hairpin: i == 0,
-			Settings: map[string]string{"net.core.somaxconn": "4096"},
+			Settings: map[string]string{"net.core.somaxconn": []string{"4096", "512"}[i]},
 			Routes:   []string{"default via 10.42.0.1 dev eth0", "10.42.0.0/24 dev eth0 proto kernel scope link src 10.42.0.5"},
 		})
 	}
@@ -264,7 +264,7 @@ func TestResumeGoesOnAfterErrors(t *testing.T) {
 func TestResumeWithoutList(t *testing.T) {
 	w := newWorld(t)
 	must(t, w.save(Options{}))
-	w.fail = " list "
+	w.fail = " list -f json"
 	if err := Resume(context.Background(), w, w.l, w.dir); !errors.Is(err, boom) || len(w.paused) != 0 {
 		t.Fatalf("%v, paused %v", err, w.paused)
 	}

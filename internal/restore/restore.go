@@ -57,6 +57,7 @@ func (x restorer) steps(pids map[int]int) []step {
 		{"iptables", x.iptables},
 		{"conntrack", x.conntrack},
 		{"sandboxes", func() error { return x.sandboxes(pids) }},
+		{"pod-settings", x.podSettingsAgain},
 		{"containers", func() error { return x.containers(pids) }},
 		{"cgroups", x.cgroups},
 	}

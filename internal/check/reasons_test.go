@@ -116,6 +116,14 @@ func TestPodReasons(t *testing.T) {
 		{"hostPID", config(`{"type":"pid"},`, ``), []string{"hostPID", "postgres"}},
 		{"hostIPC", config(`{"type":"ipc",`, `{"type":"uts",`), []string{"hostIPC", "postgres"}},
 		{"a folder of the machine in memory", mount("9 1 0:30 /promtail /run/promtail rw shared:2 - tmpfs tmpfs rw,mode=755"), []string{"/run/promtail", "in memory", "postgres"}},
+		{"the same with the older kind", func(t *testing.T, w *world) {
+			data, err := os.ReadFile(w.l.Path("/proc/self/mountinfo"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			w.write(t, "proc/self/mountinfo", string(data)+"9 1 0:777 / /mnt/fast rw - ramfs ramfs rw\n")
+			mount("9 1 0:777 /db /data rw - ramfs ramfs rw")(t, w)
+		}, []string{"/mnt/fast", "in memory", "postgres"}},
 		{"a volume of the pod in memory", func(t *testing.T, w *world) {
 			target := "/var/lib/kubelet/pods/u/volumes/kubernetes.io~empty-dir/c"
 			line := "9 1 0:999 / " + target + " rw - tmpfs tmpfs rw\n"
@@ -187,5 +195,18 @@ func TestPodReasons(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// nginx (9014) talks to php-fpm (9176) in one container, and closed its end between the list of connections and
+// the look at the open files, as it does after each request. At the second look the pair is gone.
+func TestAConnectionThatJustClosedIsNoReason(t *testing.T) {
+	w := newWorld(t)
+	p, _ := w.postgres()
+	waits := noWait(t, func() { os.Remove(w.l.Path("/proc/9176/fd/7")) })
+	w.f.Answer("nsenter --net="+p.NetNS+" ss -H -O -x -a -n", []byte("u_str ESTAB 0 0 * 501 * 601\nu_str ESTAB 0 0 /run/php.sock 601 * 501\n"), nil)
+	w.open(t, 9176, "7", "socket:[601]")
+	if got := w.pods(t)[1].Reasons; len(got) != 0 || *waits == 0 {
+		t.Errorf("after %d waits: %q", *waits, got)
 	}
 }

@@ -51,4 +51,9 @@ func TestEveryFileInMemoryHasToComeBack(t *testing.T) {
 	if err := w.restore(); err == nil || !strings.Contains(err.Error(), "tmpfs.0.tar") { // it has no such file
 		t.Errorf("shared memory is complete: %v", err)
 	}
+	w = newWorld(t)
+	put(t, w.l.Path(w.p.Node.Shm[0].Target+"/x"), "") // more than was saved is as wrong as less
+	if err := w.restore(); err == nil || !strings.Contains(err.Error(), "shm-s1 holds 2 files and folders, and shm.0.tar has 1") {
+		t.Errorf("one file too many: %v", err)
+	}
 }

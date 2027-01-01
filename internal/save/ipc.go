@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
@@ -61,15 +62,25 @@ func (s saver) keeper(programs []node.Container) (string, error) {
 	return "", fmt.Errorf("containers %s and %s are both attached to System V shared memory, which CRIU cannot bring back", with[0].Name, with[1].Name)
 }
 
-// SharedIPC reports whether the saved container has what the containers of its pod share.
+// SharedIPC reports whether the saved container has what the containers of its pod share. CRIU
+// writes a file only for a kind that is there, so a pod with nothing but a semaphore has one file.
 func SharedIPC(dir, id string) bool {
-	files, _ := filepath.Glob(filepath.Join(dir, "images", id, "ipcns-shm-*.img")) // the pattern is fixed, and only a bad one is an error
-	return len(files) > 0
+	return slices.ContainsFunc(ipcKinds, func(kind string) bool {
+		files, _ := ipcFiles(dir, id, kind) // the pattern is fixed, and only a bad one is an error
+		return len(files) > 0
+	})
+}
+
+// ipcKinds are shared memory, semaphores and message queues.
+var ipcKinds = []string{"shm", "sem", "msg"}
+
+func ipcFiles(dir, id, kind string) ([]string, error) {
+	return filepath.Glob(filepath.Join(dir, "images", id, "ipcns-"+kind+"-*.img"))
 }
 
 func (s saver) dropIPC(id string) error {
-	for _, kind := range []string{"shm", "sem", "msg"} {
-		files, err := filepath.Glob(filepath.Join(s.dir, "images", id, "ipcns-"+kind+"-*.img"))
+	for _, kind := range ipcKinds {
+		files, err := ipcFiles(s.dir, id, kind)
 		for _, file := range files {
 			err = errors.Join(err, os.Remove(file))
 		}

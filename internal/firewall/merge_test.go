@@ -27,6 +27,10 @@ func TestMergeKeepsWhatOthersWrote(t *testing.T) {
 		"the same rule twice": {
 			strings.Replace(kube, "-A KUBE -j DROP\n", "-A KUBE -j DROP\n-A KUBE -j DROP\n", 1),
 			strings.Replace(strings.Replace(boot, ":SSH", ":KUBE - [0:0]\n:SSH", 1), "COMMIT", "-A KUBE -j DROP\nCOMMIT", 1)},
+		"somebody opened the door again": {strings.Replace(kube, ":INPUT DROP", ":INPUT ACCEPT", 1), boot},
+		"somebody closed one that both had open": {
+			strings.Replace(kube, "*nat\n", "*nat\n:POSTROUTING DROP [0:0]\n:OUTPUT ACCEPT [5:300]\n", 1),
+			boot + "*nat\n:OUTPUT ACCEPT [5:300]\n:POSTROUTING DROP [0:0]\nCOMMIT\n"},
 		"a table that nobody had": {
 			kube + "*mangle\n-A OUTPUT -j ACCEPT\nCOMMIT\n",
 			boot + "*mangle\n:OUTPUT ACCEPT [0:0]\n-A OUTPUT -j ACCEPT\nCOMMIT\n"},
@@ -34,6 +38,13 @@ func TestMergeKeepsWhatOthersWrote(t *testing.T) {
 		got := Merge(Rules{nft: boot}, Rules{nft: kube}, Rules{nft: c.now})
 		if !maps.Equal(got, Rules{nft: c.want}) {
 			t.Errorf("%s:\n%s\nwant\n%s", name, got[nft], c.want)
+		}
+	}
+	open := strings.Replace(kube, ":INPUT DROP", ":INPUT ACCEPT", 1)
+	for now, want := range map[string]string{":INPUT DROP [7:9]": ":INPUT DROP [7:9]", ":INPUT ACCEPT [7:9]": ":INPUT ACCEPT [0:0]"} {
+		got := Merge(Rules{nft: boot}, Rules{nft: open}, Rules{nft: strings.Replace(open, ":INPUT ACCEPT [0:0]", now, 1)})[nft]
+		if got != strings.Replace(boot, ":INPUT ACCEPT [0:0]", want, 1) {
+			t.Errorf("both had it open, and now it is %s:\n%s", now, got)
 		}
 	}
 	got := Merge(Rules{}, Rules{nft: kube}, Rules{nft: kube, "ip6tables-legacy": boot})

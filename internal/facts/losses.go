@@ -31,6 +31,9 @@ func lost(c Change, all []Change, after Facts) bool {
 	if withEnded(pod, kind, rest, c, after) {
 		return false
 	}
+	if kind == "sysctl" || strings.HasPrefix(c.Key, "host/sysctl/") {
+		return c.Before != missing && c.After != missing // one of the two kernels does not have it
+	}
 	switch kind {
 	case "tcp":
 		return worse(c)
@@ -43,8 +46,6 @@ func lost(c Change, all []Change, after Facts) bool {
 	case "container":
 		_, fact, _ := strings.Cut(rest, "/")
 		return containerLost(fact, c)
-	case "sysctl":
-		return c.Before != missing && c.After != missing // one of the two kernels does not have it
 	case "shm":
 		return false // restore looked whether all files were there, before any program ran
 	case "volume":
@@ -79,14 +80,13 @@ func withEnded(pod, kind, rest string, c Change, after Facts) bool {
 	}
 	name, _, _ := strings.Cut(rest, "/")
 	for key, id := range after {
-		of, ok := strings.CutPrefix(key, pod+"container/")
-		of, isEnded := strings.CutSuffix(of, "/ended")
-		if !ok || !isEnded {
+		of, container, ok := Ended(key)
+		if !ok || of != pod {
 			continue
 		}
 		switch kind {
 		case "container":
-			if of == name {
+			if container == name {
 				return true
 			}
 		case "cgroup":
@@ -100,6 +100,14 @@ func withEnded(pod, kind, rest string, c Change, after Facts) bool {
 	return false
 }
 
+// Ended reads the key of a program that came to its end after it was restored.
+// pod is the start of all keys of its pod, with the slash.
+func Ended(key string) (pod, container string, ok bool) {
+	pod, kind, rest := split(key)
+	container, fact, _ := strings.Cut(rest, "/")
+	return pod, container, kind == "container" && fact == "ended"
+}
+
 // split cuts "pod/<namespace>/<name>/<kind>/<rest>". Other keys have no kind.
 func split(key string) (pod, kind, rest string) {
 	p := strings.SplitN(key, "/", 5)
@@ -109,10 +117,16 @@ func split(key string) (pod, kind, rest string) {
 	return strings.Join(p[:3], "/") + "/", p[3], p[4]
 }
 
-// worse: the connection is open on both sides, but not as good as it was.
+// worse: the connection is open on both sides, but not as good as it was. Kernels before 6.2 do not
+// tell the window. If one of the two is that old, nobody can say whether it became small.
 func worse(c Change) bool {
 	was, isOpen := strings.CutPrefix(c.Before, "ESTAB")
 	is, stillOpen := strings.CutPrefix(c.After, "ESTAB")
+	was, untold := strings.CutSuffix(was, unknownMark)
+	is = strings.TrimSuffix(is, unknownMark)
+	if untold {
+		is = strings.TrimSuffix(is, smallMark)
+	}
 	return isOpen && stillOpen && is != strings.TrimSuffix(was, smallMark)
 }
 

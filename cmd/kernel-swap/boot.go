@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/facts"
@@ -78,7 +77,8 @@ func bootSteps(ctx context.Context, m machine, out io.Writer) (code int) {
 // each what its pod asks for: a new start, or nothing. The other pods do not depend on it.
 func tellEnded(m machine, changes []facts.Change, out io.Writer) {
 	for _, c := range changes {
-		if name, ok := strings.CutSuffix(c.Key, "/ended"); ok {
+		if pod, container, ok := facts.Ended(c.Key); ok {
+			name := pod + "container/" + container
 			m.Log("%s ended by itself after it was restored", name)
 			fmt.Fprintf(out, "%s ended by itself after it was restored, and k3s decides whether it starts again\n", name)
 		}

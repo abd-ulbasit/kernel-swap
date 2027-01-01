@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -44,6 +45,13 @@ func socketReasons(data []byte) ([]string, error) {
 // or to a program of the machine. CRIU saves one container at a time, and refuses a socket whose other
 // end it does not see.
 func unixReasons(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) ([]string, error) {
+	stayed, err := lasting(ctx, func() (map[unixPair]string, error) { return unixLeaving(ctx, r, l, p) })
+	return slices.Compact(slices.Sorted(maps.Values(stayed))), err
+}
+
+// unixLeaving looks once. ss comes first and the open files later, so a connection that is closed in
+// between has one end without an owner.
+func unixLeaving(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) (map[unixPair]string, error) {
 	data, err := r.Run(ctx, nil, "nsenter", "--net="+p.NetNS, "ss", "-H", "-O", "-x", "-a", "-n")
 	if err != nil {
 		return nil, err
@@ -56,7 +64,7 @@ func unixReasons(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) (
 	if err != nil {
 		return nil, err
 	}
-	var out []string
+	out := map[unixPair]string{}
 	for _, pair := range pairs {
 		name, other := owner[pair.own], owner[pair.peer]
 		if name == "" || name == other { // no name: closed since, or it is not of this pod
@@ -67,10 +75,9 @@ func unixReasons(ctx context.Context, r run.Runner, l node.Layout, p node.Pod) (
 		} else if name > other { // both ends are in the list
 			continue
 		}
-		out = append(out, name+" is connected to "+other+" by a unix socket, which cannot be saved")
+		out[pair] = name + " is connected to " + other + " by a unix socket, which cannot be saved"
 	}
-	slices.Sort(out)
-	return slices.Compact(out), nil
+	return out, nil
 }
 
 type unixPair struct{ own, peer string }

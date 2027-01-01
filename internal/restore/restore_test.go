@@ -15,7 +15,7 @@ func TestRestoreSteps(t *testing.T) {
 	var steps []string
 	must(t, Restore(context.Background(), w, w.l, w.p, w.dir, w, func(s string) { steps = append(steps, s) }))
 	want := []string{"modules", "settings", "state", "flannel", "mounts", "tmpfs", "binds", "network", "forwarding",
-		"iptables", "conntrack", "sandboxes", "containers", "cgroups"}
+		"iptables", "conntrack", "sandboxes", "pod-settings", "containers", "cgroups"}
 	if !slices.Equal(steps, want) || !slices.Equal(StepNames(), want) {
 		t.Fatalf("steps: %q", steps)
 	}
@@ -47,6 +47,7 @@ func TestRestoreSteps(t *testing.T) {
 		"nsenter --net=/run/netns/cni-a sysctl -qw net.core.somaxconn=1024",
 		"nsenter --net=/run/netns/cni-a iptables-legacy-restore",
 		"nsenter --net=/run/netns/cni-a iptables-nft-restore",
+		"nsenter --net=/run/netns/cni-b sysctl -qw net.core.somaxconn=512",
 		"sysctl -qw net.ipv4.ip_forward=1",
 		"iptables-nft-save",
 		"iptables-nft-restore",
@@ -66,7 +67,7 @@ func TestRestoreSteps(t *testing.T) {
 		}
 		last = i
 	}
-	for _, e := range []string{"vm.swappiness", "vm.not_here", "cni-b sysctl", "cni-b conntrack", "kernel_swap_loopback", " nft "} {
+	for _, e := range []string{"vm.swappiness", "vm.not_here", "net.ipv4.old", "cni-b conntrack", "kernel_swap_loopback", " nft "} {
 		if w.at(e) >= 0 {
 			t.Errorf("%q is not needed here", e)
 		}
@@ -84,6 +85,15 @@ func TestRestoreSteps(t *testing.T) {
 	}
 	if got := w.stdin["nsenter --net=/run/netns/cni-a iptables-nft-restore"]; got != podIPT {
 		t.Errorf("pod a got %q", got)
+	}
+	var set []string
+	for _, e := range w.events[w.at("start s1 "):w.at("start c1 ")] {
+		if strings.Contains(e, " sysctl -qw ") {
+			set = append(set, e)
+		}
+	}
+	if !slices.Equal(set, []string{"nsenter --net=/run/netns/cni-a sysctl -qw net.core.somaxconn=1024"}) {
+		t.Errorf("runc wrote 77 into the first pod, and then: %q", set)
 	}
 	for _, sock := range []string{"containerd.sock", "containerd.sock.ttrpc"} {
 		if exists(l("/run/k3s/containerd/" + sock)) {
@@ -165,7 +175,8 @@ func TestAbortAfterEveryFailure(t *testing.T) {
 		w := newWorld(t)
 		w.failAt = k
 		err := w.restore()
-		if !errors.Is(err, boom) {
+		again := strings.Contains(full.events[k-1], " sysctl -qw net.core") // the one thing that is tried more than once
+		if again && err != nil || !again && !errors.Is(err, boom) {
 			t.Errorf("event %d (%s): restore said %v", k, full.events[k-1], err)
 		}
 		w.failAt = 0

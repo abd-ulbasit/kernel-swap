@@ -64,6 +64,17 @@ func TestSharedIPCStaysWhereItIsUsed(t *testing.T) {
 	}
 }
 
+// CRIU writes a file only for what is there. A pod with a helper and nothing but a semaphore is such a case.
+func TestEachKindOfSharedIPCCounts(t *testing.T) {
+	for kind, want := range map[string]bool{"shm": true, "sem": true, "msg": true, "var": false} {
+		dir := t.TempDir()
+		put(t, filepath.Join(dir, "images/c3/ipcns-"+kind+"-9.img"), "x")
+		if SharedIPC(dir, "c3") != want || SharedIPC(dir, "c1") {
+			t.Errorf("%s: c3 %v, c1 %v", kind, SharedIPC(dir, "c3"), SharedIPC(dir, "c1"))
+		}
+	}
+}
+
 func TestSharedIPCErrors(t *testing.T) {
 	for want, harm := range map[string]func(*world){
 		"c1 and c3 are both attached": func(w *world) { w.sharing(t, "c1", "c3") },

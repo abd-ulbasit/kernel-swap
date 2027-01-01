@@ -70,7 +70,7 @@ func get(t *testing.T, path string) string {
 }
 
 func state(rootfs, dest string) string {
-	return `{"id":"x","config":{"rlimit":9223372036854775807,"rootfs":"` + rootfs + `","mounts":[{"destination":"/proc"},{"destination":"` + dest + `","source":"<a&b>"}]}}`
+	return `{"id":"x","config":{"labels":["bundle=/x"],"rlimit":9223372036854775807,"rootfs":"` + rootfs + `","mounts":[{"destination":"/proc"},{"destination":"` + dest + `","source":"<a&b>"}]}}`
 }
 
 func newWorld(t *testing.T) *world {
@@ -136,6 +136,8 @@ func (w *world) mounts(t *testing.T) {
 2 1 0:50 / `+pods+`/u/volumes/token rw - tmpfs tmpfs rw
 3 1 8:1 /var/lib/data\040x `+pods+`/u/volumes/data rw - ext4 /dev/vda1 rw
 4 1 0:50 /sub `+pods+`/u/volume-subpaths/s ro - tmpfs tmpfs rw
+5 1 0:5 net:[4026532383] /run/netns/cni-a rw shared:869 - nsfs nsfs rw
+6 1 0:5 net:[4026532446] /run/netns/cni-b rw shared:870 - nsfs nsfs rw
 `)
 	w.n.Tmpfs = []node.Mount{{Source: "tmpfs", Target: pods + "/u/volumes/token", Type: "tmpfs", Root: "/"}}
 	w.n.Shm = []node.Mount{{Source: "shm", Target: "/run/k3s/s1/shm", Type: "tmpfs", Root: "/"}}
@@ -186,8 +188,8 @@ func (w *world) answer(line string, args []string) ([]byte, error) {
 		}
 	}
 	switch {
-	case strings.Contains(line, " find /proc/sys/net/core "):
-		return []byte("/proc/sys/net/core/somaxconn:4096\n"), nil
+	case strings.Contains(line, " find /proc/sys/net "):
+		return []byte("/proc/sys/net/core/somaxconn:" + map[string]string{"--net=/var/run/netns/cni-a": "4096", "--net=/var/run/netns/cni-b": "512"}[args[0]] + "\n"), nil
 	case strings.HasPrefix(line, "runc ") && slices.Contains(args, "pause"):
 		w.paused[last] = true
 	case strings.HasPrefix(line, "runc ") && slices.Contains(args, "resume"):
