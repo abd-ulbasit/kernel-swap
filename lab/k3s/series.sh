@@ -22,10 +22,11 @@ done
 for x in "${todo[@]}"; do
   case $x in
     cut:*) IFS=: read -r _ step delay <<< "$x"; RAW=$O/raw-cuts CSV=$O/cuts.csv "${CUT:-$H/cut.sh}" "$step" "${delay:-0}" || bad=1;;
-    use) RAW=$O/raw-plain "$H/prepcut.sh" nothing || bad=1;;
+    use) RAW=$O/raw-plain "$H/quickcut.sh" nothing || bad=1;;
     never) mkdir -p "$O/raw-use"; f=$O/raw-use/$(find "$O/raw-use" -type f | wc -l | tr -d " ").txt; "${VM:-$H/../vm.sh}" ssh "bash /root/use.sh" 2>&1 | tee "$f"; [ "${PIPESTATUS[0]}" = 0 ] || bad=1;;
+    odd) RAW=$O/raw-plain "$H/quickcut.sh" half || bad=1;;
     odd*) mkdir -p "$O/raw-odd"; f=$O/raw-odd/$(find "$O/raw-odd" -type f | wc -l | tr -d " ").txt; name=${x#odd}; "${ODD:-$H/odd.sh}" "${name#:}" 2>&1 | tee "$f"; [ "${PIPESTATUS[0]}" = 0 ] || bad=1;;
-    plain) RAW=$O/raw-plain "$H/prepcut.sh" tool || bad=1;;
+    plain) RAW=$O/raw-plain "$H/quickcut.sh" tool || bad=1;;
     *) RAW=$O/raw-k3s CSV=$O/k3s.csv "${RUN:-$H/run.sh}" "$x" || bad=1;;
   esac
 done
