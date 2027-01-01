@@ -36,6 +36,14 @@ class Test(unittest.TestCase):
     def test_ways_under_load_are_rows_of_their_own(self):
         self.write("k3s.csv", K3S, ["x86_64-busy-1 swap ok a>b 0-3 9 5 1 11 9", "x86_64-busy-reboot-1 reboot ok a>a 0-3 0 0  22 9", "x86_64-busy-kexec-1 kexec ok a>b 0-3 0 0  33 9", "x86_64-reboot-1 reboot ok a>a 0-3 0 0  44 9"])
         for text in (table.k3s(), table.short()): self.assertEqual([(l.split(" | ")[1], l.split(" | ")[5]) for l in text.splitlines()[2:]], [(table.WAYS[w], n) for w, n in (("reboot", "44.0"), ("busy-reboot", "22.0"), ("busy-kexec", "33.0"), ("busy", "11.0"))])
+    def test_the_word_follows_the_rule(self):
+        "docs/FINAL-SERIES.md: the slowest swap against the quickest reboot, good or bad, and a run that never came back is slower than all"
+        inf = float("inf")
+        for swaps, others, n, word in (([10, 20], [30, 21], 2, "quicker"), ([10, 21], [21, 30], 1, "not quicker"), ([10, 11, 30], [20, 25], 2, "often quicker"), ([10, 11, inf], [20], 2, "often quicker"), ([10, 30], [20], 1, "not quicker"), ([30], [20], 0, "not quicker"), ([10], [inf], 1, "quicker")): self.assertEqual(table.word(swaps, others), (n, word), (swaps, others))
+        self.write("k3s.csv", K3S, ["x86_64-swap-1 swap ok a>b 0-3 9 5 1 10 9", "x86_64-swap-2 swap slow a>b 0-3 9 5 1 95 9", "x86_64-swap-3 swap gone a>b 0-3 9 5 1  9", "x86_64-reboot-1 reboot ok a>a 0-3 0 0  40 9", "x86_64-reboot-2 reboot bad a>a 0-3 0 0  30 9", "x86_64-kexec-1 kexec ok a>b 0-3 0 0  99 9", "x86_64-busy-1 swap ok a>b 0-3 9 5 1 50 9", "x86_64-busy-reboot-1 reboot ok a>a 0-3 0 0  60 9", "aarch64-swap-1 swap ok a>b 0-3 9 5 1 1 9"])
+        with open(os.path.join(table.R, "k3s.csv"), "a", newline="") as h: csv.writer(h).writerow([*"x86_64-reboot-3 reboot ok a>a 0-3 0 0  5 9".split(" "), "older"])
+        text = table.rule(); self.assertEqual(len(text.splitlines()), 5); self.assertNotIn("aarch64", text)
+        self.assertEqual(text.splitlines()[2:], ["| without load | reboot | 10.0 to 95.0, and 1 without a time, which counts as slowest | 30.0 to 40.0 | 1 of 3 | **not quicker** |", "| without load | `kexec` | 10.0 to 95.0, and 1 without a time, which counts as slowest | 99.0 | 2 of 3 | **often quicker** |", "| under load, others | reboot | 50.0 | 60.0 | 1 of 1 | **quicker** |"])
     def test_four_kept_of_four_is_not_a_lost_one(self):
         rows = lambda *n: [dict(held_same=str(i)) for i in n]
         self.assertEqual(table.held(rows(4, 5, 5)), "5 of 5, in 1 older run 4 of 4"); self.assertEqual(table.held(rows(4, 4)), "in 2 older runs 4 of 4"); self.assertEqual(table.held(rows(0)), "0 of 5"); self.assertEqual(table.held([]), "")

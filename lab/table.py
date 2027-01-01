@@ -1,5 +1,5 @@
 # Writes the result tables into a document from the CSV files, each between "<!-- NAME -->" and "<!-- end -->". So no number is typed by hand.
-# NAME: table (one program), k3s and short (the whole command on a k3s node), cuts (power cuts), bad (every run that was not good).
+# NAME: table (one program), k3s and short (the whole command on a k3s node), rule (may a swap be called quicker?), cuts (power cuts), bad (every run that was not good).
 # k3s, short and cuts show the runs of one version of the tool, VERSION. k3s_earlier and cuts_earlier show all others, each version in rows of its own, so no run disappears and no number mixes versions or processors.
 # usage: table.py <document> [check]
 # check: fail if the document is not up to date
@@ -67,6 +67,21 @@ def k3s(ways=WAYS, earlier=False):
         out.append(lead(rs[0], earlier) + f"| {cpu} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(pods) + ' of 9' if ok else ''} | {held(ok)} | {refused(rs)} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def k3s_earlier(): return k3s(earlier=True)
+NEVER = float("inf")
+def word(swaps, others):
+    "the rule of docs/FINAL-SERIES.md: how many swaps were below the quickest of the others, and what may be said"
+    q = min(others); n = sum(t < q for t in swaps); return n, "quicker" if n == len(swaps) else "often quicker" if 2 * n > len(swaps) else "not quicker"
+def times(w): return [float(r["outage_s"]) if r["outage_s"] else NEVER for r in chosen("k3s.csv", False) if arch(r) == "x86_64" and way(r) == w]
+def said(ts):
+    v = sorted(t for t in ts if t < NEVER); lo, hi = (f"{v[0]:.1f}", f"{v[-1]:.1f}") if v else ("", "")
+    return (lo if lo == hi else f"{lo} to {hi}") + (f", and {len(ts) - len(v)} without a time, which counts as slowest" if len(v) < len(ts) else "")
+def rule():
+    out = header(["Swaps", "Against", "A swap refused new clients for (s)", "The other (s)", "Swaps below the quickest of the others", "Word"], False)
+    for name, s, load in (("without load", "swap", ""), ("under load, right after a change without load", "busy-after", "busy-"), ("under load, others", "busy", "busy-")):
+        for o in ("reboot", "kexec"):
+            a, b = times(s), times(load + o)
+            if a and b: n, w = word(a, b); out.append(f"| {name} | {WAYS[o].split(',')[0].replace('normal ', '')} | {said(a)} | {said(b)} | {n} of {len(a)} | **{w}** |")
+    return "\n".join(out)
 def bad():
     out = ["| Run | What the judge said |", "|---|---|"]
     for table, raw in (("k3s.csv", "raw-k3s"), ("cuts.csv", "raw-cuts")):
@@ -81,7 +96,7 @@ def cuts(earlier=False):
         out.append(lead(rs[0], earlier) + f"| {cpu} | {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def fill(old):
-    new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|short|bad|cuts|cuts_earlier) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)
+    new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|short|rule|bad|cuts|cuts_earlier) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)
     if n == 0: sys.exit("the document has no table mark")
     return new
 if __name__ == "__main__":
