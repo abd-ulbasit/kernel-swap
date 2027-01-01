@@ -1,0 +1,116 @@
+[   23.231606] lab k3s[767]: E0101 05:06:22.311968     767 controller.go:157] "Unhandled Error" err=<
+[   23.231606] lab k3s[767]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: error trying to reach service: proxy error from 127.0.0.1:6443 while dialing 10.42.0.23:10250, code 502: 502 Bad Gateway
+[   23.231606] lab k3s[767]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   23.231606] lab k3s[767]:  > logger="UnhandledError"
+[   23.231721] lab k3s[767]: E0101 05:06:22.312085     767 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   23.231746] lab k3s[767]: W0101 05:06:22.312103     767 handler_proxy.go:100] no RequestInfo found in the context
+[   23.231799] lab k3s[767]: E0101 05:06:22.312155     767 controller.go:113] "Unhandled Error" err=<
+[   23.231799] lab k3s[767]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   23.231799] lab k3s[767]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   23.231799] lab k3s[767]:  > logger="UnhandledError"
+[   23.233688] lab k3s[767]: I0101 05:06:22.313981     767 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   23.235937] lab k3s[767]: time="2027-01-01T05:06:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml\"" object=kube-system/resource-reader reason=ApplyingManifest type=Normal
+[   23.242652] lab k3s[767]: time="2027-01-01T05:06:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml\"" object=kube-system/resource-reader reason=AppliedManifest type=Normal
+[   23.246781] lab k3s[767]: time="2027-01-01T05:06:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=ApplyingManifest type=Normal
+[   23.297491] lab k3s[767]: I0101 05:06:22.377805     767 shared_informer.go:531] "Caches are synced"
+[   23.329375] lab k3s[767]: I0101 05:06:22.409633     767 shared_informer.go:531] "Caches are synced"
+[   23.348339] lab k3s[767]: time="2027-01-01T05:06:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=AppliedManifest type=Normal
+[   23.354603] lab k3s[767]: time="2027-01-01T05:06:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=ApplyingManifest type=Normal
+[   23.362691] lab k3s[767]: time="2027-01-01T05:06:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[   23.364880] lab k3s[767]: I0101 05:06:22.445169     767 shared_informer.go:531] "Caches are synced"
+[   23.367442] lab k3s[767]: time="2027-01-01T05:06:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[   23.371924] lab k3s[767]: time="2027-01-01T05:06:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[   23.429648] lab k3s[767]: I0101 05:06:22.509939     767 shared_informer.go:531] "Caches are synced"
+[   23.429648] lab k3s[767]: I0101 05:06:22.509981     767 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[   23.429648] lab k3s[767]: I0101 05:06:22.509987     767 garbagecollector.go:169] "Proceeding to collect garbage"
+[   24.564445] lab k3s[767]: E0101 05:06:23.644572     767 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   25.062169] lab k3s[767]: W0101 05:06:24.142473     767 manager.go:1079] Failed to process watch event {EventType:0 Name:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-poda442ae68_9027_4faf_9fd2_4572a77c9a6f.slice/cri-containerd-f9c6453dbce3074bcb2b2ecc5561b6b68c3ef24728dae52fd23effa794dc9a37.scope WatchSource:0}: not found: rpc error: code = NotFound desc = task f9c6453dbce3074bcb2b2ecc5561b6b68c3ef24728dae52fd23effa794dc9a37 not found
+[   25.915568] lab k3s[767]: I0101 05:06:24.995864     767 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   25.916639] lab k3s[767]: I0101 05:06:24.996861     767 server.go:177] "Pod update broadcasted" podUID="15f3bfad-5e78-4da0-a300-fe2ab25a7425" type="MODIFIED"
+[   25.930277] lab k3s[767]: I0101 05:06:25.010543     767 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   25.950506] lab k3s[767]: time="2027-01-01T05:06:25Z" level=info msg="Event occurred" apiVersion=v1 fieldPath= kind=Service logger=service-lb-controller message="Updated LoadBalancer with new IPs: [192.168.127.2] -> [192.168.127.2]" object=kube-system/traefik reason=UpdatedLoadBalancer type=Normal
+[   25.989479] lab k3s[767]: I0101 05:06:25.069783     767 server.go:177] "Pod update broadcasted" podUID="8ed7441a-5c8b-4271-96ad-118c64a9f272" type="MODIFIED"
+[   26.302388] lab k3s[767]: time="2027-01-01T05:06:25Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:60382: dial tcp 10.42.0.23:10250: connect: no route to host"
+[   26.303087] lab k3s[767]: E0101 05:06:25.383363     767 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   26.304182] lab k3s[767]: I0101 05:06:25.383785     767 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   26.304182] lab k3s[767]: W0101 05:06:25.383704     767 handler_proxy.go:100] no RequestInfo found in the context
+[   26.304182] lab k3s[767]: E0101 05:06:25.383983     767 controller.go:157] "Unhandled Error" err=<
+[   26.304182] lab k3s[767]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   26.304182] lab k3s[767]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   26.304182] lab k3s[767]:  > logger="UnhandledError"
+[   26.304182] lab k3s[767]: E0101 05:06:25.383757     767 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   26.304785] lab k3s[767]: E0101 05:06:25.385129     767 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   26.698744] lab k3s[767]: I0101 05:06:25.779059     767 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   26.699479] lab k3s[767]: I0101 05:06:25.779791     767 server.go:177] "Pod update broadcasted" podUID="5b5b4530-de4b-463d-b35d-f1d3550fa64a" type="MODIFIED"
+[   27.304880] lab k3s[767]: W0101 05:06:26.385185     767 handler_proxy.go:100] no RequestInfo found in the context
+[   27.304880] lab k3s[767]: W0101 05:06:26.385276     767 handler_proxy.go:100] no RequestInfo found in the context
+[   27.305527] lab k3s[767]: E0101 05:06:26.385304     767 controller.go:113] "Unhandled Error" err=<
+[   27.305527] lab k3s[767]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   27.305527] lab k3s[767]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   27.305527] lab k3s[767]:  > logger="UnhandledError"
+[   27.305527] lab k3s[767]: I0101 05:06:26.385324     767 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   27.305527] lab k3s[767]: E0101 05:06:26.385310     767 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   27.306576] lab k3s[767]: I0101 05:06:26.386888     767 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   28.565045] lab k3s[767]: E0101 05:06:27.645323     767 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   29.676744] lab k3s[767]: I0101 05:06:28.757023     767 server.go:177] "Pod update broadcasted" podUID="7e08ad62-ab9d-4b0f-9efb-cad76fd60b2e" type="MODIFIED"
+[   30.222057] lab k3s[767]: I0101 05:06:29.302357     767 server.go:177] "Pod update broadcasted" podUID="7e08ad62-ab9d-4b0f-9efb-cad76fd60b2e" type="MODIFIED"
+[   38.159128] lab k3s[767]: I0101 05:06:37.238900     767 server.go:177] "Pod update broadcasted" podUID="f42fbe2e-12e2-4745-a4df-bcced8321a69" type="MODIFIED"
+[   38.242225] lab k3s[767]: I0101 05:06:37.320840     767 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[   40.551251] lab k3s[767]: I0101 05:06:39.631541     767 server.go:177] "Pod update broadcasted" podUID="a442ae68-9027-4faf-9fd2-4572a77c9a6f" type="MODIFIED"
+[   40.609217] lab k3s[767]: I0101 05:06:39.689511     767 server.go:177] "Pod update broadcasted" podUID="a442ae68-9027-4faf-9fd2-4572a77c9a6f" type="MODIFIED"
+127.52 step check
+128.89 step note
+128.90 step weights
+130.31 step images
+130.35 step load
+131.22 step begin-work
+131.24 step stop-k3s
+134.22 step hold
+134.24 step reread
+135.42 step facts
+136.33 step save
+138.13 step seal
+146.94 step jump
+6.06 step early-hold
+7.12 step boot-hold
+7.15 step read-plan
+9.66 step mark-used
+9.67 step modules
+9.77 step settings
+9.78 step state
+9.79 step flannel
+9.80 step mounts
+9.95 step tmpfs
+10.00 step binds
+10.00 step network
+10.75 step forwarding
+10.75 step iptables
+10.88 step conntrack
+10.92 step sandboxes
+11.37 step pod-settings
+11.51 step containers
+12.57 step cgroups
+12.82 step wake
+12.82 step compare
+13.13 ok
+13.14 step end-work
+13.14 step wait-address
+13.16 step open
+13.17 step nudge
+13.38 nudged 6 ends of connections
+13.39 step mark-done
+13.40 step delete
+13.46 step record
+13.48 step close-pipes
+13.53 step discard
+13.58 step delete
+158.42 step hold-off
+7.13 step read-plan
+7.14 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+7.15 step open
+7.66 step discard
+183.01 step hold-off
+7.11 step read-plan
+7.11 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+7.12 step open
+7.64 step discard

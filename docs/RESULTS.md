@@ -96,7 +96,7 @@ Written by [lab/table.py](../lab/table.py) from [k3s.csv](../results/k3s.csv), j
 One client writes to Postgres all the time and notes every commit that the database confirmed. Then the virtual machine is killed when the tool begins a step. After the restart every pod must be a new one and ready, nothing of the swap may be left, and every confirmed commit must be there.
 
 - **What proves that no image was used twice** is that every container is a new one and that no image is left. The database alone does not prove it: in these runs hardly anything was written between the save and the cut, so an old image would still hold every confirmed row. Only the runs `after` wrote for 20 s in between, and there the images were gone already.
-- **Ten steps were not tested this way:** `check`, `note`, `weights`, `images`, `load`, `begin-work`, `stop-k3s`, `hold`, `reread` and `facts`, all before the save. Nor was `discard`, the clean-up at every start of k3s.
+- **Nine steps were not tested this way:** `note`, `weights`, `images`, `load`, `begin-work`, `stop-k3s`, `hold`, `reread` and `facts`, all before the save. `check` was cut once, with version `86612a9`. Nor was `discard`, the clean-up at every start of k3s.
 - `containers` with 2 s came too late both times, because bringing the containers back took only 1.1 s, and 0.8 s in the older run. The power went 0.1 s after `nudge` had begun in [this one](../results/raw-cuts/x86_64-containers-2-2), and 0.7 s after the end of the swap in [the older one](../results/raw-cuts/x86_64-containers-2-1).
 - A killed virtual machine is milder than a real power cut. It does not lose what the disk had accepted and not yet made safe.
 
@@ -146,7 +146,7 @@ One client writes to Postgres all the time and notes every commit that the datab
 
 ### Other versions
 
-The same two tables for all runs of other versions. `earlier` are those before commit `8a129e0`, `c982184`, `86612a9` and `6839aac` came after it, in this order. Runs 21 to 24 of ARM are not newer than the others: they come from the first hour on that machine, and were added later for the sake of completeness. Do not compare the rows of `earlier` with each other:
+The same two tables for all runs of other versions. `earlier` are those before commit `8a129e0`, `c982184`, `86612a9`, `6839aac`, `bdfe3b6` and `bb37f27` came after it, in this order. Runs 21 to 24 of ARM are not newer than the others: they come from the first hour on that machine, and were added later for the sake of completeness. Do not compare the rows of `earlier` with each other:
 
 - Reboots and kexecs 1 to 3 ran with eight pods and three open connections, before the pod with 500 MiB was there. An older judge looked at them.
 - In reboots and kexecs 4 to 6 the machine waited 45 s for that pod, which did not end when told to ([finding](FINDINGS.md)). So they look worse than they should.
@@ -187,6 +187,16 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | `6839aac` | x86_64 | **swap** while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 67.3 | 69.1 | 78.5 |
 | `6839aac` | x86_64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.4 | 3.5 | 13.6 |
 | `6839aac` | x86_64 | one pod cannot be saved: the disk is full | 4 of 4 | 9 of 9 | 5 of 5 | 1.2 to 6.0 | 1.8 to 8.0 | 7.6 to 12.2 |
+| `bdfe3b6` | x86_64 | normal reboot | 1 of 1 | 0 of 9 | 0 of 5 | 47.7 |  | 52.2 |
+| `bdfe3b6` | x86_64 | `kexec`, nothing saved | 1 of 1 | 0 of 9 | 0 of 5 | 48.4 |  | 51.5 |
+| `bdfe3b6` | x86_64 | **swap** | 2 of 2 | 9 of 9 | 5 of 5 | 16.8 | 18.4 to 19.2 | 22.6 to 23.0 |
+| `bdfe3b6` | x86_64 | **swap** while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 86.7 | 88.1 | 97.4 |
+| `bdfe3b6` | x86_64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 3.6 | 3.5 | 12.2 |
+| `bdfe3b6` | x86_64 | one pod cannot be saved: CRIU is killed | 0 of 1 |  |  |  |  |  |
+| `bdfe3b6` | x86_64 | one pod cannot be saved: the disk is full | 2 of 2 | 9 of 9 | 5 of 5 | 2.4 to 4.8 | 3.3 to 6.7 | 9.3 to 10.8 |
+| `bb37f27` | x86_64 | reboot while eight programs write to the disk | 1 of 1 | 0 of 9 | 0 of 5 | 50.4 |  | 52.6 |
+| `bb37f27` | x86_64 | `kexec` while eight programs write to the disk | 1 of 1 | 0 of 9 | 0 of 5 | 46.4 |  | 48.8 |
+| `bb37f27` | x86_64 | **swap** while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 27.7 | 30.2 | 38.9 |
 <!-- end -->
 
 <!-- cuts_earlier -->
@@ -236,6 +246,10 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | `86612a9` | x86_64 | none: `kill -9` of the tool at `containers` | 0 | 1 of 1 | 476 | 84.5 |
 | `86612a9` | aarch64 | `mark-done`, after the database wrote on for a while | 12 | 1 of 2 | 681 | 46.8 |
 | `86612a9` | aarch64 | `nudge`, after the database wrote on for a while | 12 | 1 of 1 | 661 | 42.1 |
+| `bdfe3b6` | x86_64 | `seal` | 0 | 1 of 1 | 432 | 43.3 |
+| `bdfe3b6` | x86_64 | `network` | 0 | 1 of 1 | 395 | 41.2 |
+| `bdfe3b6` | x86_64 | `after`: a finished swap | 20 | 1 of 1 | 1141 | 43.8 |
+| `bdfe3b6` | x86_64 | `mark-done`, after the database wrote on for a while | 12 | 1 of 1 | 977 | 39.5 |
 <!-- end -->
 
 On x86 a plain `kexec -e` on a busy disk [did not hang](../results/plain.csv) in the one try that jumped. On ARM it hung in 3 of 3 ([finding](FINDINGS.md)).
@@ -285,6 +299,7 @@ One fault of the older build could not be shown this way. It brought the semapho
 | [aarch64-swap-22](../results/raw-k3s/aarch64-swap-22) | memory: new connections [] |
 | [aarch64-swap-23](../results/raw-k3s/aarch64-swap-23) | memory checksum not good before and after; held connections [] |
 | [aarch64-swap-24](../results/raw-k3s/aarch64-swap-24) | no clients |
+| [x86_64-fail-save-3](../results/raw-k3s/x86_64-fail-save-3) | the tool does not report a failed save: {'When': '2027-01-01T04:43:58.298700252Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; the client watched only 66.4 s after the pods were ready |
 | [x86_64-containers-2-1](../results/raw-cuts/x86_64-containers-2-1) | the label says containers, but the swap had reached delete |
 | [x86_64-iptables-0-2](../results/raw-cuts/x86_64-iptables-0-2) | after: coredns says 10.43.0.1, traefik 000 |
 | [x86_64-containers-2-2](../results/raw-cuts/x86_64-containers-2-2) | the label says containers, but the swap had reached nudge |
@@ -305,6 +320,7 @@ The others were the lab, or are not explained:
 - *aarch64-swap-1* also, *aarch64-kill-seal-1*, *aarch64-swap-5* and *-6*: the client's last question for the checksum of the 500 MiB had 5 s, too little on this busy Mac. It has 60 s since. In the same runs the connections answered slowly several times.
 - *aarch64-busy-1*: every pod was the same and every connection lived, but the clients waited 101 to 104 s, above the judge's limit. From the pause to the jump took 50 s, because eight programs wrote to the same slow disk as the images.
 - *aarch64-swap-2*: it began while the test pod was being replaced, so two of them were there before.
+- *x86_64-fail-save-3*: the lab did not break anything, so the swap just went well. It looked for CRIU only after the step had begun, and this save took 1.25 s. The tool now stands still until the lab looks.
 - *x86_64-full-seal-1* to *-3* of `6839aac` are good, but the judge of that hour said no. The disk was full after the save, the tool said so and woke the pods. The judge knew only the message of a failed save. It wants the one about the disk since.
 - *aarch64-fail-save-1* and *x86_64-kill-stop-k3s-1*: the tool did what it should. The judge wanted to see a gap in the answers, and there was none, because the tool gave up before or just after it paused the pods. The judge now takes the tool's own report, or the count of programs that were killed, as the proof. The ARM run would still not be good: all five connections stood still for 1.5 s once more, in the seconds when the lab collected its last facts.
 - *aarch64-swap-8*: all five connections stood still for 1.3 s once more, two minutes after the swap. My own tests ran on the Mac at that moment, and the lab had begun to collect its last facts 6 s before. Which of the two was the cause is not proven. The client now notes when its own computer stands still.
@@ -312,7 +328,7 @@ The others were the lab, or are not explained:
 - *aarch64-kill-save-2*: two connections were slow once more. Not explained.
 - *x86_64-fail-save-1* and *aarch64-fail-save-3*: the lab killed CRIU with `kill -9` while its code was inside a program, and that program died. k3s started its container again. The other eight pods went on. The README names this case.
 - *aarch64-fail-save-2*, *aarch64-full-save-1*, *x86_64-kill-hold-2*: faults of the lab. A leftover unit, a wrong count, and a kill that came too late.
-- *x86_64-reboot-10* was in this list until the judge was changed on 1 January 2027. It was an ordinary reboot, and every service was back after 64.2 s at most. At 133.5 s one attempt to reach Valkey failed, and the next one 1.2 s later worked. Not explained. A second short failure counts as a fault only where the pods should live on, and the longest single outage is now the number in the table.
+- *x86_64-reboot-10* was in this list until the judge was changed on 1 January 2027. It was an ordinary reboot, and every service was back 55.3 s after the command at most. At 124.6 s one attempt to reach Valkey failed, and the next one 1.2 s later worked. Not explained. A second short failure counts as a fault only where the pods should live on, and the longest single outage is now the number in the table.
 - *x86_64-iptables-0-2*: every pod was new and ready and no write was lost, but Traefik did not answer when the lab took its last look. That look came as soon as the pods were ready. The lab waits for Traefik since.
 - *x86_64-containers-2-1* and *-2-2*: cuts that came too late for their step, see [above](#the-power-goes-in-the-middle).
 - *aarch64-wrote-mark-done-12-1*: the lab stopped the tool too late, when it had begun to delete the images. Such a cut proves nothing about images that are still there. The lab now waits until the tool stands still at the right step.

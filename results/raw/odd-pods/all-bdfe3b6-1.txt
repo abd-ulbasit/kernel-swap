@@ -1,0 +1,45 @@
+run 53089752370, 7.2.11-300.fc45.x86_64 x86_64 2fd864d46c55 
+pod/odd-memory created
+pod/odd-pinned created
+pod/odd-lock created
+pod/odd-semaphore created
+pod/odd-settings created
+service/odd-talk created
+pod/odd-talk-a created
+pod/odd-talk-b created
+pod/odd-once created
+pod/odd-semaphore created
+odd-lock	owner	containerd://00c05d1c8aa6e136dee3eabfbe63725ab0bc7a9e0a5c38d2303e9927197e3be4	0	true
+odd-lock	taker	containerd://37a2546b90b4f0c4994f960b913c60b38e9f2fd75353d0e3e9b6e8886fb85c90	0	true
+odd-memory	app	containerd://e0ed2d14549c2c4ead5b8ab023c40431c0347a668fbec3225d29500dba11e263	0	true
+odd-once	app	containerd://907f7028307dea910070888f6c5c1cbff5ada8595d289fc59be59a62c7cf46c9	0	true
+odd-pinned	app	containerd://9b0e4cc32ec240ef31411386c25547e26251f2716dc4c45e01c6bbefe1b1484b	0	true
+odd-semaphore	app	containerd://91f60dfe6b3d8a49f8de5ca2ecba7eb1091bfe5334f45d00c20e6421c78fb536	0	true
+odd-semaphore	helper	containerd://4aac22307037df144462e9fcf81ddb23eca69185803ba44d1371eb1b30976466	0	true
+odd-semaphore	helper2	containerd://3e228fd39c7827ba40246c8ecaac7fb77e1845d4ec75c00ce275ee1e37afc78a	0	true
+odd-settings	app	containerd://4fd2cc77f3bb9983eab6a52a16023d1cf498cce513a2ed0f5a29e9f1732aa667	0	true
+odd-talk-a	app	containerd://34468505cad54ce0730cd477aca79858cba2980da18dde168c4a11224b9375e1	0	true
+odd-talk-b	app	containerd://b9e09a34d5680ee7ea08e02efab6e0feaf87fd626457ac7218586cff543043e2	0	true
+ok   the tool says ok, but 1 of the programs ended right after the restore
+ok   another kernel, 7.3.11-300.fc45.x86_64
+ok   odd-lock owner: 52 7.3.11-300.fc45.x86_64 ok
+ok   odd-lock taker ran first at 12.92 s, and all were back at 12.91 s
+ok   odd-lock taker: 51 7.3.11-300.fc45.x86_64 ok
+ok   odd-memory app: 53 7.3.11-300.fc45.x86_64 ok
+ok   odd-once/container/app ended by itself after it was restored
+ok   odd-pinned app: 55 7.3.11-300.fc45.x86_64 ok
+ok   odd-semaphore app: 49 7.3.11-300.fc45.x86_64 ok
+ok   odd-semaphore helper: 51 7.3.11-300.fc45.x86_64 ok
+ok   odd-semaphore helper2: 51 7.3.11-300.fc45.x86_64 ok
+ok   odd-settings app: 54 7.3.11-300.fc45.x86_64 ok
+ok   odd-talk-a heard the other 150 times after the traffic was open, the longest silence was 2.5 s
+ok   odd-talk-a app: 48 7.3.11-300.fc45.x86_64 ok
+ok   odd-talk-b heard the other 150 times after the traffic was open, the longest silence was 2.5 s
+ok   odd-talk-b app: 48 7.3.11-300.fc45.x86_64 ok
+log  11.05 step containers
+log  12.91 step wake
+log  12.92 step compare
+log  13.62 step open
+log  13.65 step nudge
+log  13.89 nudged 1 ends of connections
+log  13.90 step mark-done
