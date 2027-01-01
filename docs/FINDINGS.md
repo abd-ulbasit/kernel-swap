@@ -136,7 +136,7 @@ On a quiet disk it did not happen in any of our 105 earlier jumps.
 
 On the ARM machine an older version also jumped with a full disk. There the restore just fitted in, and then k3s threw pods out because the disk was full ([the run](../results/raw-k3s/aarch64-full-seal-1)).
 
-**What the tool does now:** the last thing before the jump is to ask each disk that pods write to for room. If there is not enough, the pods wake up and go on. The lab now keeps the tool waiting until the disk is full, so this cannot be a matter of luck any more.
+**What the tool does now:** the last thing before the jump is to ask each disk for room that the way back or a container can write to. The config of the container says which volumes and hostPaths those are. If there is not enough, the pods wake up and go on. The lab now keeps the tool waiting until the disk is full, so this cannot be a matter of luck any more.
 
 ## The order of kernel settings matters
 

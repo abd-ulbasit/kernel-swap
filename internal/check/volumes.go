@@ -2,10 +2,8 @@ package check
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -26,7 +24,7 @@ func volumeReasons(ctx context.Context, h *hostMounts, l node.Layout, n node.Nod
 	if err != nil {
 		return nil, err
 	}
-	config, err := configMounts(c)
+	config, err := node.ConfigMounts(c)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +34,7 @@ func volumeReasons(ctx context.Context, h *hostMounts, l node.Layout, n node.Nod
 		}
 		from := machinePath(config, m.Target)
 		if from != "" {
-			from = realPath(l, from)
+			from = node.RealPath(l, from)
 		}
 		why, err := h.reason(ctx, m, from)
 		if err != nil {
@@ -65,7 +63,7 @@ func readMountinfo(l node.Layout, path string) ([]node.Mount, error) {
 
 // movedVolumes finds volumes in another folder than the usual one of the kubelet. Nothing below it
 // is saved, and an empty folder would be mounted in place of each.
-func movedVolumes(p node.Pod, mounts []configMount) []string {
+func movedVolumes(p node.Pod, mounts []node.ConfigMount) []string {
 	var out []string
 	for _, m := range mounts {
 		if strings.Contains(m.Source, "/pods/"+p.UID+"/") && !strings.HasPrefix(m.Source, kubeletPods) {
@@ -73,22 +71,6 @@ func movedVolumes(p node.Pod, mounts []configMount) []string {
 		}
 	}
 	return out
-}
-
-type configMount struct{ Destination, Source string }
-
-// configMounts lists what the container's config.json says is mounted into it.
-func configMounts(c node.Container) ([]configMount, error) {
-	file := filepath.Join(c.Bundle, "config.json")
-	data, err := os.ReadFile(file)
-	if err != nil {
-		return nil, err
-	}
-	var config struct{ Mounts []configMount }
-	if err := json.Unmarshal(data, &config); err != nil {
-		return nil, fmt.Errorf("%s: %w", file, err)
-	}
-	return config.Mounts, nil
 }
 
 // remote reports whether a file system is served over a network or by a program.

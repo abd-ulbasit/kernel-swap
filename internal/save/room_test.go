@@ -3,6 +3,7 @@ package save
 import (
 	"errors"
 	"math"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -17,11 +18,50 @@ import (
 // the jump, and all pods started anew.
 func TestRoomForTheWayBack(t *testing.T) {
 	const upper = "/var/lib/rancher/k3s/agent/containerd/snapshots/7/fs"
-	n := node.Node{
-		Overlays: []node.Mount{{Options: "rw,lowerdir=/a:/b,upperdir=" + upper + ",workdir=/w"}, {Options: "ro,lowerdir=/a"}},
-		Binds:    []node.Mount{{Source: "/dev/vdb", Target: "/var/lib/kubelet/pods/u/volumes/v"}, {Source: "tmpfs", Target: "/memory"}},
+	root := t.TempDir()
+	l, dir := node.Layout{Root: root}, filepath.Join(root, "var/lib/kernel-swap")
+	// Every disk here holds something that a pod or the way back can write to, apart from those called no-.
+	put(t, filepath.Join(root, "proc/self/mountinfo"), `1 0 0:1 /root / rw - btrfs /dev/vda2 rw
+2 1 0:2 / /upper rw - ext4 /dev/vdb rw
+3 1 0:3 / /var/lib/kubelet/pods/u/volumes/v rw - ext4 /dev/vdc rw
+4 1 0:4 / /mnt/data rw - ext4 /dev/vdd rw
+5 1 0:5 / /mnt/linked rw - ext4 /dev/vde rw
+6 1 0:6 / /mnt/shared rw - ext4 /dev/vdf rw
+7 1 0:7 / /tank rw - zfs tank/data rw
+8 1 0:8 / /var/lib/kubelet rw - ext4 /dev/vdi rw
+9 1 0:9 / /mnt/shared/below rw - ext4 /dev/vdj rw
+10 1 0:10 / /var/lib/kernel-swap rw - ext4 /dev/vdk rw
+20 1 0:20 / /no-memory rw - tmpfs tmpfs rw
+21 1 0:21 / /no-writing rw - ext4 /dev/vdg rw
+22 1 0:22 / /no-cd ro - iso9660 /dev/sr0 ro
+23 1 0:23 / /var/lib/kubelet/pods/u/volumes/no-local rw - ext4 /dev/vdh rw
+24 1 0:24 / /mnt/shared/no-cd ro - iso9660 /dev/sr1 ro
+25 1 0:25 / /mnt/shared/no-memory rw - tmpfs tmpfs rw
+`)
+	for _, folder := range []string{"upper/7", "mnt/data/pvc-1", "mnt/data/pvc-2", "mnt/linked/x", "mnt/shared", "tank", "no-memory/shm", "no-writing", "no-cd", "srv"} {
+		put(t, filepath.Join(root, folder, "file"), "")
 	}
-	l, dir := node.Layout{Root: "/host"}, t.TempDir()
+	must(t, os.Symlink("../mnt/linked", filepath.Join(root, "srv/link")))
+	bundle := func(name, mounts string) node.Container {
+		put(t, filepath.Join(root, name, "config.json"), `{"mounts": [`+mounts+`]}`)
+		return node.Container{ID: name, Bundle: filepath.Join(root, name)}
+	}
+	n := node.Node{
+		Overlays: []node.Mount{{Options: "rw,lowerdir=/a:/b,upperdir=" + upper + ",workdir=/w"}, {Options: "ro,lowerdir=/a"}, {Options: "upperdir=/upper/7"}},
+		Pods: []node.Pod{{Containers: []node.Container{
+			bundle("a", `{"destination": "/proc", "type": "proc", "source": "proc"},
+				{"destination": "/dev/shm", "source": "/no-memory/shm", "options": ["rbind", "rw"]},
+				{"destination": "/data", "source": "/mnt/data/pvc-1", "options": ["rbind", "rprivate", "rw"]},
+				{"destination": "/v", "source": "/var/lib/kubelet/pods/u/volumes/v", "options": ["rbind", "rw"]},
+				{"destination": "/local", "source": "/var/lib/kubelet/pods/u/volumes/no-local", "options": ["rbind", "ro"]},
+				{"destination": "/gone", "source": "/mnt/data/gone"},
+				{"destination": "/static", "source": "/no-writing", "options": ["rbind", "ro"]},
+				{"destination": "/cd", "source": "/no-cd", "options": ["rbind", "rw"]},
+				{"destination": "/shared", "source": "/mnt/shared", "options": ["rbind", "ro"]}`),
+			bundle("b", `{"destination": "/data", "source": "/mnt/data/pvc-2"}, {"destination": "/link", "source": "/srv/link/x", "options": ["rw"]},
+				{"destination": "/shared", "source": "/mnt/shared", "options": ["rw"]}, {"destination": "/tank", "source": "/tank"}`),
+		}}},
+	}
 	put(t, filepath.Join(dir, "images/c1/ghost-file-1.img"), strings.Repeat("x", 3<<20))
 	put(t, filepath.Join(dir, "images/c2/ghost-file-9.img"), strings.Repeat("x", 2<<20))
 	put(t, filepath.Join(dir, "images/c2/pages-1.img"), strings.Repeat("x", 9<<20)) // this goes back into memory
@@ -40,13 +80,16 @@ func TestRoomForTheWayBack(t *testing.T) {
 	if err := Room(l, n, dir); err != nil {
 		t.Errorf("just enough: %v", err)
 	}
-	want := []string{dir, "/host/var/lib/kubelet/pods", "/host" + upper, "/host/var/lib/kubelet/pods/u/volumes/v"}
+	want := []string{dir}
+	for _, path := range []string{"/var/lib/kubelet", "/", "/upper", "/mnt/data", "/var/lib/kubelet/pods/u/volumes/v", "/mnt/linked", "/mnt/shared", "/mnt/shared/below", "/tank"} {
+		want = append(want, l.Path(path)) // each disk once
+	}
 	if !slices.Equal(asked, want) {
 		t.Errorf("asked about %q", asked)
 	}
 	for _, path := range want {
 		free = map[string]uint64{path: need - 1}
-		if err := Room(l, n, dir); err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(err.Error(), "260 MB free") || !strings.Contains(err.Error(), "261 MB") {
+		if err := Room(l, n, dir); err == nil || !strings.Contains(err.Error(), "the disk of /"+strings.TrimPrefix(strings.TrimPrefix(path, root), "/")+" has") || !strings.Contains(err.Error(), "260 MB free") || !strings.Contains(err.Error(), "261 MB") {
 			t.Errorf("%s: %v", path, err)
 		}
 	}
@@ -55,8 +98,13 @@ func TestRoomForTheWayBack(t *testing.T) {
 	if err := Room(l, n, dir); !errors.Is(err, boom) {
 		t.Error(err)
 	}
-	if err := Room(l, n, filepath.Join(dir, "gone")); err == nil {
-		t.Error("no error without the images")
+	freeBytes = func(string) (uint64, error) { return need, nil }
+	for _, gone := range []string{"a/config.json", "proc/self/mountinfo", "var/lib/kernel-swap/images"} {
+		must(t, os.Rename(filepath.Join(root, gone), filepath.Join(root, "away")))
+		if err := Room(l, n, dir); err == nil {
+			t.Errorf("no error without %s", gone)
+		}
+		must(t, os.Rename(filepath.Join(root, "away"), filepath.Join(root, gone)))
 	}
 }
 

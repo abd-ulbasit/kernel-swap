@@ -13,7 +13,7 @@ import (
 // a file whose size changed, and these logs grow after the save: this tool writes to the kernel log
 // too, which a syslog program copies there. Only k3s writes below /var/log/pods and containers.
 func openLogs(h *hostMounts, l node.Layout, c node.Container) ([]string, error) {
-	mounts, err := configMounts(c)
+	mounts, err := node.ConfigMounts(c)
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +39,7 @@ func openLogs(h *hostMounts, l node.Layout, c node.Container) ([]string, error) 
 
 // machinePath turns a path as the container sees it into the machine's, by the mount with the longest
 // destination above it. "" if the file is on no mount, or is no path.
-func machinePath(mounts []configMount, file string) string {
+func machinePath(mounts []node.ConfigMount, file string) string {
 	var longest, out string
 	for _, m := range mounts {
 		to := path.Clean(m.Destination)

@@ -3,7 +3,9 @@ package save
 import (
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -32,8 +34,12 @@ func Room(l node.Layout, n node.Node, dir string) error {
 		return fmt.Errorf("add up the deleted files: %w", err)
 	}
 	need += spare
-	for _, folder := range written(l, n, dir) {
-		free, err := freeBytes(folder)
+	folders, err := written(l, n, dir)
+	if err != nil {
+		return fmt.Errorf("find the disks that are written to: %w", err)
+	}
+	for _, folder := range folders {
+		free, err := freeBytes(l.Path(folder))
 		if err != nil {
 			return fmt.Errorf("ask for the free room in %s: %w", folder, err)
 		}
@@ -44,22 +50,80 @@ func Room(l node.Layout, n node.Node, dir string) error {
 	return nil
 }
 
-// written lists folders on every disk that pods write to: their volumes and the top layers of containers.
-func written(l node.Layout, n node.Node, dir string) []string {
-	folders := []string{dir, l.KubeletPods()}
+// disks collects one folder for each disk.
+type disks struct {
+	all     []node.Mount
+	folders []string
+	seen    map[string]bool
+}
+
+// written lists a folder on every disk that the way back or a pod can write to.
+func written(l node.Layout, n node.Node, dir string) ([]string, error) {
+	data, err := os.ReadFile(l.Path("/proc/self/mountinfo"))
+	if err != nil {
+		return nil, err
+	}
+	all, err := node.ParseMountinfo(data)
+	if err != nil {
+		return nil, err
+	}
+	own, err := filepath.Rel(l.Path("/"), dir)
+	if err != nil {
+		return nil, err
+	}
+	d := disks{all: all, seen: map[string]bool{}}
+	d.add(node.Under(all, "/"+own))
+	d.add(node.Under(all, "/var/lib/kubelet/pods"))
 	for _, m := range n.Overlays {
 		for _, o := range strings.Split(m.Options, ",") {
 			if upper, ok := strings.CutPrefix(o, "upperdir="); ok {
-				folders = append(folders, l.Path(upper))
+				d.add(node.Under(all, upper))
 			}
 		}
 	}
-	for _, m := range n.Binds {
-		if strings.HasPrefix(m.Source, "/dev/") {
-			folders = append(folders, l.Path(m.Target))
+	for _, p := range n.Pods {
+		for _, c := range p.Containers {
+			if err := d.volumes(l, c); err != nil {
+				return nil, err
+			}
 		}
 	}
-	return folders
+	return d.folders, nil
+}
+
+// volumes adds the disks of a container's volumes. What the kubelet mounted does not say enough: a hostPath
+// is not there, and a volume that the container only reads is writable there.
+func (d *disks) volumes(l node.Layout, c node.Container) error {
+	mounts, err := node.ConfigMounts(c)
+	if err != nil {
+		return err
+	}
+	for _, m := range mounts {
+		if m.ReadOnly() {
+			continue
+		}
+		source := node.RealPath(l, m.Source)
+		on := node.Under(d.all, source)
+		for _, m := range d.all { // a hostPath brings along what is mounted in it
+			if (m == on || node.Inside(m.Target, source)) && canFill(m) {
+				d.add(m)
+			}
+		}
+	}
+	return nil
+}
+
+// canFill leaves out file systems in memory, which are made again, and a CD, which is always full.
+func canFill(m node.Mount) bool {
+	return (strings.HasPrefix(m.Source, "/dev/") || m.Type == "zfs") && !slices.Contains(strings.Split(m.Options, ","), "ro")
+}
+
+// add notes the mount's own folder, because a folder in it may be gone.
+func (d *disks) add(m node.Mount) {
+	if !d.seen[m.Device] {
+		d.seen[m.Device] = true
+		d.folders = append(d.folders, m.Target)
+	}
 }
 
 // deletedFiles adds up what CRIU saved of files that are in no folder any more.

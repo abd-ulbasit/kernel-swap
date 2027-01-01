@@ -4,41 +4,14 @@ import (
 	"context"
 	"fmt"
 	"path"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
-// realPath follows links as the mount of a container did. A path that is gone stays as it is.
-func realPath(l node.Layout, file string) string {
-	root, err := filepath.EvalSymlinks(l.Path("/"))
-	if err != nil {
-		return file
-	}
-	real, err := filepath.EvalSymlinks(l.Path(file))
-	if err != nil {
-		return file
-	}
-	return path.Join("/", strings.TrimPrefix(real, root))
-}
-
-// inside reports whether file is dir or something in it.
-func inside(file, dir string) bool {
-	return file == dir || strings.HasPrefix(file, strings.TrimSuffix(dir, "/")+"/")
-}
-
 // under is the mount of the machine that a path lies on. Of two at one place the later one is on top.
-func (h *hostMounts) under(file string) node.Mount {
-	var out node.Mount
-	for _, m := range h.all {
-		if inside(file, m.Target) && len(m.Target) >= len(out.Target) {
-			out = m
-		}
-	}
-	return out
-}
+func (h *hostMounts) under(file string) node.Mount { return node.Under(h.all, file) }
 
 // origin is where a path really is, if the kubelet bound a folder there for a subPath. The plan makes
 // such a bind again from its source.
@@ -58,14 +31,14 @@ func (h *hostMounts) diskBack(ctx context.Context, m node.Mount, from string) (b
 	if from != "" {
 		on := h.under(h.origin(from))
 		// Something else was mounted there since. The container would find that after the jump.
-		if on.Device != m.Device || !inside(m.Root, on.Root) {
+		if on.Device != m.Device || !node.Inside(m.Root, on.Root) {
 			return false, nil
 		}
 		return h.atBoot(ctx, on.Target)
 	}
 	found := false
 	for _, on := range h.all {
-		if _, bound := h.binds[on.Target]; bound || on.Device != m.Device || !inside(m.Root, on.Root) {
+		if _, bound := h.binds[on.Target]; bound || on.Device != m.Device || !node.Inside(m.Root, on.Root) {
 			continue
 		}
 		if back, err := h.atBoot(ctx, on.Target); !back || err != nil {

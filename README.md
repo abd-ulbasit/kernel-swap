@@ -68,8 +68,10 @@ Every finished run on a k3s node, also the bad ones and those of other versions,
 - **Lost without a word, because CRIU does not know of it:** a Landlock sandbox, a NUMA policy, an I/O priority, keys in a kernel keyring, and the congestion control and `TCP_USER_TIMEOUT` of a connection. Also `tc` filters for incoming packets in a pod. Also a kernel setting of the machine that a pod changed and that is not one of [these twelve](internal/node/settings.go).
 - **Not compared afterwards:** limits for huge pages and for disk speed, access lists of files, and which of two whole disks is mounted where.
 - **A pod with a second address of scope `link`** passes the check, and then the restore fails and the pods start anew.
-- **Another program named `criu`** on the machine: if a save fails, the pods stand still until the time limit for CRIU is over. If a restore fails, that program is killed.
+- **Another program named `criu`** on the machine: if a save fails, the pods stand still until the time limit for CRIU is over. That limit grows with the memory of the pods: 37 minutes for 8 GB. It can be waited for twice, and a dry run waits too. If a restore fails, that program is killed.
 - **A slow disk with ext4 or xfs:** if the first write before the jump needs more than about a minute, the swap gives up and the pods go on.
+- **A disk that does not answer at all:** the swap gives up after two minutes, at any step that waits for a disk, and the pods go on. Programs that wait for that disk go on waiting, as without the tool. No other swap starts until a normal reboot, because a write error may have been missed. This was tested with a pretend disk only.
+- **Too little room, or a volume that hides another disk below its own folder:** the tool sees that only when the pods stand still already. They lose seconds, not state.
 - **A restore has 30 minutes at most, and one container 15,** also if it is very large. After that k3s starts the pods anew.
 - Not tested: real hardware, GPUs, more than 500 MiB in pods of a k3s node, other distributions, a connection that a pod opened to a computer outside.
 
