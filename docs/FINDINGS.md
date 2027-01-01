@@ -138,6 +138,27 @@ On the ARM machine an older version also jumped with a full disk. There the rest
 
 **What the tool does now:** the last thing before the jump is to ask each disk for room that the way back or a container can write to. The config of the container says which volumes and hostPaths those are. If there is not enough, the pods wake up and go on. The lab now keeps the tool waiting until the disk is full, so this cannot be a matter of luck any more.
 
+## A swap under load can wait a minute for the disk
+
+1 January 2027. Eight programs each write 100 MB past the cache, again and again, and then write and delete a file of 20 MB ([busy.sh](../lab/guest/busy.sh)). Most swaps beside them are as quick as without. Some refused new clients for 52 to 87 s, longer than a reboot.
+
+**Where the time goes:** into the step `seal`, just before the jump. There the tool reads each of about 520 image files once more and asks the disk to make it safe, one after the other. The pods stand still already. In the slow swaps this took 25 to 68 s, in the others 3 to 16 s.
+
+**When it happens.** We had seen it only right after a change without load, so a second group of runs was made for that question, [written down before](FINAL-SERIES.md). It showed that this is not enough: 5 of 7 such swaps were quick. The table below was made only after all results were in, so it is a trace and not a proof. It holds all 29 good x86 swaps under load of all versions, with the seconds from `seal` to `jump` in the last swap of `guest.txt` ([raw](../results/raw-k3s)):
+
+| Kernel before the swap | Load on this machine before | Seconds in `seal`, lowest and highest | Run (seconds) |
+|---|---|---|---|
+| 7.3.11 | none, this is the first | 26.9 to 68.4 | 2 (26.9), 4 (34.0), 7 (59.2), 10 (55.4), 11 (50.9), 12 (68.4), 14 (61.4), 22 (59.3), 24 (50.5) |
+| 7.3.11 | yes | 3.3 to 24.8 | 3 (24.8), 6 (7.4), 9 (4.0), 16 (4.0), 17 (3.3), 19 (4.8), 23 (7.6), 26 (4.8), 28 (15.1), 29 (14.0) |
+| 7.2.11 | none, this is the first | 5.6 to 16.0 | 13 (8.8), 15 (6.6), 18 (5.6), 20 (14.0), 27 (16.0) |
+| 7.2.11 | yes | 5.2 to 8.8 | 5 (7.8), 8 (5.2), 21 (8.8), 25 (5.6), 30 (6.9) |
+
+All nine swaps that were the first under load on their machine *and* began in 7.3.11 were slow there. Of the 20 others one was, run 3, with an early version.
+
+**What the kernel does meanwhile.** In runs 27 to 30 [a probe](../results/raw-k3s/x86_64-busy-27/probe.txt) looked 50 times a second where the tool waits. **None of these four was a slow one,** so this explains only the 7 to 16 s. There it was no single long wait, the longest was 0.25 s. It was one short wait per file. In the three runs with 14 to 16 s, 63 to 68% of the looks found the tool in a commit of the whole btrfs file system. In the run with 7 s it was 34%, and mostly the shorter way through btrfs's log. So each file can have to wait for what the eight programs have just written and deleted.
+
+**Not known:** why 7.3.11 is slow the first time. Not tried: to ask once for the whole file system instead of once for each file.
+
 ## The order of kernel settings matters
 
 Found by a review on 1 January 2027, then shown on a real kernel ([order.txt](../results/raw/pod-settings/order.txt)).

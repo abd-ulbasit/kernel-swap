@@ -1,0 +1,22 @@
+run 53103977140, try 1, after prepare: nothing
+Removed '/etc/systemd/system/multi-user.target.wants/kernel-swap-boot.service'.
+Removed '/etc/systemd/system/sysinit.target.wants/kernel-swap-hold.service'.
+prepare ended well
+before the cut
+program: 17650012 bytes, whole
+kernel-swap-boot: enabled
+kernel-swap-hold: enabled
+the power went
+already gone
+started x86_64 cpus=4 mem=8192 pid 6436
+c7b61430-e8aa-42da-91ae-c21a6a98984c
+after the boot
+bash: line 1: /usr/local/bin/kernel-swap: No such file or directory
+program: stat: cannot statx '/usr/local/bin/kernel-swap': No such file or directory, NOT WHOLE
+kernel-swap-boot: disabled
+kernel-swap-hold: not-found
+units in the journal: 0
+bash: line 2: /usr/local/bin/kernel-swap: No such file or directory
+lost. kernel-swap swap says:
+timeout: failed to run command ‘kernel-swap’: No such file or directory
+its exit: 127

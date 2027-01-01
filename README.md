@@ -15,31 +15,33 @@ The code is written by Claude, an AI model, under the direction of the owner of 
 
 ## Results
 
-A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and storage pods of k3s, Postgres, Valkey, podinfo, and a pod with 500 MiB of random memory. A client outside the machine holds five connections open, to Postgres, Valkey, podinfo and the memory pod, one of them through Traefik. It also opens new ones all the time. 4 CPUs each: x86 on GitHub's runners, ARM on one Mac that did other work at the same time. All reboots, kexecs and swaps of one version of the tool, commit `8a129e0`. The code here is newer: since then it lets the programs run only when all are back, and refuses more. Its first runs are in the [results](docs/RESULTS.md#other-versions), the full series is still to come:
+A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and storage pods of k3s, Postgres, Valkey, podinfo, and a pod with 500 MiB of random memory. A client outside the machine holds five connections open, to Postgres, Valkey, podinfo and the memory pod, one of them through Traefik. It also opens new ones all the time. 4 CPUs, on GitHub's x86 runners. These are all reboots, kexecs and swaps of one version of the tool, commit `9f3f9d8`, on 1 January 2027. The tool has not changed since. Which runs to make and what may be said about them was [written down](docs/FINAL-SERIES.md) before any result was read, except for two of the ten reboots without load, which came later with a group of power cuts:
 
 <!-- short -->
 | Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |
 |---|---|---|---|---|---|---|---|
-| x86_64 | normal reboot | 3 of 3 | 0 of 9 | 0 of 5 | 42.7 to 46.7 |  | 45.0 to 48.0 |
-| x86_64 | `kexec`, nothing saved | 3 of 3 | 0 of 9 | 0 of 5 | 37.9 to 43.7 |  | 39.6 to 44.5 |
-| x86_64 | **swap** | 12 of 12 | 9 of 9 | 5 of 5 | 13.2 to 19.3 | 15.5 to 20.5 | 19.8 to 26.4 |
-| x86_64 | **swap** while eight programs write to the disk, right after a change without load | 1 of 1 | 9 of 9 | 5 of 5 | 74.5 | 76.9 | 83.8 |
-| x86_64 | **swap** while eight programs write to the disk, others: first on the machine, or after a run under load | 2 of 2 | 9 of 9 | 5 of 5 | 18.0 to 19.2 | 20.1 to 21.6 | 24.4 to 27.4 |
-| aarch64 | **swap** | 3 of 4 | 9 of 9 | 5 of 5 | 24.4 to 40.9; bad: 17.7 | 25.6 to 51.3 | 36.6 to 62.0 |
+| x86_64 | normal reboot | 10 of 10 | 0 of 9 | 0 of 5 | 41.7 to 52.2 |  | 43.5 to 57.1 |
+| x86_64 | `kexec`, nothing saved | 8 of 8 | 0 of 9 | 0 of 5 | 35.8 to 46.3 |  | 41.6 to 46.2 |
+| x86_64 | **swap** | 20 of 20 | 9 of 9 | 5 of 5 | 16.8 to 24.0 | 18.2 to 25.4 | 23.5 to 34.0 |
+| x86_64 | reboot while eight programs write to the disk | 10 of 10 | 0 of 9 | 0 of 5 | 37.9 to 48.7 |  | 42.9 to 49.7 |
+| x86_64 | `kexec` while eight programs write to the disk | 9 of 9 | 0 of 9 | 0 of 5 | 35.9 to 44.2 |  | 40.1 to 44.8 |
+| x86_64 | **swap** while eight programs write to the disk, right after a change without load | 7 of 7 | 9 of 9 | 5 of 5 | 20.5 to 74.5 | 22.9 to 77.2 | 30.5 to 84.3 |
+| x86_64 | **swap** while eight programs write to the disk, others: first on the machine, or after a run under load | 5 of 5 | 9 of 9 | 5 of 5 | 16.8 to 20.4 | 19.3 to 22.3 | 25.2 to 27.3 |
 <!-- end -->
 
-- **A swap is not always quicker than a reboot.** On the runner that also did the reboots, three swaps took 13.2 to 14.4 s. While other programs write to the same disk it took up to 74.5 s, longer than a reboot. The pods stand still while the kernel writes out what those programs keep adding. Right after a change without load, all 8 good x86 swaps under load so far were slow, over all versions: an open connection waited 44 to 88 s. In the 5 others it waited 20 to 30 s.
-- What a reboot cannot do at any speed: keep the process, its memory and its open connections.
-- Other versions were slower on slower runners: over all 70 good x86 swaps without load a new client was refused for 12.0 to 24.1 s. The older 13 of them did not note this number.
-- The ARM run that is not good was begun before all pods were ready.
+- **The pods lived on in all 32 swaps:** the same processes, the same memory, and all five open connections. A reboot cannot do that at any speed.
+- **Without load a swap was quicker than a reboot.** New clients were refused for 16.8 to 24.0 s, against 41.7 to 52.2 s.
+- **While other programs write to the same disk it was often quicker, but two swaps took 67 and 75 s, longer than every reboot.** The other 10 of 12 took 16.8 to 31.3 s, and the reboots 37.9 to 48.7 s. Right after a change without load 5 of 7 were quick, otherwise all 5. In the two slow ones the tool waited 50 and 59 s for the disk while the pods stood still. All such slow swaps began in kernel 7.3.11, and nearly all were the first under load on their machine. Why is [not known](docs/FINDINGS.md#a-swap-under-load-can-wait-a-minute-for-the-disk).
+- The same code ran once before, as a trial of 9 runs (`4670178`). There a swap under load took 75.7 s and a reboot under load 48.9 s.
+- **ARM works too,** on a virtual machine with 4 CPUs on one Mac that did other work at the same time. Those runs are of [earlier versions](docs/RESULTS.md#other-versions).
 
 A swap is good only if every container has the same ID and no restart, the programs at the other end of the five connections are the same processes and lost no answer, the memory has the same checksum, all CPUs run, the firewall rules and logs of the pods are whole, and the tool's own `verify` agrees 2 minutes later ([the judge](lab/k3s/judge.py)).
 
 Also tested:
 
-- The power goes at 31 of the 42 steps, from the save on. It ended well at 30 of them. At `iptables` Traefik did not answer yet when the lab took its last look ([why](docs/RESULTS.md#runs-that-were-not-good)). Before the save only `check` was cut, twice, with other versions. The other nine steps there are not tested this way yet, nor is the clean-up when k3s starts. The machine has to boot normally, with new pods and every row that Postgres had confirmed. "Power" means that the virtual machine is killed. That is milder than a real power cut, which can also lose what a disk had accepted and not yet made safe.
+- **The power goes at each of the 43 steps of a swap.** The machine has to boot normally, with new pods and every row that Postgres had confirmed. It did at 42 steps. At `end-work` the lab cut 0.01 s too late, so that one counts as bad, although the node came back whole. **Seven more runs are bad because no power was cut at all:** an earlier cut had taken the tool itself from the disk, where the lab had not made it safe, and then no swap began ([the whole story](docs/RESULTS.md#runs-that-were-not-good)). These seven cuts were made once more, and went well. "Power" means that the virtual machine is killed. That is milder than a real power cut, which can also lose what a disk had accepted and not yet made safe.
 - The tool is killed at several steps, and a pod cannot be brought back.
-- A pod cannot be saved. Only 10 of 19 such runs are good so far, all with newer versions. In two a program died, see [below](#if-something-goes-wrong). In three the disk was full after the save and the tool jumped all the same. One of these lost every pod, and in another k3s threw pods out. The tool looks for room before the jump since, and the seven runs with a full disk after that are good. The other four were [faults of the lab](docs/RESULTS.md#runs-that-were-not-good).
+- A pod cannot be saved. Only 13 of 22 such runs over all versions are good. The three of this version are. In two a program died, see [below](#if-something-goes-wrong). In three the disk was full after the save and the tool jumped all the same. One of these lost every pod, and in another k3s threw pods out. The tool looks for room before the jump since, and all nine runs with a full disk after that are good. The other four were [faults of the lab](docs/RESULTS.md#runs-that-were-not-good).
 
 Every finished run on a k3s node, also the bad ones and those of other versions, is in [docs/RESULTS.md](docs/RESULTS.md). What failed while the tool was being built is in [docs/FINDINGS.md](docs/FINDINGS.md).
 
@@ -48,7 +50,7 @@ Every finished run on a k3s node, also the bad ones and those of other versions,
 ## If something goes wrong
 
 - **A pod cannot be saved:** `check` knows most reasons and names them, and `swap` refuses before anything is touched. Then a normal reboot is the way. What `check` does not know shows at the save, see the next line.
-- **Saving fails half way, a disk reports that it did not take a write, or a disk has too little room for the way back:** the pods wake up and go on. A disk that says nothing at all is another case, see [below](#what-it-does-not-do). They lost seconds, not state. One exception: if somebody kills CRIU itself with `kill -9` while it works inside a program, that program can die, and k3s starts its container again. This happened in [2 of 4 such runs](docs/RESULTS.md#runs-that-were-not-good).
+- **Saving fails half way, a disk reports that it did not take a write, or a disk has too little room for the way back:** the pods wake up and go on. A disk that says nothing at all is another case, see [below](#what-it-does-not-do). They lost seconds, not state. One exception: if somebody kills CRIU itself with `kill -9` while it works inside a program, that program can die, and k3s starts its container again. This happened in [2 of 5 such runs](docs/RESULTS.md#runs-that-were-not-good).
 - **Restoring fails, or something is missing afterwards:** everything restored is stopped, and k3s starts the pods anew, as after a normal reboot.
 - **The tool is killed before the jump:** nothing restarts by itself. k3s is stopped, the pods stand still and the traffic is blocked until somebody runs `systemctl start k3s`. That wakes the same pods, after a wait if CRIU still saves one of them. The wait ends after 10 minutes and one second for every 5 MB of pod memory. In the tests the lab did this at once.
 - **The tool is killed while it restores:** the machine restarts and boots normally.
