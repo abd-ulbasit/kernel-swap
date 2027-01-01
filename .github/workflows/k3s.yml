@@ -29,7 +29,8 @@ jobs:
       - name: Build the tool, put it on the node and prepare it
         run: |
           CGO_ENABLED=0 go build -trimpath -o out/kernel-swap ./cmd/kernel-swap && lab/vm.sh put out/kernel-swap && rm out/kernel-swap
-          lab/vm.sh ssh 'install -m 755 /root/kernel-swap /usr/local/bin/ && kernel-swap prepare && kernel-swap check' | tee out/check.txt
+          # The sync is for the lab's own copy of the program. Without it a power cut took that copy away, and it looked like a fault of "prepare".
+          lab/vm.sh ssh 'install -m 755 /root/kernel-swap /usr/local/bin/ && sync && kernel-swap prepare && kernel-swap check' | tee out/check.txt
       - name: Measure
         env: { SERIES: "${{ matrix.series }}", ARGS: x86_64 4 8192 }
         run: |
