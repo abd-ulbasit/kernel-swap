@@ -1,0 +1,277 @@
+[   39.685156] lab k3s[2434]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: error trying to reach service: proxy error from 127.0.0.1:6443 while dialing 10.42.0.6:10250, code 502: 502 Bad Gateway
+[   39.685156] lab k3s[2434]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   39.685156] lab k3s[2434]:  > logger="UnhandledError"
+[   39.685364] lab k3s[2434]: E1231 20:16:42.842651    2434 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   39.685364] lab k3s[2434]: W1231 20:16:42.842666    2434 handler_proxy.go:100] no RequestInfo found in the context
+[   39.687493] lab k3s[2434]: E1231 20:16:42.843418    2434 controller.go:113] "Unhandled Error" err=<
+[   39.687493] lab k3s[2434]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   39.687493] lab k3s[2434]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   39.687493] lab k3s[2434]:  > logger="UnhandledError"
+[   39.687493] lab k3s[2434]: I1231 20:16:42.843445    2434 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   40.133251] lab k3s[2434]: I1231 20:16:43.290054    2434 server.go:177] "Pod update broadcasted" podUID="9e49ab50-b88f-4918-80d3-4f6b20a7a918" type="MODIFIED"
+[   40.185863] lab k3s[2434]: I1231 20:16:43.342012    2434 server.go:177] "Pod update broadcasted" podUID="91b55556-6d06-4966-89d1-3684d77eae93" type="MODIFIED"
+[   40.193775] lab k3s[2434]: I1231 20:16:43.350388    2434 server.go:177] "Pod update broadcasted" podUID="e79a3061-3a88-4185-b306-3f1b6ac25a55" type="MODIFIED"
+[   40.201713] lab k3s[2434]: I1231 20:16:43.358957    2434 server.go:177] "Pod update broadcasted" podUID="8c1380f5-b704-49d2-a38b-e588fe95f06b" type="MODIFIED"
+[   40.278988] lab k3s[2434]: I1231 20:16:43.435316    2434 server.go:177] "Pod update broadcasted" podUID="6041c4d3-1b0e-4390-acbe-ff4ad1a2e964" type="MODIFIED"
+[   40.368405] lab k3s[2434]: I1231 20:16:43.525260    2434 server.go:177] "Pod update broadcasted" podUID="d514f896-2fea-4e4e-92d9-f1c793442143" type="MODIFIED"
+[   40.702636] lab k3s[2434]: I1231 20:16:43.859860    2434 server.go:177] "Pod update broadcasted" podUID="eb7eaaa1-a335-4fa7-9f1f-807c8622d881" type="MODIFIED"
+[   40.736923] lab k3s[2434]: time="2026-12-31T20:16:43Z" level=info msg="Event occurred" apiVersion=v1 fieldPath= kind=Service logger=service-lb-controller message="Updated LoadBalancer with new IPs: [] -> [192.168.127.2]" object=kube-system/traefik reason=UpdatedLoadBalancer type=Normal
+[   41.014584] lab k3s[2434]: E1231 20:16:44.171468    2434 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   41.135487] lab k3s[2434]: I1231 20:16:44.292734    2434 server.go:177] "Pod update broadcasted" podUID="d514f896-2fea-4e4e-92d9-f1c793442143" type="MODIFIED"
+[   41.140562] lab k3s[2434]: I1231 20:16:44.297819    2434 scope.go:118] "RemoveContainer" containerID="34d50510392d3afec1b26108b957d72cb7e3becb68284272082d7aa4e27975e0"
+[   41.147108] lab k3s[2434]: I1231 20:16:44.303147    2434 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   41.149210] lab k3s[2434]: I1231 20:16:44.305578    2434 server.go:177] "Pod update broadcasted" podUID="6041c4d3-1b0e-4390-acbe-ff4ad1a2e964" type="MODIFIED"
+[   41.149210] lab k3s[2434]: I1231 20:16:44.305702    2434 scope.go:118] "RemoveContainer" containerID="cc4c91c5c686c8060febf8e1b1e5d9bcf3f0a41c9dc3b512014825378e76fe9c"
+[   41.152951] lab k3s[2434]: I1231 20:16:44.310151    2434 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   41.503106] lab k3s[2434]: I1231 20:16:44.658837    2434 server.go:177] "Pod update broadcasted" podUID="d514f896-2fea-4e4e-92d9-f1c793442143" type="MODIFIED"
+[   41.581632] lab k3s[2434]: I1231 20:16:44.738030    2434 server.go:177] "Pod update broadcasted" podUID="6041c4d3-1b0e-4390-acbe-ff4ad1a2e964" type="MODIFIED"
+[   42.170207] lab k3s[2434]: I1231 20:16:45.325675    2434 server.go:177] "Pod update broadcasted" podUID="e79a3061-3a88-4185-b306-3f1b6ac25a55" type="MODIFIED"
+[   42.295083] lab k3s[2434]: time="2026-12-31T20:16:45Z" level=info msg="Event occurred" apiVersion=v1 fieldPath= kind=Service logger=service-lb-controller message="Updated LoadBalancer with new IPs: [192.168.127.2] -> [192.168.127.2]" object=kube-system/traefik reason=UpdatedLoadBalancer type=Normal
+[   42.656065] lab k3s[2434]: time="2026-12-31T20:16:45Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:50080: dial tcp 10.42.0.6:10250: connect: no route to host"
+[   42.657930] lab k3s[2434]: E1231 20:16:45.814256    2434 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   42.657930] lab k3s[2434]: I1231 20:16:45.814299    2434 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   42.667105] lab k3s[2434]: W1231 20:16:45.823638    2434 handler_proxy.go:100] no RequestInfo found in the context
+[   42.667105] lab k3s[2434]: E1231 20:16:45.823810    2434 controller.go:157] "Unhandled Error" err=<
+[   42.667105] lab k3s[2434]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   42.667105] lab k3s[2434]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   42.667105] lab k3s[2434]:  > logger="UnhandledError"
+[   42.667105] lab k3s[2434]: E1231 20:16:45.823931    2434 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   42.669644] lab k3s[2434]: E1231 20:16:45.826961    2434 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   43.662832] lab k3s[2434]: W1231 20:16:46.819712    2434 handler_proxy.go:100] no RequestInfo found in the context
+[   43.668251] lab k3s[2434]: E1231 20:16:46.820008    2434 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   43.668251] lab k3s[2434]: I1231 20:16:46.820475    2434 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   43.668607] lab k3s[2434]: W1231 20:16:46.825721    2434 handler_proxy.go:100] no RequestInfo found in the context
+[   43.669622] lab k3s[2434]: E1231 20:16:46.826485    2434 controller.go:113] "Unhandled Error" err=<
+[   43.669622] lab k3s[2434]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   43.669622] lab k3s[2434]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   43.669622] lab k3s[2434]:  > logger="UnhandledError"
+[   43.669622] lab k3s[2434]: I1231 20:16:46.826516    2434 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   45.015221] lab k3s[2434]: E1231 20:16:48.172486    2434 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   45.342238] lab k3s[2434]: I1231 20:16:48.499159    2434 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   45.537452] lab k3s[2434]: I1231 20:16:48.694502    2434 server.go:177] "Pod update broadcasted" podUID="8c1380f5-b704-49d2-a38b-e588fe95f06b" type="MODIFIED"
+[   45.839117] lab k3s[2434]: I1231 20:16:48.996387    2434 server.go:177] "Pod update broadcasted" podUID="6041c4d3-1b0e-4390-acbe-ff4ad1a2e964" type="MODIFIED"
+[   46.257260] lab k3s[2434]: I1231 20:16:49.414483    2434 server.go:177] "Pod update broadcasted" podUID="6041c4d3-1b0e-4390-acbe-ff4ad1a2e964" type="MODIFIED"
+[   48.130794] lab k3s[2434]: I1231 20:16:51.287976    2434 server.go:177] "Pod update broadcasted" podUID="ec93d668-068e-427e-b0f2-f863948b3367" type="MODIFIED"
+[   48.320483] lab k3s[2434]: I1231 20:16:51.477377    2434 server.go:177] "Pod update broadcasted" podUID="ec93d668-068e-427e-b0f2-f863948b3367" type="MODIFIED"
+[   52.158780] lab k3s[2434]: I1231 20:16:55.315813    2434 server.go:177] "Pod update broadcasted" podUID="91b55556-6d06-4966-89d1-3684d77eae93" type="MODIFIED"
+[   57.176628] lab k3s[2434]: I1231 20:17:00.333617    2434 server.go:177] "Pod update broadcasted" podUID="ceb7bc2b-b70e-4416-8581-36fe1a83bc86" type="MODIFIED"
+[   58.116986] lab k3s[2434]: I1231 20:17:01.274232    2434 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[   59.749078] lab k3s[2434]: I1231 20:17:02.904830    2434 server.go:177] "Pod update broadcasted" podUID="d514f896-2fea-4e4e-92d9-f1c793442143" type="MODIFIED"
+[   59.888599] lab k3s[2434]: I1231 20:17:03.044608    2434 server.go:177] "Pod update broadcasted" podUID="d514f896-2fea-4e4e-92d9-f1c793442143" type="MODIFIED"
+3997.92 step check
+3998.16 step note
+3998.17 step weights
+3998.48 step images
+3998.51 step load
+4003.42 step stop-k3s
+4006.22 step hold
+4006.26 step reread
+4006.60 step facts
+4006.70 step save
+4010.25 step seal
+4012.35 step jump
+8.44 step early-hold
+8.96 step read-plan
+11.05 step mark-used
+11.06 step boot-hold
+11.09 step modules
+11.31 step state
+11.36 step flannel
+11.37 step mounts
+11.69 step tmpfs
+11.73 step binds
+11.74 step network
+12.31 step forwarding
+12.31 step iptables
+12.59 step conntrack
+12.62 step sandboxes
+14.21 step containers
+20.67 step cgroups
+20.95 step compare
+21.14 look 1, LOST host/cgroup/kubepods.slice/cpuset.cpus: 0-3 -> 
+21.14 look 1, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.14 look 1, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.14 look 1, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.14 look 1, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.14 look 1, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.14 look 1, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.15 look 1, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.15 look 1, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.15 look 1, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.16 look 1, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.16 look 1, LOST pod/default/postgres-0/container/postgres/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.16 look 1, LOST pod/default/postgres-0/container/postgres/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.16 look 1, LOST pod/default/postgres-0/container/postgres/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.16 look 1, LOST pod/default/postgres-0/container/postgres/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.17 look 1, LOST pod/default/postgres-0/container/postgres/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.17 look 1, changed by itself pod/default/postgres-0/shm/PostgreSQL.4179086350: size=1048576 crc=4cfb52b9 -> size=1048576 crc=899d7a7b
+21.18 look 1, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.18 look 1, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.18 look 1, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.19 look 1, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.19 look 1, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.20 look 1, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.20 look 1, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.21 look 1, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.21 look 1, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.22 look 1, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.22 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41566>10.43.0.1:443: (missing) -> SYN-SENT
+21.22 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41568>10.43.0.1:443: (missing) -> SYN-SENT
+21.22 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41580>10.43.0.1:443: (missing) -> SYN-SENT
+21.22 look 1, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.23 look 1, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.23 look 1, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.23 look 1, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.23 look 1, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.23 look 1, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.23 look 1, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.24 look 1, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.24 look 1, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.24 look 1, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.25 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59036>10.43.0.1:443: (missing) -> SYN-SENT
+21.26 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59038>10.43.0.1:443: (missing) -> SYN-SENT
+21.26 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59058>10.43.0.1:443: (missing) -> SYN-SENT
+21.26 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59064>10.43.0.1:443: (missing) -> SYN-SENT
+21.26 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59076>10.43.0.1:443: (missing) -> SYN-SENT
+21.27 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.27 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.27 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.27 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.28 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.28 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.28 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.28 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.29 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.29 look 1, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.29 look 1, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.29 look 1, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.30 look 1, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.30 look 1, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+21.30 look 1, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.40 look 2, LOST host/cgroup/kubepods.slice/cpuset.cpus: 0-3 -> 
+22.40 look 2, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.41 look 2, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.41 look 2, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.41 look 2, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.42 look 2, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.42 look 2, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.42 look 2, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.42 look 2, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.42 look 2, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.43 look 2, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.43 look 2, LOST pod/default/postgres-0/container/postgres/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.43 look 2, LOST pod/default/postgres-0/container/postgres/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.43 look 2, LOST pod/default/postgres-0/container/postgres/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.43 look 2, LOST pod/default/postgres-0/container/postgres/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.44 look 2, LOST pod/default/postgres-0/container/postgres/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.44 look 2, changed by itself pod/default/postgres-0/shm/PostgreSQL.4179086350: size=1048576 crc=4cfb52b9 -> size=1048576 crc=899d7a7b
+22.45 look 2, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.46 look 2, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.46 look 2, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.46 look 2, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.47 look 2, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.47 look 2, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.48 look 2, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.48 look 2, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.48 look 2, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.48 look 2, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.49 look 2, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41566>10.43.0.1:443: (missing) -> SYN-SENT
+22.49 look 2, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41568>10.43.0.1:443: (missing) -> SYN-SENT
+22.49 look 2, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41580>10.43.0.1:443: (missing) -> SYN-SENT
+22.49 look 2, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.49 look 2, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.50 look 2, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.50 look 2, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.50 look 2, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.50 look 2, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.50 look 2, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.51 look 2, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.51 look 2, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.52 look 2, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.52 look 2, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59036>10.43.0.1:443: (missing) -> SYN-SENT
+22.52 look 2, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59038>10.43.0.1:443: (missing) -> SYN-SENT
+22.53 look 2, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59058>10.43.0.1:443: (missing) -> SYN-SENT
+22.53 look 2, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59064>10.43.0.1:443: (missing) -> SYN-SENT
+22.53 look 2, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59076>10.43.0.1:443: (missing) -> SYN-SENT
+22.54 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.54 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.54 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.54 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.55 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.55 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.55 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.56 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.56 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.56 look 2, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.56 look 2, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.56 look 2, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.57 look 2, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.57 look 2, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+22.57 look 2, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.65 look 3, LOST host/cgroup/kubepods.slice/cpuset.cpus: 0-3 -> 
+23.65 look 3, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.65 look 3, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.66 look 3, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.66 look 3, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.66 look 3, LOST pod/default/memory-5997ff4489-55z2d/container/holder/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.67 look 3, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.67 look 3, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.67 look 3, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.68 look 3, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.68 look 3, LOST pod/default/podinfo-67ffbb5f6b-p2pw8/container/podinfo/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.68 look 3, LOST pod/default/postgres-0/container/postgres/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.68 look 3, LOST pod/default/postgres-0/container/postgres/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.68 look 3, LOST pod/default/postgres-0/container/postgres/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.69 look 3, LOST pod/default/postgres-0/container/postgres/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.69 look 3, LOST pod/default/postgres-0/container/postgres/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.69 look 3, changed by itself pod/default/postgres-0/shm/PostgreSQL.4179086350: size=1048576 crc=4cfb52b9 -> size=1048576 crc=899d7a7b
+23.69 look 3, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.69 look 3, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.69 look 3, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.69 look 3, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.70 look 3, LOST pod/default/valkey-6b9bb94d47-vkjzk/container/valkey/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.70 look 3, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.70 look 3, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.70 look 3, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.70 look 3, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.70 look 3, LOST pod/kube-system/coredns-7bdb69d5b6-wxfgc/container/coredns/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.70 look 3, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41566>10.43.0.1:443: (missing) -> SYN-SENT
+23.71 look 3, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41568>10.43.0.1:443: (missing) -> SYN-SENT
+23.71 look 3, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.4:41580>10.43.0.1:443: (missing) -> SYN-SENT
+23.71 look 3, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/interrupts: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.71 look 3, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/kcore: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.71 look 3, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/keys: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.71 look 3, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/latency_stats: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.72 look 3, LOST pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/container/local-path-provisioner/mount/proc/timer_list: type=devtmpfs source=devtmpfs options=rw,nosuid,size=1439848k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.72 look 3, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.72 look 3, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.72 look 3, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.72 look 3, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.72 look 3, LOST pod/kube-system/metrics-server-fdd869fcd-zkz6x/container/metrics-server/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.73 look 3, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59036>10.43.0.1:443: (missing) -> SYN-SENT
+23.73 look 3, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59038>10.43.0.1:443: (missing) -> SYN-SENT
+23.73 look 3, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59058>10.43.0.1:443: (missing) -> SYN-SENT
+23.74 look 3, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59064>10.43.0.1:443: (missing) -> SYN-SENT
+23.74 look 3, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.6:59076>10.43.0.1:443: (missing) -> SYN-SENT
+23.75 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.75 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.75 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.75 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.75 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-443/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.75 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.76 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.76 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.76 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.76 look 3, LOST pod/kube-system/svclb-traefik-e56dc02b-fqxzh/container/lb-tcp-80/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.76 look 3, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/interrupts: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.77 look 3, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/kcore: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.77 look 3, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/keys: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.77 look 3, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/latency_stats: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.77 look 3, LOST pod/kube-system/traefik-64f5b59bf6-22cck/container/traefik/mount/proc/timer_list: type=tmpfs source=tmpfs options=rw,nosuid,size=65536k,mode=755 root=/null -> type=devtmpfs source=devtmpfs options=rw,nosuid,size=4096k,mode=755 root=/null
+23.77 failed, 51 losses, the pods start again
+23.77 step abort
+24.01 step open
+24.02 step delete
+24.05 step record
+24.06 step close-pipes
+24.10 step discard

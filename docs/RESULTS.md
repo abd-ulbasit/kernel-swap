@@ -66,7 +66,7 @@ A line through 250, 500 and 1,000 MiB predicts the measured 5,000 MiB; only if i
 
 ## The whole command on a k3s node
 
-Nine pods and a client outside. This table holds the runs of one version of the tool, commit `8a129e0`. Those of earlier versions are in a [table of their own](#earlier-versions). A new client is *refused* from the first attempt that failed to the first that worked. *Ready* counts from the command to the moment when Kubernetes calls all nine pods ready.
+Nine pods and a client outside. This table holds the runs of one version of the tool, commit `8a129e0`. Those of other versions are in a [table of their own](#other-versions). A new client is *refused* from the first attempt that failed to the first that worked. *Ready* counts from the command to the moment when Kubernetes calls all nine pods ready.
 Written by [lab/table.py](../lab/table.py) from [k3s.csv](../results/k3s.csv), judged by [judge.py](../lab/k3s/judge.py), raw files in [results/raw-k3s](../results/raw-k3s).
 
 <!-- k3s -->
@@ -81,6 +81,7 @@ Written by [lab/table.py](../lab/table.py) from [k3s.csv](../results/k3s.csv), j
 | aarch64 | **swap** | 3 of 4 | 9 of 9 | 5 of 5 | 24.4 to 40.9 | 25.6 to 51.3 | 36.6 to 62.0 |
 | aarch64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 4.5 | 6.7 | 32.2 |
 | aarch64 | one pod cannot be saved: CRIU is killed | 0 of 1 |  |  |  |  |  |
+| aarch64 | one pod cannot be saved: the disk is full | 0 of 1 |  |  |  |  |  |
 <!-- end -->
 
 **Read this with care**
@@ -96,115 +97,139 @@ One client writes to Postgres all the time and notes every commit that the datab
 
 - **What proves that no image was used twice** is that every container is a new one and that no image is left. The database alone does not prove it: in these runs hardly anything was written between the save and the cut, so an old image would still hold every confirmed row. Only the runs `after` wrote for 20 s in between, and there the images were gone already.
 - **Ten steps were not tested this way:** `check`, `note`, `weights`, `images`, `load`, `begin-work`, `stop-k3s`, `hold`, `reread` and `facts`, all before the save. Nor was `discard`, the clean-up at every start of k3s.
-- `containers` with 2 s was a cut 0.6 s after the swap had ended, because bringing the containers back took only 0.8 s.
+- `containers` with 2 s came too late both times, because bringing the containers back took only 1.1 s, and 0.8 s in the older run. The power went 0.1 s after `nudge` had begun in [this one](../results/raw-cuts/x86_64-containers-2-2), and 0.7 s after the end of the swap in [the older one](../results/raw-cuts/x86_64-containers-2-1).
 - A killed virtual machine is milder than a real power cut. It does not lose what the disk had accepted and not yet made safe.
 
 <!-- cuts -->
-| The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |
-|---|---|---|---|---|
-| none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 456 | 83.8 |
-| none: `kill -9` of the tool at `containers` | 0 | 1 of 1 | 461 | 84.9 |
-| none: CRIU is killed at `containers`, so one pod cannot be restored | 0 | 2 of 2 | 425 to 466 | 28.6 to 30.8 |
-| none: `kill -9` of the tool at `compare` | 0 | 1 of 1 | 465 | 87.7 |
-| `save` | 0 | 1 of 1 | 410 | 38.8 |
-| `seal` | 0 | 1 of 1 | 434 | 38.7 |
-| `jump` | 0 | 1 of 1 | 300 | 40.0 |
-| `early-hold` | 0 | 1 of 1 | 332 | 37.8 |
-| `read-plan` | 0 | 1 of 1 | 409 | 44.0 |
-| `mark-used` | 0 | 1 of 1 | 410 | 40.3 |
-| `boot-hold` | 0 | 1 of 1 | 410 | 45.5 |
-| `modules` | 0 | 1 of 1 | 349 | 43.3 |
-| `settings` | 0 | 1 of 1 | 399 | 39.8 |
-| `state` | 0 | 1 of 1 | 377 | 41.2 |
-| `flannel` | 0 | 1 of 1 | 427 | 42.0 |
-| `mounts` | 0 | 1 of 1 | 375 | 37.7 |
-| `tmpfs` | 0 | 1 of 1 | 376 | 42.0 |
-| `binds` | 0 | 1 of 1 | 331 | 42.0 |
-| `network` | 0 | 1 of 1 | 415 | 42.3 |
-| `forwarding` | 0 | 1 of 1 | 410 | 41.0 |
-| `iptables` | 0 | 0 of 1 |  |  |
-| `conntrack` | 0 | 1 of 1 | 418 | 41.4 |
-| `sandboxes` | 0 | 1 of 1 | 449 | 44.2 |
-| `pod-settings` | 0 | 2 of 2 | 370 to 399 | 45.7 to 45.9 |
-| `containers` | 0 | 1 of 1 | 426 | 40.2 |
-| `containers` | 2 | 0 of 1 |  |  |
-| `cgroups` | 0 | 1 of 1 | 352 | 44.7 |
-| `compare` | 0 | 1 of 1 | 398 | 43.7 |
-| `end-work` | 0 | 1 of 1 | 406 | 47.1 |
-| `wait-address` | 0 | 1 of 1 | 376 | 42.7 |
-| `open` | 0 | 1 of 1 | 395 | 41.8 |
-| `nudge` | 0 | 1 of 1 | 393 | 40.8 |
-| `mark-done` | 0 | 1 of 1 | 425 | 46.0 |
-| `delete` | 0 | 1 of 1 | 379 | 42.1 |
-| `record` | 0 | 1 of 1 | 424 | 42.4 |
-| `close-pipes` | 0 | 1 of 1 | 368 | 43.8 |
-| `after`: a finished swap | 20 | 2 of 2 | 840 to 1218 | 40.0 to 44.5 |
+| Processor | The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |
+|---|---|---|---|---|---|
+| x86_64 | none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 456 | 83.8 |
+| x86_64 | none: `kill -9` of the tool at `containers` | 0 | 1 of 1 | 461 | 84.9 |
+| x86_64 | none: CRIU is killed at `containers`, so one pod cannot be restored | 0 | 1 of 1 | 466 | 28.6 |
+| x86_64 | none: `kill -9` of the tool at `compare` | 0 | 1 of 1 | 465 | 87.7 |
+| x86_64 | `save` | 0 | 1 of 1 | 410 | 38.8 |
+| x86_64 | `seal` | 0 | 1 of 1 | 434 | 38.7 |
+| x86_64 | `jump` | 0 | 1 of 1 | 300 | 40.0 |
+| x86_64 | `early-hold` | 0 | 1 of 1 | 332 | 37.8 |
+| x86_64 | `read-plan` | 0 | 1 of 1 | 409 | 44.0 |
+| x86_64 | `mark-used` | 0 | 1 of 1 | 410 | 40.3 |
+| x86_64 | `boot-hold` | 0 | 1 of 1 | 410 | 45.5 |
+| x86_64 | `modules` | 0 | 1 of 1 | 349 | 43.3 |
+| x86_64 | `settings` | 0 | 1 of 1 | 399 | 39.8 |
+| x86_64 | `state` | 0 | 1 of 1 | 377 | 41.2 |
+| x86_64 | `flannel` | 0 | 1 of 1 | 427 | 42.0 |
+| x86_64 | `mounts` | 0 | 1 of 1 | 375 | 37.7 |
+| x86_64 | `tmpfs` | 0 | 1 of 1 | 376 | 42.0 |
+| x86_64 | `binds` | 0 | 1 of 1 | 331 | 42.0 |
+| x86_64 | `network` | 0 | 1 of 1 | 415 | 42.3 |
+| x86_64 | `forwarding` | 0 | 1 of 1 | 410 | 41.0 |
+| x86_64 | `iptables` | 0 | 0 of 1 |  |  |
+| x86_64 | `conntrack` | 0 | 1 of 1 | 418 | 41.4 |
+| x86_64 | `sandboxes` | 0 | 1 of 1 | 449 | 44.2 |
+| x86_64 | `pod-settings` | 0 | 1 of 1 | 399 | 45.9 |
+| x86_64 | `containers` | 0 | 1 of 1 | 426 | 40.2 |
+| x86_64 | `containers` | 2 | 0 of 1 |  |  |
+| x86_64 | `cgroups` | 0 | 1 of 1 | 352 | 44.7 |
+| x86_64 | `compare` | 0 | 1 of 1 | 398 | 43.7 |
+| x86_64 | `end-work` | 0 | 1 of 1 | 406 | 47.1 |
+| x86_64 | `wait-address` | 0 | 1 of 1 | 376 | 42.7 |
+| x86_64 | `open` | 0 | 1 of 1 | 395 | 41.8 |
+| x86_64 | `nudge` | 0 | 1 of 1 | 393 | 40.8 |
+| x86_64 | `mark-done` | 0 | 1 of 1 | 425 | 46.0 |
+| x86_64 | `delete` | 0 | 1 of 1 | 379 | 42.1 |
+| x86_64 | `record` | 0 | 1 of 1 | 424 | 42.4 |
+| x86_64 | `close-pipes` | 0 | 1 of 1 | 368 | 43.8 |
+| x86_64 | `after`: a finished swap | 20 | 2 of 2 | 840 to 1218 | 40.0 to 44.5 |
+| aarch64 | none: CRIU is killed at `containers`, so one pod cannot be restored | 0 | 1 of 1 | 425 | 30.8 |
+| aarch64 | `pod-settings` | 0 | 1 of 1 | 370 | 45.7 |
 <!-- end -->
 
-### Earlier versions
+### Other versions
 
-The same two tables for all runs before commit `8a129e0`. Do not compare their rows with each other:
+The same two tables for all runs of other versions. `earlier` are those before commit `8a129e0`, `c982184` and `86612a9` came after it. Runs 21 to 24 of ARM are not newer than the others: they come from the first hour on that machine, and were added later for the sake of completeness. Do not compare the rows of `earlier` with each other:
 
 - Reboots and kexecs 1 to 3 ran with eight pods and three open connections, before the pod with 500 MiB was there. An older judge looked at them.
 - In reboots and kexecs 4 to 6 the machine waited 45 s for that pod, which did not end when told to ([finding](FINDINGS.md)). So they look worse than they should.
 - In the first runs the client noted the end of a failed attempt and not its start. Those have no number for *refused*. The number of runs behind a cell is given where it is smaller.
 - One more series of this time was cancelled, [run 53041511758](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53041511758): three good swaps and two that were interrupted. They are not in the table.
 
+The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53074301427) and [run 53075342781](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53075342781), were missing here until a review found the gap. Five of them, all on one runner, refused new clients for 20.4 to 24.1 s, longer than nearly all others.
+
 <!-- k3s_earlier -->
-| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |
-|---|---|---|---|---|---|---|---|
-| x86_64 | normal reboot | 6 of 6 | 0 of 9 | 0 of 5 | 80.6 to 83.8 (3 runs) |  | 45.2 to 88.6 |
-| x86_64 | `kexec`, nothing saved | 6 of 6 | 0 of 9 | 0 of 5 | 77.6 to 84.8 (3 runs) |  | 43.1 to 86.4 |
-| x86_64 | **swap** | 40 of 41 | 9 of 9 | 5 of 5 | 12.0 to 20.5 (27 runs) | 11.6 to 22.0 | 18.3 to 32.2 |
-| x86_64 | swap while eight programs write to the disk | 5 of 6 | 9 of 9 | 5 of 5 | 27.7 to 51.7 (3 runs) | 28.9 to 52.7 | 39.8 to 61.5 |
-| x86_64 | tool killed with `kill -9` before the jump | 9 of 10 | 9 of 9 | 5 of 5 | 2.4 to 4.8 | 1.8 to 6.8 | 10.2 to 16.6 |
-| aarch64 | **swap** | 8 of 14 | 9 of 9 | 5 of 5 | 20.9 to 37.6 (7 runs) | 25.6 to 51.3 | 30.5 to 57.0 |
-| aarch64 | swap while eight programs write to the disk | 0 of 1 |  |  |  |  |  |
-| aarch64 | tool killed with `kill -9` before the jump | 3 of 5 | 9 of 9 | 5 of 5 | 2.3 (1 runs) | 3.2 to 3.5 | 14.1 to 26.8 |
-| aarch64 | one pod cannot be saved: CRIU is killed | 0 of 2 |  |  |  |  |  |
-| aarch64 | one pod cannot be saved: the disk is full | 0 of 2 |  |  |  |  |  |
+| Version | Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |
+|---|---|---|---|---|---|---|---|---|
+| earlier | x86_64 | normal reboot | 6 of 6 | 0 of 9 | 0 of 5 | 80.6 to 83.8 (3 runs) |  | 45.2 to 88.6 |
+| earlier | x86_64 | `kexec`, nothing saved | 6 of 6 | 0 of 9 | 0 of 5 | 77.6 to 84.8 (3 runs) |  | 43.1 to 86.4 |
+| earlier | x86_64 | **swap** | 40 of 41 | 9 of 9 | 5 of 5 | 12.0 to 20.5 (27 runs) | 11.6 to 22.0 | 18.3 to 32.2 |
+| earlier | x86_64 | swap while eight programs write to the disk | 5 of 6 | 9 of 9 | 5 of 5 | 27.7 to 51.7 (3 runs) | 28.9 to 52.7 | 39.8 to 61.5 |
+| earlier | x86_64 | tool killed with `kill -9` before the jump | 9 of 10 | 9 of 9 | 5 of 5 | 2.4 to 4.8 | 1.8 to 6.8 | 10.2 to 16.6 |
+| earlier | aarch64 | **swap** | 7 of 17 | 9 of 9 | 5 of 5 | 20.9 to 37.6 (6 runs) | 25.6 to 51.3 | 30.5 to 57.0 |
+| earlier | aarch64 | swap while eight programs write to the disk | 1 of 2 | 9 of 9 | in 1 older run 4 of 4 | 36.5 | 51.3 | 63.3 |
+| earlier | aarch64 | tool killed with `kill -9` before the jump | 2 of 4 | 9 of 9 | 5 of 5 |  | 3.5 | 17.7 to 26.8 |
+| earlier | aarch64 | one pod cannot be saved: CRIU is killed | 0 of 2 |  |  |  |  |  |
+| `c982184` | x86_64 | **swap** | 12 of 12 | 9 of 9 | 5 of 5 | 18.0 to 24.1 | 19.4 to 25.4 | 24.1 to 32.1 |
+| `c982184` | aarch64 | **swap** | 1 of 1 | 9 of 9 | 5 of 5 | 22.1 | 25.6 | 35.1 |
+| `c982184` | aarch64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.3 | 3.2 | 14.1 |
+| `c982184` | aarch64 | one pod cannot be saved: the disk is full | 0 of 2 |  |  |  |  |  |
+| `86612a9` | x86_64 | normal reboot | 0 of 1 |  |  |  |  |  |
+| `86612a9` | x86_64 | `kexec`, nothing saved | 1 of 1 | 0 of 9 | 0 of 5 | 42.7 |  | 43.1 |
+| `86612a9` | x86_64 | **swap** | 1 of 1 | 9 of 9 | 5 of 5 | 18.1 | 20.3 | 25.9 |
+| `86612a9` | x86_64 | swap while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 72.1 | 73.9 | 82.3 |
+| `86612a9` | x86_64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.4 | 3.5 | 10.5 |
+| `86612a9` | x86_64 | one pod cannot be saved: CRIU is killed | 1 of 1 | 9 of 9 | 5 of 5 | 1.2 |  | 6.9 |
+| `86612a9` | x86_64 | one pod cannot be saved: the disk is full | 0 of 1 |  |  |  |  |  |
+| `86612a9` | aarch64 | **swap** | 2 of 2 | 9 of 9 | 5 of 5 | 22.1 to 23.1 | 25.6 | 31.6 to 46.5 |
+| `86612a9` | aarch64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.2 | 3.5 | 14.4 |
+| `86612a9` | aarch64 | one pod cannot be saved: the disk is full | 1 of 1 | 9 of 9 | 5 of 5 | 3.3 | 3.5 | 14.9 |
 <!-- end -->
 
 <!-- cuts_earlier -->
-| The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |
-|---|---|---|---|---|
-| none: `kill -9` of the tool at `containers` | 0 | 2 of 2 | 331 to 348 | 91.1 to 184.3 |
-| none: `kill -9` of the tool at `compare` | 0 | 2 of 2 | 342 to 479 | 99.8 to 122.9 |
-| none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 409 | 97.3 |
-| none: `kill -9` of the tool at `containers` | 1 | 1 of 1 | 333 | 98.3 |
-| none: CRIU is killed at `containers`, so one pod cannot be restored | 0 | 2 of 2 | 403 to 430 | 33.9 to 39.9 |
-| `save` | 0 | 1 of 1 | 433 | 39.0 |
-| `seal` | 0 | 1 of 1 | 429 | 38.9 |
-| `jump` | 0 | 1 of 1 | 432 | 40.1 |
-| `early-hold` | 0 | 1 of 1 | 431 | 43.4 |
-| `read-plan` | 0 | 1 of 1 | 440 | 43.3 |
-| `mark-used` | 0 | 1 of 1 | 429 | 41.5 |
-| `boot-hold` | 0 | 1 of 1 | 429 | 41.1 |
-| `modules` | 0 | 1 of 1 | 436 | 38.7 |
-| `settings` | 0 | 1 of 1 | 430 | 43.2 |
-| `state` | 0 | 1 of 1 | 429 | 37.9 |
-| `flannel` | 0 | 1 of 1 | 422 | 40.0 |
-| `mounts` | 0 | 1 of 1 | 428 | 40.7 |
-| `tmpfs` | 0 | 1 of 1 | 423 | 43.2 |
-| `binds` | 0 | 1 of 1 | 430 | 40.8 |
-| `network` | 0 | 1 of 1 | 425 | 40.2 |
-| `forwarding` | 0 | 1 of 1 | 436 | 39.4 |
-| `iptables` | 0 | 1 of 1 | 432 | 41.5 |
-| `conntrack` | 0 | 1 of 1 | 425 | 39.0 |
-| `sandboxes` | 0 | 1 of 1 | 434 | 39.9 |
-| `containers` | 0 | 1 of 1 | 434 | 38.6 |
-| `containers` | 2 | 0 of 1 |  |  |
-| `cgroups` | 0 | 1 of 1 | 435 | 40.5 |
-| `compare` | 0 | 1 of 1 | 434 | 39.3 |
-| `end-work` | 0 | 1 of 1 | 433 | 40.1 |
-| `wait-address` | 0 | 1 of 1 | 435 | 41.0 |
-| `open` | 0 | 1 of 1 | 432 | 39.8 |
-| `nudge` | 0 | 1 of 1 | 425 | 41.3 |
-| `mark-done` | 0 | 1 of 1 | 439 | 39.4 |
-| `delete` | 0 | 1 of 1 | 435 | 39.7 |
-| `record` | 0 | 1 of 1 | 436 | 40.7 |
-| `close-pipes` | 0 | 1 of 1 | 443 | 44.4 |
-| `after`: a finished swap | 20 | 3 of 3 | 1317 to 1337 | 39.3 to 42.6 |
+| Version | Processor | The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |
+|---|---|---|---|---|---|---|
+| earlier | x86_64 | none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 409 | 97.3 |
+| earlier | x86_64 | none: `kill -9` of the tool at `containers` | 0 | 1 of 1 | 331 | 91.1 |
+| earlier | x86_64 | none: `kill -9` of the tool at `containers` | 1 | 1 of 1 | 333 | 98.3 |
+| earlier | x86_64 | none: `kill -9` of the tool at `compare` | 0 | 1 of 1 | 342 | 99.8 |
+| earlier | x86_64 | `save` | 0 | 1 of 1 | 433 | 39.0 |
+| earlier | x86_64 | `seal` | 0 | 1 of 1 | 429 | 38.9 |
+| earlier | x86_64 | `jump` | 0 | 1 of 1 | 432 | 40.1 |
+| earlier | x86_64 | `early-hold` | 0 | 1 of 1 | 431 | 43.4 |
+| earlier | x86_64 | `read-plan` | 0 | 1 of 1 | 440 | 43.3 |
+| earlier | x86_64 | `mark-used` | 0 | 1 of 1 | 429 | 41.5 |
+| earlier | x86_64 | `boot-hold` | 0 | 1 of 1 | 429 | 41.1 |
+| earlier | x86_64 | `modules` | 0 | 1 of 1 | 436 | 38.7 |
+| earlier | x86_64 | `settings` | 0 | 1 of 1 | 430 | 43.2 |
+| earlier | x86_64 | `state` | 0 | 1 of 1 | 429 | 37.9 |
+| earlier | x86_64 | `flannel` | 0 | 1 of 1 | 422 | 40.0 |
+| earlier | x86_64 | `mounts` | 0 | 1 of 1 | 428 | 40.7 |
+| earlier | x86_64 | `tmpfs` | 0 | 1 of 1 | 423 | 43.2 |
+| earlier | x86_64 | `binds` | 0 | 1 of 1 | 430 | 40.8 |
+| earlier | x86_64 | `network` | 0 | 1 of 1 | 425 | 40.2 |
+| earlier | x86_64 | `forwarding` | 0 | 1 of 1 | 436 | 39.4 |
+| earlier | x86_64 | `iptables` | 0 | 1 of 1 | 432 | 41.5 |
+| earlier | x86_64 | `conntrack` | 0 | 1 of 1 | 425 | 39.0 |
+| earlier | x86_64 | `sandboxes` | 0 | 1 of 1 | 434 | 39.9 |
+| earlier | x86_64 | `containers` | 0 | 1 of 1 | 434 | 38.6 |
+| earlier | x86_64 | `containers` | 2 | 0 of 1 |  |  |
+| earlier | x86_64 | `cgroups` | 0 | 1 of 1 | 435 | 40.5 |
+| earlier | x86_64 | `compare` | 0 | 1 of 1 | 434 | 39.3 |
+| earlier | x86_64 | `end-work` | 0 | 1 of 1 | 433 | 40.1 |
+| earlier | x86_64 | `wait-address` | 0 | 1 of 1 | 435 | 41.0 |
+| earlier | x86_64 | `open` | 0 | 1 of 1 | 432 | 39.8 |
+| earlier | x86_64 | `nudge` | 0 | 1 of 1 | 425 | 41.3 |
+| earlier | x86_64 | `mark-done` | 0 | 1 of 1 | 439 | 39.4 |
+| earlier | x86_64 | `delete` | 0 | 1 of 1 | 435 | 39.7 |
+| earlier | x86_64 | `record` | 0 | 1 of 1 | 436 | 40.7 |
+| earlier | x86_64 | `close-pipes` | 0 | 1 of 1 | 443 | 44.4 |
+| earlier | x86_64 | `after`: a finished swap | 20 | 3 of 3 | 1317 to 1337 | 39.3 to 42.6 |
+| earlier | aarch64 | none: `kill -9` of the tool at `containers` | 0 | 1 of 1 | 348 | 184.3 |
+| earlier | aarch64 | none: `kill -9` of the tool at `compare` | 0 | 1 of 1 | 479 | 122.9 |
+| earlier | aarch64 | none: CRIU is killed at `containers`, so one pod cannot be restored | 0 | 2 of 2 | 403 to 430 | 33.9 to 39.9 |
+| `86612a9` | x86_64 | `check` | 0 | 1 of 1 | 289 | 41.5 |
+| `86612a9` | x86_64 | `mark-done`, after the database wrote on for a while | 12 | 1 of 1 | 1046 | 39.7 |
+| `86612a9` | x86_64 | none: `kill -9` of the tool at `containers` | 0 | 1 of 1 | 476 | 84.5 |
+| `86612a9` | aarch64 | `mark-done`, after the database wrote on for a while | 12 | 1 of 2 | 681 | 46.8 |
+| `86612a9` | aarch64 | `nudge`, after the database wrote on for a while | 12 | 1 of 1 | 661 | 42.1 |
 <!-- end -->
 
 On x86 a plain `kexec -e` on a busy disk [did not hang](../results/plain.csv) in the one try that jumped. On ARM it hung in 3 of 3 ([finding](FINDINGS.md)).
@@ -219,7 +244,7 @@ Four more pods beside the nine ([odd.yaml](../lab/guest/odd.yaml), run by [odd.s
 | after it | ARM | all as before: [raw](../results/raw/odd-pods/after-the-fix.txt). The one line `BAD` there is a mistake of the check, since corrected |
 | after it | ARM | a pod that asks for such a setting in its spec, as before: [raw](../results/raw/odd-pods/range-after-the-fix.txt) |
 
-Two pods that talk to each other all the time are a run of their own, with a slow restore: 10.6 and 12.3 s of silence with the build before, 0.1 and 1.0 s with the one after it ([finding](FINDINGS.md#the-client-waits-longer-than-the-machine-is-away)).
+Two pods that talk to each other all the time are a run of their own, with a slow restore: 10.6 and 12.3 s of silence with the build before, 0.1 to 2.4 s in the ten runs since ([finding](FINDINGS.md#the-client-waits-longer-than-the-machine-is-away), [raw](../results/raw/odd-pods)). In one more run the two pods [did not find each other](../results/raw/odd-pods/talk-c982184-5.txt) before the swap began, so it says nothing about the swap.
 
 One fault of the older build could not be shown this way. It brought the semaphore back in any order, and still went well [in 4 of 4 tries](../results/raw/odd-pods/semaphore-before-the-fix.txt). Only a unit test shows it.
 
@@ -248,9 +273,17 @@ One fault of the older build could not be shown this way. It brought the semapho
 | [aarch64-swap-17](../results/raw-k3s/aarch64-swap-17) | not the expected pods before; pods unchanged 8 of 9, now 9 |
 | [aarch64-full-save-1](../results/raw-k3s/aarch64-full-save-1) | 0 programs were killed, not one |
 | [aarch64-full-save-2](../results/raw-k3s/aarch64-full-save-2) | the tool does not report a failed save: {'When': '2027-01-01T02:21:30.725546212Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; the client watched only 64.2 s after the pods were ready |
+| [x86_64-reboot-10](../results/raw-k3s/x86_64-reboot-10) | valkey: new connections stopped 2 times |
+| [x86_64-full-save-1](../results/raw-k3s/x86_64-full-save-1) | the tool does not report a failed save: {'When': '2027-01-01T03:46:37.704170506Z', 'Outcome': 'failed, the pods start again: restore, containers: pod default/memory-8bb6bbbb-7jnz4, container "holder": start container 651de81a0457f620c04d25c; -2 programs were killed, not one; another boot; firewall r |
+| [aarch64-full-seal-1](../results/raw-k3s/aarch64-full-seal-1) | the tool does not report a failed save: {'When': '2027-01-01T04:07:51.244667619Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; after: output of 6 running containers, and the pods have 7, not the same ones; log lines [first, last, how many] [1, 1765, 1765] became [0, 0, 0]; pods  |
+| [aarch64-swap-21](../results/raw-k3s/aarch64-swap-21) | firewall rules inside pods: 8 became 8, or changed; the tool itself says: {'result': 'the last swap did not end in mark-done: failed, 51 losses, the pods start again', 'changes': []}; pods unchanged 0 of 9, now 9; memory checksum not good before and after; held connections []; memory: new connection |
+| [aarch64-swap-22](../results/raw-k3s/aarch64-swap-22) | memory: new connections [] |
+| [aarch64-swap-23](../results/raw-k3s/aarch64-swap-23) | memory checksum not good before and after; held connections [] |
+| [aarch64-swap-24](../results/raw-k3s/aarch64-swap-24) | no clients |
 | [x86_64-containers-2-1](../results/raw-cuts/x86_64-containers-2-1) | the label says containers, but the swap had reached delete |
 | [x86_64-iptables-0-2](../results/raw-cuts/x86_64-iptables-0-2) | after: coredns says 10.43.0.1, traefik 000 |
 | [x86_64-containers-2-2](../results/raw-cuts/x86_64-containers-2-2) | the label says containers, but the swap had reached nudge |
+| [aarch64-wrote-mark-done-12-1](../results/raw-cuts/aarch64-wrote-mark-done-12-1) | step delete had begun, the images may be gone |
 <!-- end -->
 
 What was behind them. These were faults of the tool, and they are corrected:
@@ -258,8 +291,11 @@ What was behind them. These were faults of the tool, and they are corrected:
 - *x86_64-swap-1*: judged good at first. The next run found that since this swap the output of podinfo and Postgres went nowhere. The row was changed by hand, because its files do not show it.
 - *x86_64-busy-1*: the save of podinfo failed, so the tool took everything back and the pods went on in the old kernel. Cause: the swap before it had lost the pod's log without a word ([finding](FINDINGS.md)). The judge looks at every container's output since.
 - *aarch64-swap-1*: 6 of 275 log lines were gone. They waited in a pipe when k3s had stopped, and a pipe is memory of the old kernel. They are saved with the pods since.
+- *x86_64-full-save-1*: the lab filled the disk just after the save had ended. The tool jumped, and CRIU found no room to write a deleted file again. All pods started anew. The tool looks for room before the jump since ([finding](FINDINGS.md#a-disk-that-fills-up-right-after-the-save-loses-every-pod)). In *aarch64-full-save-2* it jumped with a full disk too. There the restore fitted in, and the run is bad only because a save was meant to fail.
+- *aarch64-swap-21*: the first swap of the finished command on ARM. All pods were back, but the comparison gave up because of 51 differences, nearly all of them about which `/dev/null` covers some files in `/proc`. Every pod started anew.
+- *aarch64-full-seal-1*: the disk was full before the jump, made so on purpose with the old version `8a129e0`. It jumped, the restore fitted in, and then k3s threw pods out because the disk was full ([finding](FINDINGS.md#a-disk-that-fills-up-right-after-the-save-loses-every-pod)).
 
-The others were the lab:
+The others were the lab, or are not explained:
 
 - *aarch64-swap-1* also, *aarch64-kill-seal-1*, *aarch64-swap-5* and *-6*: the client's last question for the checksum of the 500 MiB had 5 s, too little on this busy Mac. It has 60 s since. In the same runs the connections answered slowly several times.
 - *aarch64-busy-1*: every pod was the same and every connection lived, but the clients waited 101 to 104 s, above the judge's limit. From the pause to the jump took 50 s, because eight programs wrote to the same slow disk as the images.
@@ -269,7 +305,12 @@ The others were the lab:
 - *aarch64-swap-13*: one connection was slow once more. Two pods waited for each other, each with its doubled retry time. This is why the tool now tells pods too that the way is open again ([finding](FINDINGS.md#the-client-waits-longer-than-the-machine-is-away)).
 - *aarch64-kill-save-2*: two connections were slow once more. Not explained.
 - *x86_64-fail-save-1* and *aarch64-fail-save-3*: the lab killed CRIU with `kill -9` while its code was inside a program, and that program died. k3s started its container again. The other eight pods went on. The README names this case.
-- *aarch64-fail-save-2*, *aarch64-full-save-1* and *-2*, *x86_64-kill-hold-2*: faults of the lab. A leftover unit, a wrong count, a disk that was not full, and a kill that came too late.
+- *aarch64-fail-save-2*, *aarch64-full-save-1*, *x86_64-kill-hold-2*: faults of the lab. A leftover unit, a wrong count, and a kill that came too late.
+- *x86_64-reboot-10*: an ordinary reboot. Every service was back after 64.2 s at most. At 133.5 s one attempt to reach Valkey failed, and the next one 1.2 s later worked. Not explained.
+- *x86_64-iptables-0-2*: every pod was new and ready and no write was lost, but Traefik did not answer when the lab took its last look. That look came as soon as the pods were ready. The lab waits for Traefik since.
+- *x86_64-containers-2-1* and *-2-2*: cuts that came too late for their step, see [above](#the-power-goes-in-the-middle).
+- *aarch64-wrote-mark-done-12-1*: the lab stopped the tool too late, when it had begun to delete the images. Such a cut proves nothing about images that are still there. The lab now waits until the tool stands still at the right step.
+- *aarch64-swap-22*, *-23* and *-24*: early runs in which the client was not finished or not started yet. The tool itself reported no fault.
 - *aarch64-swap-17*: begun before all pods were ready. The lab waits for that now.
 
 ## Verdict on the stop rules

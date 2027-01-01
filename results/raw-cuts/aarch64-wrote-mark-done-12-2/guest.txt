@@ -1,0 +1,84 @@
+8.92 step forwarding
+8.93 step iptables
+8.99 step conntrack
+9.00 step sandboxes
+9.27 step pod-settings
+9.39 step containers
+14.58 step cgroups
+14.76 step wake
+14.77 step compare
+15.19 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.69:59374>10.43.0.1:443: (missing) -> SYN-SENT
+15.19 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.69:59382>10.43.0.1:443: (missing) -> SYN-SENT
+15.20 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.69:59394>10.43.0.1:443: (missing) -> SYN-SENT
+15.23 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/tcp/10.42.0.71:41910>10.43.0.1:443: (missing) -> SYN-SENT
+15.24 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/tcp/10.42.0.71:41914>10.43.0.1:443: (missing) -> SYN-SENT
+15.24 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/tcp/10.42.0.71:41916>10.43.0.1:443: (missing) -> SYN-SENT
+15.27 ok
+15.28 step end-work
+15.28 step wait-address
+15.29 step open
+15.32 step nudge
+6.25 step read-plan
+6.25 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+6.26 step delete
+6.30 step open
+6.59 step discard
+149.34 step check
+150.60 step note
+150.61 step weights
+151.16 step images
+151.18 step load
+153.77 step begin-work
+153.77 step stop-k3s
+156.42 step hold
+156.44 step reread
+156.78 step facts
+156.88 step save
+165.00 step seal
+165.97 step jump
+5.57 step early-hold
+6.56 step boot-hold
+6.57 step read-plan
+8.08 step mark-used
+8.09 step modules
+8.14 step settings
+8.14 step state
+8.15 step flannel
+8.15 step mounts
+8.23 step tmpfs
+8.25 step binds
+8.25 step network
+8.66 step forwarding
+8.66 step iptables
+8.72 step conntrack
+8.73 step sandboxes
+9.05 step pod-settings
+9.12 step containers
+11.23 step cgroups
+11.37 step wake
+11.37 step compare
+11.65 look 1, changed by itself pod/default/postgres-0/shm/PostgreSQL.2274563358: size=1048576 crc=5824f845 mode=-rw------- owner=999:999 -> size=1048576 crc=2e7857d9 mode=-rw------- owner=999:999
+11.66 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/tcp/10.42.0.82:44578>10.43.0.1:443: (missing) -> SYN-SENT
+11.66 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/tcp/10.42.0.82:44586>10.43.0.1:443: (missing) -> SYN-SENT
+11.67 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/tcp/10.42.0.82:44598>10.43.0.1:443: (missing) -> SYN-SENT
+11.67 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.79:52222>10.43.0.1:443: (missing) -> SYN-SENT
+11.67 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.79:52232>10.43.0.1:443: (missing) -> SYN-SENT
+11.68 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.79:52242>10.43.0.1:443: (missing) -> SYN-SENT
+11.69 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.79:52256>10.43.0.1:443: (missing) -> SYN-SENT
+11.69 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.79:52268>10.43.0.1:443: (missing) -> SYN-SENT
+11.70 ok
+11.70 step end-work
+11.70 step wait-address
+11.71 step open
+11.72 step nudge
+11.87 nudged 1 ends of connections
+11.88 step mark-done
+6.17 step read-plan
+6.18 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+6.18 step delete
+6.22 step open
+6.55 step discard
+[    5.067069] lab systemd[1]: kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap skipped, unmet condition check ConditionKernelCommandLine=kernelswap.id
+[    6.146313] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[    6.184258] lab kernel-swap[594]: nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+[    6.263546] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

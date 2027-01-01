@@ -1,0 +1,15 @@
+{
+  "trigger": 1798774952.114804,
+  "ready": 1798774967.018066,
+  "to": "7.2.11-300.fc45.aarch64",
+  "cpus": "0-3",
+  "verify": {
+    "result": "no answer"
+  },
+  "said_before": "2027-01-01T03:39:54.696431487Z",
+  "said": {
+    "When": "2027-01-01T03:42:49.121925275Z",
+    "Outcome": "failed before the jump: save: save the pods into /var/lib/kernel-swap: save pod default/postgres-0, container \"postgres\" 9e7fd821a30cbf6dc5104a6c8ec76d364597b9632e630a072be5b045cad91e31: no Error line in /var/lib/kernel-swap/work/9e7fd821a30cbf6dc5104a6c8ec76d364597b9632e630a072be5b045cad91e31/dump.log; its log could not be kept: write /var/lib/kernel-swap-log/criu-default_postgres-0-9e7fd821a30c.log: no space left on device\nsave pod kube-system/local-path-provisioner-664f797bc8-dfj2g, container \"\" 56da854083e41be040dc832b3bfc8a01db291d848c1f7f9be36a3afb39fc6532: (00.056893) Error (criu/bfd.c:148): bfd: Error flushing image: No space left on device; its log could not be kept: write /var/lib/kernel-swap-log/criu-kube-system_local-path-provisioner-664f797bc8-dfj2g-56da854083e4.log: no space left on device\nsave pod default/memory-6ff56c875c-pjlmk, container \"holder\" 6611b98772c47e4704602ef4d948aba82df3e71f137f61d4ad35c30a5376aaa1: (00.692305) Error (criu/page-xfer.c:752): page-xfer: Unable to splice data: No space left on device; its log could not be kept: write /var/lib/kernel-swap-log/criu-default_memory-6ff56c875c-pjlmk-6611b98772c4.log: no space left on device\nsave pod kube-system/coredns-7bdb69d5b6-wxfgc, container \"coredns\" c2bec83b9f9e7128e9b4268a7e15c9cc37c7528fe37f0ab4bdc1d35334516c44: no Error line in /var/lib/kernel-swap/work/c2bec83b9f9e7128e9b4268a7e15c9cc37c7528fe37f0ab4bdc1d35334516c44/dump.log; its log could not be kept: write /var/lib/kernel-swap-log/criu-kube-system_coredns-7bdb69d5b6-wxfgc-c2bec83b9f9e.log: no space left on device"
+  },
+  "killed": 1
+}

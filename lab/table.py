@@ -1,6 +1,6 @@
 # Writes the result tables into a document from the CSV files, each between "<!-- NAME -->" and "<!-- end -->". So no number is typed by hand.
 # NAME: table (one program), k3s and short (the whole command on a k3s node), cuts (power cuts), bad (every run that was not good).
-# k3s, short and cuts show the runs of one version of the tool, VERSION. k3s_earlier and cuts_earlier show all others, so no run disappears and no number mixes versions.
+# k3s, short and cuts show the runs of one version of the tool, VERSION. k3s_earlier and cuts_earlier show all others, each version in rows of its own, so no run disappears and no number mixes versions or processors.
 # usage: table.py <document> [check]
 # check: fail if the document is not up to date
 import collections, csv, os, re, sys
@@ -27,6 +27,12 @@ def table():
             ok = good(rs)
             out.append(f"| {arch} | {cpus} | {int(mb):,} MiB | {disk}, {MODES[mode]} | {len(ok)} of {len(rs)} | {span(ok, 'down_s')} | {span(ok, 'pause_s')} | {span(ok, 'save_s')} | {span(ok, 'restore_s')} | [{raw}](../results/{raw}) |")
     return "\n".join(out)
+def arch(r): return r["run"].split("-")[0]
+def order(rs):
+    "the versions as they came into the CSV, and in each one x86 first"
+    seen = list(dict.fromkeys(r["version"] for r in rs)); return lambda r: (seen.index(r["version"]), arch(r) != "x86_64")
+def lead(r, earlier): return f"| {r['version'] if r['version'] == 'earlier' else '`' + r['version'] + '`'} " if earlier else ""
+def header(names, earlier): names = ["Version"] * earlier + names; return ["| " + " | ".join(names) + " |", "|---" * len(names) + "|"]
 def way(r): return r["run"].split("-")[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
 def short(): return k3s(ways=("reboot", "kexec", "swap", "busy"))
 def held(ok):
@@ -34,12 +40,12 @@ def held(ok):
     n = collections.Counter(int(r["held_same"]) for r in ok)
     return ", ".join(f"{k} of 5" if k in (0, 5) else f"in {v} older run{'s' * (v > 1)} {k} of {k}" for k, v in sorted(n.items(), reverse=True))
 def k3s(ways=WAYS, earlier=False):
-    out = ["| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |", "|---|---|---|---|---|---|---|---|"]
+    out = header(["Processor", "Way", "Good runs", "Pods untouched", "Open connections kept", "A new client was refused for (s)", "An open one waited (s)", "All pods ready after (s)"], earlier)
     if new := {way(r) for r in rows("k3s.csv")} - set(WAYS): sys.exit(f"k3s.csv has runs of a kind without a name in WAYS: {new}")      # or they would be missing without a word
-    rs = [r for r in chosen("k3s.csv", earlier) if way(r) in ways]; rs.sort(key=lambda r: (r["run"].split("-")[0] != "x86_64", list(WAYS).index(way(r))))
-    for (arch, w), rs in grouped(rs, lambda r: (r["run"].split("-")[0], way(r))):
+    rs = [r for r in chosen("k3s.csv", earlier) if way(r) in ways]; place = order(rs); rs.sort(key=lambda r: (*place(r), list(WAYS).index(way(r))))
+    for (_, cpu, w), rs in grouped(rs, lambda r: (r["version"], arch(r), way(r))):
         ok = good(rs); pods = sorted({r["pods_same"] for r in ok})
-        out.append(f"| {arch} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(pods) + ' of 9' if ok else ''} | {held(ok)} | {span(ok, 'outage_s')} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
+        out.append(lead(rs[0], earlier) + f"| {cpu} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(pods) + ' of 9' if ok else ''} | {held(ok)} | {span(ok, 'outage_s')} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def k3s_earlier(): return k3s(earlier=True)
 def bad():
@@ -50,10 +56,10 @@ def bad():
     return "\n".join(out)
 def cuts_earlier(): return cuts(True)
 def cuts(earlier=False):
-    out = ["| The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |", "|---|---|---|---|---|"]
-    for (step, delay), rs in grouped(chosen("cuts.csv", earlier), lambda r: (r["step"], r["delay_s"])):
+    out = header(["Processor", "The power goes at step", "Delay (s)", "Good runs", "Confirmed writes, all kept", "All pods ready after (s)"], earlier); rs = chosen("cuts.csv", earlier); rs.sort(key=order(rs))
+    for (_, cpu, step, delay), rs in grouped(rs, lambda r: (r["version"], arch(r), r["step"], r["delay_s"])):
         ok = good(rs); kind, _, at = step.partition("-"); step = f"none: `kill -9` of the tool at `{at}`" if kind == "killed" else f"none: CRIU is killed at `{at}`, so one pod cannot be restored" if kind == "failed" else f"`{at}`, after the database wrote on for a while" if kind == "wrote" else "`after`: a finished swap" if step == "after" else f"`{step}`"; n = sorted(int(r["commits"]) for r in ok)
-        out.append(f"| {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
+        out.append(lead(rs[0], earlier) + f"| {cpu} | {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def fill(old):
     new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|short|bad|cuts|cuts_earlier) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)

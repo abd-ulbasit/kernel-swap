@@ -1,0 +1,39 @@
+run 53083002174, 7.3.11-300.fc45.x86_64 x86_64 dc00808ea9d8 
+pod/odd-memory created
+pod/odd-pinned created
+pod/odd-semaphore created
+pod/odd-settings created
+service/odd-talk created
+pod/odd-talk-a created
+pod/odd-talk-b created
+pod/odd-once created
+pod/odd-semaphore created
+pod/odd-semaphore created
+odd-memory	app	containerd://2523fce5a8e4e19b540a8f7aed69985d89051b287fc34c1294214bbf48a6b863	0	true
+odd-once	app	containerd://e5fcdda9c51ad21f402d73f8ae00423e42b51d1d67c77cc259e3cb87385c8795	0	true
+odd-pinned	app	containerd://de56ac3ef2b402f49867310b3daf01c59225472dee36e7cf6c5ef52be5feef73	0	true
+odd-semaphore	app	containerd://67f486aa5fd3a767b68c499a873f86fcebacacd27117d62fe3a1f8b4f05c895d	0	true
+odd-semaphore	helper	containerd://f3406983c08f13587c4dbdbdddf59b0ee1c829a9fbe3f2acf676b8a03e62ec29	0	true
+odd-semaphore	helper2	containerd://02d2e3574dcb258b6a72c2308fc14a474f276ab2487122685a0661975b9bdad1	0	true
+odd-settings	app	containerd://7f5419391fbbf3e04536021adaf36b6acfd43d3df2961ba6925d2ee095f565e7	0	true
+odd-talk-a	app	containerd://bfe65d89e1506c2aa777f5d1b4aacbf611fb9f8360bc4fc5e967ed97956f577a	0	true
+odd-talk-b	app	containerd://56e68006f1ece528a33ea4bbc576932f56048306e0cde15fb47ca8d544638aa1	0	true
+ok   the tool says ok, but 1 of the programs ended right after the restore
+ok   another kernel, 7.2.11-300.fc45.x86_64
+ok   odd-memory app: 61 7.2.11-300.fc45.x86_64 ok
+ok   odd-once/container/app ended by itself after it was restored
+ok   odd-pinned app: 64 7.2.11-300.fc45.x86_64 ok
+ok   odd-semaphore app: 55 7.2.11-300.fc45.x86_64 ok
+ok   odd-semaphore helper: 57 7.2.11-300.fc45.x86_64 ok
+ok   odd-semaphore helper2: 57 7.2.11-300.fc45.x86_64 ok
+ok   odd-settings app: 63 7.2.11-300.fc45.x86_64 ok
+ok   odd-talk-a heard the other 150 times after the traffic was open, the longest silence was 0.2 s
+ok   odd-talk-a app: 62 7.2.11-300.fc45.x86_64 ok
+ok   odd-talk-b heard the other 150 times after the traffic was open, the longest silence was 0.1 s
+ok   odd-talk-b app: 63 7.2.11-300.fc45.x86_64 ok
+log  12.49 step containers
+log  14.70 step compare
+log  17.38 step open
+log  17.39 step nudge
+log  17.49 nudged 0 ends of connections
+log  17.49 step mark-done

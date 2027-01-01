@@ -15,7 +15,7 @@ The code is written by Claude, an AI model, under the direction of the owner of 
 
 ## Results
 
-A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and storage pods of k3s, Postgres, Valkey, podinfo, and a pod with 500 MiB of random memory. A client outside the machine holds five connections open, to Postgres, Valkey, podinfo and the memory pod, one of them through Traefik. It also opens new ones all the time. 4 CPUs each: x86 on GitHub's runners, ARM on one Mac that did other work at the same time. All runs of one version of the tool:
+A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and storage pods of k3s, Postgres, Valkey, podinfo, and a pod with 500 MiB of random memory. A client outside the machine holds five connections open, to Postgres, Valkey, podinfo and the memory pod, one of them through Traefik. It also opens new ones all the time. 4 CPUs each: x86 on GitHub's runners, ARM on one Mac that did other work at the same time. All reboots, kexecs and swaps of one version of the tool, commit `8a129e0`. The code here is newer: since then it lets the programs run only when all are back, and refuses more. Its first runs are in the [results](docs/RESULTS.md#other-versions), the full series is still to come:
 
 <!-- short -->
 | Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |
@@ -29,23 +29,25 @@ A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and 
 
 - **A swap is not always quicker than a reboot.** On the runner that also did the reboots, three swaps took 13.2 to 14.4 s. While other programs write to the same disk it took up to 74.5 s, longer than a reboot. The pods stand still while the kernel writes out what those programs keep adding.
 - What a reboot cannot do at any speed: keep the process, its memory and its open connections.
+- Other versions were slower on slower runners: over all 65 good x86 swaps a new client was refused for 12.0 to 24.1 s.
 - The ARM run that is not good was begun before all pods were ready.
 
 A swap is good only if every container has the same ID and no restart, the programs at the other end of the five connections are the same processes and lost no answer, the memory has the same checksum, all CPUs run, the firewall rules and logs of the pods are whole, and the tool's own `verify` agrees 2 minutes later ([the judge](lab/k3s/judge.py)).
 
 Also tested:
 
-- The power goes at 31 of the 42 steps, from the save on. The ten steps before the save are not tested this way yet, nor is the clean-up when k3s starts. The machine has to boot normally, with new pods and every row that Postgres had confirmed. "Power" means that the virtual machine is killed. That is milder than a real power cut, which can also lose what a disk had accepted and not yet made safe.
-- The tool is killed at several steps, and a pod that cannot be saved or brought back.
+- The power goes at 31 of the 42 steps, from the save on. It ended well at 30 of them. At `iptables` Traefik did not answer yet when the lab took its last look ([why](docs/RESULTS.md#runs-that-were-not-good)). The ten steps before the save are not tested this way yet, nor is the clean-up when k3s starts. The machine has to boot normally, with new pods and every row that Postgres had confirmed. "Power" means that the virtual machine is killed. That is milder than a real power cut, which can also lose what a disk had accepted and not yet made safe.
+- The tool is killed at several steps, and a pod cannot be brought back.
+- A pod cannot be saved. Only 2 of 10 such runs are good so far, both with a newer version. In two a program died, see [below](#if-something-goes-wrong). In three the disk was full after the save and the tool jumped all the same. One of these lost every pod, and in another k3s threw pods out. The tool looks for room before the jump since. The other three were [faults of the lab](docs/RESULTS.md#runs-that-were-not-good).
 
-Every run of every measured series, also the bad ones and those of earlier versions, is in [docs/RESULTS.md](docs/RESULTS.md). What failed while the tool was being built is in [docs/FINDINGS.md](docs/FINDINGS.md).
+Every finished run on a k3s node, also the bad ones and those of other versions, is in [docs/RESULTS.md](docs/RESULTS.md). What failed while the tool was being built is in [docs/FINDINGS.md](docs/FINDINGS.md).
 
 **More memory takes longer.** One program with 8 GiB, in a virtual machine without k3s, was away for 61 s on the runner's slow disk. A disk that does 1 GB/s would need an estimated 22 s. The numbers and the verdict on the rules that would have stopped this project are in the same document.
 
 ## If something goes wrong
 
 - **A pod cannot be saved:** `check` knows most reasons and names them, and `swap` refuses before anything is touched. Then a normal reboot is the way. What `check` does not know shows at the save, see the next line.
-- **Saving fails half way, a disk does not take a write, or a disk has too little room for the way back:** the pods wake up and go on. They lost seconds, not state. One exception: if somebody kills CRIU itself with `kill -9` while it works inside a program, that program can die, and k3s starts its container again ([seen once](docs/RESULTS.md#runs-that-were-not-good)).
+- **Saving fails half way, a disk does not take a write, or a disk has too little room for the way back:** the pods wake up and go on. They lost seconds, not state. One exception: if somebody kills CRIU itself with `kill -9` while it works inside a program, that program can die, and k3s starts its container again. This happened in [2 of 4 such runs](docs/RESULTS.md#runs-that-were-not-good).
 - **Restoring fails, or something is missing afterwards:** everything restored is stopped, and k3s starts the pods anew, as after a normal reboot.
 - **The tool is killed before the jump:** nothing restarts by itself. k3s is stopped, the pods stand still and the traffic is blocked until somebody runs `systemctl start k3s`. That wakes the same pods, after a wait if CRIU still saves one of them. The wait ends after 10 minutes and one second for every 5 MB of pod memory. In the tests the lab did this at once.
 - **The tool is killed while it restores:** the machine restarts and boots normally.
@@ -84,7 +86,7 @@ Several CPUs on ARM need a corrected QEMU. The fault is in QEMU, not in the meth
 ## Read more
 
 - [docs/DESIGN.md](docs/DESIGN.md): the steps, what happens if each one fails, and how a test could fool us.
-- [docs/FINDINGS.md](docs/FINDINGS.md): what looked right and was not. Eleven small stories, each with its raw output.
+- [docs/FINDINGS.md](docs/FINDINGS.md): what looked right and was not. Small stories, most with their raw output.
 - [docs/RESULTS.md](docs/RESULTS.md): every run. [docs/CODE.md](docs/CODE.md): the packages. [docs/MEMORY.md](docs/MEMORY.md): ways to keep memory without a copy.
 
 ## Who did this before

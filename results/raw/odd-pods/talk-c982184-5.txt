@@ -1,0 +1,63 @@
+run 53075342781, 7.3.11-300.fc45.x86_64 x86_64 59c5188e28f2 
+service/odd-talk created
+pod/odd-talk-a created
+pod/odd-talk-b created
+BAD  pod/odd-talk-a does not talk
+NAME             READY   STATUS    RESTARTS   AGE   IP           NODE   NOMINATED NODE   READINESS GATES
+pod/odd-talk-a   1/1     Running   0          99s   10.42.0.21   lab    <none>           <none>
+pod/odd-talk-b   1/1     Running   0          99s   10.42.0.22   lab    <none>           <none>
+
+NAME                                            ADDRESSTYPE   PORTS   ENDPOINTS    AGE
+endpointslice.discovery.k8s.io/odd-talk-bnpzg   IPv4          7400    10.42.0.21   99s
+NAME             ADDRESSTYPE   PORTS   ENDPOINTS    AGE
+odd-talk-bnpzg   IPv4          7400    10.42.0.21   99s
+-- a
+-- b
+search default.svc.cluster.local svc.cluster.local cluster.local
+nameserver 10.43.0.10
+options ndots:5
+Server:		10.43.0.10
+Command exited with non-zero status 1
+real	0m 0.00s
+user	0m 0.00s
+sys	0m 0.00s
+Address:	10.43.0.10:53
+
+** server can't find odd-talk.cluster.local: NXDOMAIN
+
+** server can't find odd-talk.svc.cluster.local: NXDOMAIN
+
+Name:	odd-talk.default.svc.cluster.local
+Address: 10.43.4.160
+
+** server can't find odd-talk.svc.cluster.local: NXDOMAIN
+
+** server can't find odd-talk.cluster.local: NXDOMAIN
+
+
+Server:		10.43.0.10
+Address:	10.43.0.10:53
+
+
+Name:	odd-talk.default.svc.cluster.local
+Address: 10.43.4.160
+
+real	0m 0.00s
+user	0m 0.00s
+sys	0m 0.00s
+Active Internet connections (w/o servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+tcp        0      1 10.42.0.22:58636        10.43.4.160:7400        SYN_SENT    
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+tcp      6 93 TIME_WAIT src=10.42.0.1 dst=10.42.0.8 sport=53304 dport=8080 src=10.42.0.8 dst=10.42.0.1 sport=8080 dport=53304 [ASSURED] mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+udp      17 29 src=10.42.0.22 dst=10.43.0.10 sport=56149 dport=53 src=10.42.0.8 dst=10.42.0.22 sport=53 dport=56149 mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+udp      17 29 src=10.42.0.22 dst=10.43.0.10 sport=54172 dport=53 src=10.42.0.8 dst=10.42.0.22 sport=53 dport=54172 mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+tcp      6 20 SYN_SENT src=10.42.0.22 dst=10.43.4.160 sport=58636 dport=7400 [UNREPLIED] src=10.43.4.160 dst=192.168.127.3 sport=7400 dport=27765 mark=0 secctx=system_u:object_r:unlabeled_t:s0 use=1
+BAD  the pods do not start

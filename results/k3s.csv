@@ -123,3 +123,32 @@ aarch64-swap-18,swap,ok,7.2.11>7.3.11,0-3,9,5,25.639,22.1,35.1,c982184
 aarch64-full-save-1,failed,"0 programs were killed, not one",7.3.11>7.3.11,0-3,9,5,1.778,2.2,14.2,c982184
 aarch64-full-save-2,failed,"the tool does not report a failed save: {'When': '2027-01-01T02:21:30.725546212Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; the client watched only 64.2 s after the pods were ready",7.3.11>7.2.11,0-3,9,5,25.617,19.9,526.5,c982184
 aarch64-kill-hold-1,killed,ok,7.2.11>7.2.11,0-3,9,5,3.235,2.3,14.1,c982184
+x86_64-reboot-10,reboot,valkey: new connections stopped 2 times,7.2.11>7.2.11,0-3,0,0,,121.8,55.5,86612a9
+x86_64-kexec-10,kexec,ok,7.2.11>7.3.11,0-3,0,0,,42.7,43.1,86612a9
+x86_64-busy-10,swap,ok,7.3.11>7.2.11,0-3,9,5,73.943,72.1,82.3,86612a9
+x86_64-swap-54,swap,ok,7.2.11>7.3.11,0-3,9,5,20.299,18.1,25.9,86612a9
+x86_64-kill-save-3,killed,ok,7.2.11>7.2.11,0-3,9,5,3.492,2.4,10.5,86612a9
+x86_64-fail-save-2,failed,ok,7.2.11>7.2.11,0-3,9,5,,1.2,6.9,86612a9
+x86_64-full-save-1,failed,"the tool does not report a failed save: {'When': '2027-01-01T03:46:37.704170506Z', 'Outcome': 'failed, the pods start again: restore, containers: pod default/memory-8bb6bbbb-7jnz4, container ""holder"": start container 651de81a0457f620c04d25c; -2 programs were killed, not one; another boot; firewall rules inside pods: 8 became 8, or changed; log lines [first, last, how many] [1, 298, 298, 0] became [0, 0, 0, 0]; pods unchanged 0 of 9, now 12; memory checksum not read before and after; held connections []; memory: new connections [[12.267, False]]; podinfo: new connections [[12.266, False]]; valkey: new connections [[12.456, False]]; postgres: new connections [[12.419, False]]",7.2.11>7.3.11,0-3,0,0,,,455.3,86612a9
+aarch64-swap-19,swap,ok,7.2.11>7.3.11,0-3,9,5,25.644,23.1,46.5,86612a9
+aarch64-swap-20,swap,ok,7.2.11>7.3.11,0-3,9,5,25.621,22.1,31.6,86612a9
+aarch64-kill-hold-2,killed,ok,7.3.11>7.3.11,0-3,9,5,3.485,2.2,14.4,86612a9
+aarch64-full-save-3,failed,ok,7.3.11>7.3.11,0-3,9,5,3.492,3.3,14.9,86612a9
+x86_64-swap-55,swap,ok,7.3.11>7.2.11,0-3,9,5,20.4,18.0,26.9,c982184
+x86_64-swap-56,swap,ok,7.2.11>7.3.11,0-3,9,5,19.529,18.0,26.0,c982184
+x86_64-swap-57,swap,ok,7.3.11>7.2.11,0-3,9,5,19.417,18.0,25.7,c982184
+x86_64-swap-58,swap,ok,7.2.11>7.3.11,0-3,9,5,19.363,18.0,26.1,c982184
+x86_64-swap-59,swap,ok,7.3.11>7.2.11,0-3,9,5,19.569,18.0,27.5,c982184
+x86_64-swap-60,swap,ok,7.2.11>7.3.11,0-3,9,5,19.5,18.0,26.1,c982184
+x86_64-swap-61,swap,ok,7.2.11>7.3.11,0-3,9,5,24.53,22.8,31.3,c982184
+x86_64-swap-62,swap,ok,7.3.11>7.2.11,0-3,9,5,25.352,24.1,32.1,c982184
+x86_64-swap-63,swap,ok,7.2.11>7.3.11,0-3,9,5,23.055,21.6,29.9,c982184
+x86_64-swap-64,swap,ok,7.3.11>7.2.11,0-3,9,5,22.315,20.4,27.9,c982184
+x86_64-swap-65,swap,ok,7.2.11>7.3.11,0-3,9,5,21.586,20.5,28.5,c982184
+x86_64-swap-66,swap,ok,7.2.11>7.3.11,0-3,9,5,19.666,18.0,24.1,c982184
+aarch64-full-seal-1,failed,"the tool does not report a failed save: {'When': '2027-01-01T04:07:51.244667619Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; after: output of 6 running containers, and the pods have 7, not the same ones; log lines [first, last, how many] [1, 1765, 1765] became [0, 0, 0]; pods unchanged 5 of 9, now 10; memory checksum not read before and after; held connections []; the client watched only 50.2 s after the pods were ready; memory: new connections [[15.476, False], [39.739, True], [48.447, False]]; podinfo: new connections [[15.617, False], [38.725, True], [49.246, False]]; valkey: new connections [[15.587, False], [38.632, True], [49.133, False]]; postgres: new connections [[15.625, False], [38.695, True], [48.478, False]]",7.2.11>7.3.11,0-3,5,0,,,540.6,8a129e0
+aarch64-swap-21,swap,"firewall rules inside pods: 8 became 8, or changed; the tool itself says: {'result': 'the last swap did not end in mark-done: failed, 51 losses, the pods start again', 'changes': []}; pods unchanged 0 of 9, now 9; memory checksum not good before and after; held connections []; memory: new connections []",7.2.11>7.3.11,0-3,0,0,,66.1,45.0,earlier
+aarch64-swap-22,swap,memory: new connections [],7.3.11>7.2.11,0-3,9,4,25.644,18.9,34.2,earlier
+aarch64-busy-2,swap,ok,7.2.11>7.3.11,0-3,9,4,51.294,36.5,63.3,earlier
+aarch64-swap-23,swap,memory checksum not good before and after; held connections [],7.3.11>7.2.11,0-3,9,0,,56.5,87.6,earlier
+aarch64-swap-24,swap,no clients,,,,,,,,earlier

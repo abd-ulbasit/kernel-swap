@@ -1,0 +1,15 @@
+{
+  "trigger": 1798775179.4023724,
+  "ready": 1798775634.6878302,
+  "to": "7.3.11-300.fc45.x86_64",
+  "cpus": "0-3",
+  "verify": {
+    "result": "no answer"
+  },
+  "said_before": "2027-01-01T03:44:08.604477913Z",
+  "said": {
+    "When": "2027-01-01T03:46:37.704170506Z",
+    "Outcome": "failed, the pods start again: restore, containers: pod default/memory-8bb6bbbb-7jnz4, container \"holder\": start container 651de81a0457f620c04d25c8f4e265336efd2be7e7366288cfb75ea5a257ff1f: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: criu failed: type RESTORE errno 0\n(00.105026)      1: Error (criu/files-reg.c:329): Can't send data: No space left on device\n(00.105330)      1: Error (criu/files-reg.c:467): Can't create ghost regfile: No space left on device\n(00.105791) Error (criu/files-reg.c:862): Couldn't unlink remap /tmp/.criu.mntns.gMlrtE/mnt-0000001632/tmp/tmpp0kpgp_r.cr.1.ghost: No such file or directory\n(00.106025) Error (criu/cr-restore.c:2424): Restoring FAILED."
+  },
+  "killed": -2
+}

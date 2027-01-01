@@ -1,0 +1,19 @@
+run 53075342781, 7.3.11-300.fc45.x86_64 x86_64 59c5188e28f2 
+service/odd-talk created
+pod/odd-talk-a created
+pod/odd-talk-b created
+odd-talk-a	app	containerd://ec9d8575a1b984a6eb3cfb1082ed1a57cd4d48cd27a54365f19d3140f3933b41	0	true
+odd-talk-b	app	containerd://979913d0516dafb6d5acf8881001ae0609f6fdd339ce57d78784b528eab7c789	0	true
+ok   the tool says ok
+ok   another kernel, 7.2.11-300.fc45.x86_64
+ok   odd-talk-a heard the other 150 times after the traffic was open, the longest silence was 0.6 s
+ok   odd-talk-a app: 57 7.2.11-300.fc45.x86_64 ok
+ok   odd-talk-b heard the other 150 times after the traffic was open, the longest silence was 0.6 s
+ok   odd-talk-b app: 58 7.2.11-300.fc45.x86_64 ok
+log  13.49 step containers
+log  15.66 step compare
+log  25.49 step open
+log  25.50 step nudge
+log  25.70 nudged 3 ends of connections
+log  25.71 step mark-done
+[   24.755958] kill9: kernel-swap paused at step compare for 9 s

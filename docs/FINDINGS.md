@@ -1,6 +1,6 @@
 # Findings
 
-Each one with its raw output. 
+Most with their raw output. 
 
 ## QEMU on Apple's hypervisor starts a CPU at the wrong place
 
@@ -55,7 +55,7 @@ The table therefore has two numbers: `down_s`, how long the machine was away, an
 | Real jumps on x86, 250 to 5,000 MiB | | every client went on within 0.4 s, 60 runs | [runs-1gb.csv](../results/runs-1gb.csv) |
 
 Only Linux clients were tested. A client behind something that drops ICMP waits as before.
-On the Mac the nudge changes nothing. There the machine does not talk to the client itself but to the TCP of `gvproxy`, the program that links the machine to the Mac. An open connection waited for 25.7 or 51.3 s in nine of ten ARM swaps, although a new client got an answer after 24 to 42 s ([k3s.csv](../results/k3s.csv)).
+On the Mac the nudge changes nothing. There the machine does not talk to the client itself but to the TCP of `gvproxy`, the program that links the machine to the Mac. An open connection waited for 25.6 to 25.7 s or for 51.2 to 51.3 s in 20 of the 21 ARM swaps that have a number for it, although a new client got an answer after 17.7 to 42.1 s ([k3s.csv](../results/k3s.csv)).
 
 **Pods wait for each other in the same way.** They run again while the tool still keeps all traffic closed, until the last pod is back and compared. What they send to each other in that time is lost, and their waits double too. Two pods that talk all the time, in a swap where the tool was held back for 9 s on purpose, as if another pod needed that long:
 
@@ -129,6 +129,14 @@ On a quiet disk it did not happen in any of our 105 earlier jumps.
 
 **What the tool does:** it does not call `kexec -e`, which also takes the network interfaces down and leaves them so if the kernel refuses. It asks the kernel itself. Just before the jump it freezes every other program, syncs again, stops the delayed discards of btrfs, and waits until no disk has a request on its way (`internal/quiet`). `systemctl kexec` stops and unmounts everything instead. We did not measure what that would cost here.
 **What does not help:** `echo u > /proc/sysrq-trigger` did not make btrfs read-only here. And this Fedora kernel has no hung task detector, so a machine that hangs here does not restart by itself.
+
+## A disk that fills up right after the save loses every pod
+
+1 January 2027, on GitHub, in the trial of a version that was meant to be measured. The lab fills the disk to see whether the tool takes a failed save back. This time the save had ended first. Nothing failed before the jump. After it CRIU said `Can't send data: No space left on device`: it had to write a file again that a program had deleted and still held open. All nine pods started anew ([the run](../results/raw-k3s/x86_64-full-save-1)).
+
+On the ARM machine an older version also jumped with a full disk. There the restore just fitted in, and then k3s threw pods out because the disk was full ([the run](../results/raw-k3s/aarch64-full-seal-1)).
+
+**What the tool does now:** the last thing before the jump is to ask each disk that pods write to for room. If there is not enough, the pods wake up and go on. The lab now keeps the tool waiting until the disk is full, so this cannot be a matter of luck any more.
 
 ## The order of kernel settings matters
 

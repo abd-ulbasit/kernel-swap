@@ -1,0 +1,40 @@
+run 53083002174, 7.3.11-300.fc45.x86_64 x86_64 dc00808ea9d8 
+pod/odd-memory created
+pod/odd-pinned created
+pod/odd-semaphore created
+pod/odd-settings created
+service/odd-talk created
+pod/odd-talk-a created
+pod/odd-talk-b created
+pod/odd-once created
+pod/odd-semaphore created
+pod/odd-semaphore created
+pod/odd-semaphore created
+odd-memory	app	containerd://b9debb239122a58f8be221684b22ba19d6295e638e557e34c2169ef409a06170	0	true
+odd-once	app	containerd://0bc4e49161a31af947f95cd513eddb5c58ef42b3388d672a535c759501aa2ebe	0	true
+odd-pinned	app	containerd://a91093ac4f15c0af3da8dbca030c2ea4024619d20dfcfebf1d18b8184bd20a88	0	true
+odd-semaphore	app	containerd://925436d735b0fa129769088a316f7541009e04ef6ededd68afc52ae1a2efd438	0	true
+odd-semaphore	helper	containerd://21b2482188ed1f0ad17746124cd715bfe51580f66b78b4f4224230c02b5d74fb	0	true
+odd-semaphore	helper2	containerd://198baddf3275211db6f73c3fa6f1ce2025e3043a929a594d0fd16b9ca428907c	0	true
+odd-settings	app	containerd://ae0921614efb0e29e903f42bcce3cca7f93d6ee850ced97cf51cbc98364f7392	0	true
+odd-talk-a	app	containerd://0b2ed03295a66bbd57d5d7705cba9bb7388ece9134f992ba88283ff16841adc6	0	true
+odd-talk-b	app	containerd://35b528d2dedd0df0d9cb6172609d618590215b25a5ca0084f4d69e8e63d5eb52	0	true
+ok   the tool says ok, but 1 of the programs ended right after the restore
+ok   another kernel, 7.2.11-300.fc45.x86_64
+ok   odd-memory app: 51 7.2.11-300.fc45.x86_64 ok
+ok   odd-once/container/app ended by itself after it was restored
+ok   odd-pinned app: 52 7.2.11-300.fc45.x86_64 ok
+ok   odd-semaphore app: 44 7.2.11-300.fc45.x86_64 ok
+ok   odd-semaphore helper: 45 7.2.11-300.fc45.x86_64 ok
+ok   odd-semaphore helper2: 45 7.2.11-300.fc45.x86_64 ok
+ok   odd-settings app: 51 7.2.11-300.fc45.x86_64 ok
+ok   odd-talk-a heard the other 150 times after the traffic was open, the longest silence was 1.2 s
+ok   odd-talk-a app: 47 7.2.11-300.fc45.x86_64 ok
+ok   odd-talk-b heard the other 150 times after the traffic was open, the longest silence was 1.1 s
+ok   odd-talk-b app: 47 7.2.11-300.fc45.x86_64 ok
+log  9.49 step containers
+log  10.93 step compare
+log  13.11 step open
+log  13.12 step nudge
+log  13.19 nudged 0 ends of connections
+log  13.19 step mark-done
