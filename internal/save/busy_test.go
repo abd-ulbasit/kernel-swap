@@ -43,15 +43,31 @@ func TestResumeWaitsForASaveThatStillRuns(t *testing.T) {
 
 // A CRIU that hangs must not hold up the other pods for ever, and nobody may say that all is well.
 func TestResumeTellsOfASaveThatNeverEnds(t *testing.T) {
-	old := saversLimit
-	saversLimit = 100 * time.Millisecond
-	defer func() { saversLimit = old }()
+	old := slowestStart
+	slowestStart = 100 * time.Millisecond
+	defer func() { slowestStart = old }()
 	w := newWorld(t)
 	put(t, w.l.Path("/proc/7/cmdline"), process("criu", "swrk", "3"))
 	w.paused["s1"] = true
 	err := Resume(context.Background(), w, w.l, w.dir)
 	if err == nil || !strings.Contains(err.Error(), "criu swrk 3") || len(w.paused) != 0 {
 		t.Errorf("%v, paused %v", err, w.paused)
+	}
+}
+
+// A save may take far longer than ten minutes. Who stops to wait before it ends wakes the pods too early.
+func TestTheWaitIsAsLongAsASaveMayTake(t *testing.T) {
+	w := newWorld(t)
+	if got, err := saversLimit(w.l); err != nil || got != 10*time.Minute {
+		t.Errorf("no pods: %v %v", got, err)
+	}
+	put(t, w.l.Path("/sys/fs/cgroup/kubepods.slice/memory.current"), "40000000000\n")
+	if got, err := saversLimit(w.l); err != nil || got != 10*time.Minute+8000*time.Second {
+		t.Errorf("%v %v", got, err)
+	}
+	put(t, w.l.Path("/sys/fs/cgroup/kubepods.slice/memory.current"), "max\n")
+	if err := waitForSavers(t.Context(), w.l); err == nil {
+		t.Error("no error for a size that is no number")
 	}
 }
 
@@ -77,23 +93,22 @@ func TestResumeLooksWhetherAllAreAwake(t *testing.T) {
 // in the middle, with the pod's connections in its hands.
 func TestTheLimitOfASaveGrowsWithTheMemory(t *testing.T) {
 	w := newWorld(t)
-	s := saver{ctx: t.Context(), l: w.l}
 	c := w.n.Pods[0].Containers[1]
 	for bytes, want := range map[string]time.Duration{"4096\n": 10 * time.Minute, "40000000000\n": 10*time.Minute + 8000*time.Second} {
 		put(t, w.l.Path("/sys/fs/cgroup/"+c.Cgroup+"/memory.current"), bytes)
-		if got, err := s.timeFor(c); err != nil || got != want {
-			t.Errorf("%q: %v %v", bytes, got, err)
+		if got, err := memoryOf(w.l, c.Cgroup); err != nil || timeFor(got) != want {
+			t.Errorf("%q: %v %v", bytes, timeFor(got), err)
 		}
 	}
 	put(t, w.l.Path("/sys/fs/cgroup/"+c.Cgroup+"/memory.current"), "max\n")
-	if _, err := s.timeFor(c); err == nil {
+	if _, err := memoryOf(w.l, c.Cgroup); err == nil {
 		t.Error("no error for a size that is no number")
 	}
 	// It reaches the command: runc needs a second here, and everything else may take a millisecond.
 	put(t, w.l.Path("/sys/fs/cgroup/"+c.Cgroup+"/memory.current"), "4096\n")
 	put(t, w.l.Bin()+"/runc", "#!/bin/sh\nsleep 1\necho done > "+w.l.Path("/done")+"\n")
 	must(t, os.Chmod(w.l.Bin()+"/runc", 0o755))
-	s = saver{ctx: t.Context(), l: node.Layout{Root: w.l.Root}, r: run.Real{Limit: time.Millisecond}, dir: t.TempDir()}
+	s := saver{ctx: t.Context(), l: node.Layout{Root: w.l.Root}, r: run.Real{Limit: time.Millisecond}, dir: t.TempDir()}
 	if err := s.checkpoint(target{"default/a", c}); err != nil || get(t, w.l.Path("/done")) != "done\n" {
 		t.Errorf("killed in the middle: %v", err)
 	}

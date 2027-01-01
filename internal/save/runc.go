@@ -23,10 +23,18 @@ func runc(ctx context.Context, r run.Runner, l node.Layout, args ...string) ([]b
 	return r.Run(ctx, nil, filepath.Join(l.Bin(), "runc"), all...)
 }
 
-// timeFor is how long the save of one container may take. CRIU must never be killed while it works, so
+// slowestStart is part of timeFor. Tests replace it.
+var slowestStart = 10 * time.Minute
+
+// timeFor is how long the save of so much memory may take. CRIU must never be killed while it works, so
 // this is far more than it needs: 5 MB/s, and ten minutes on top.
-func (s saver) timeFor(c node.Container) (time.Duration, error) {
-	file := s.l.Path(filepath.Join("/sys/fs/cgroup", c.Cgroup, "memory.current"))
+func timeFor(bytes uint64) time.Duration {
+	return slowestStart + time.Duration(bytes/5e6)*time.Second
+}
+
+// memoryOf is the memory that a cgroup uses now.
+func memoryOf(l node.Layout, cgroup string) (uint64, error) {
+	file := l.Path(filepath.Join("/sys/fs/cgroup", cgroup, "memory.current"))
 	data, err := os.ReadFile(file)
 	if err != nil {
 		return 0, err
@@ -35,7 +43,7 @@ func (s saver) timeFor(c node.Container) (time.Duration, error) {
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", file, err)
 	}
-	return 10*time.Minute + time.Duration(bytes/5e6)*time.Second, nil
+	return bytes, nil
 }
 
 // checkpoint saves one paused container. --leave-running leaves it as it is: paused.
@@ -46,7 +54,7 @@ func (s saver) checkpoint(t target) error {
 	if err := s.ctx.Err(); err != nil {
 		return err
 	}
-	limit, err := s.timeFor(t.c)
+	memory, err := memoryOf(s.l, t.c.Cgroup)
 	if err != nil {
 		return err
 	}
@@ -57,7 +65,7 @@ func (s saver) checkpoint(t target) error {
 			return err
 		}
 	}
-	_, err = runc(run.WithLimit(context.WithoutCancel(s.ctx), limit), s.r, s.l, "checkpoint", "--leave-running", "--image-path", images,
+	_, err = runc(run.WithLimit(context.WithoutCancel(s.ctx), timeFor(memory)), s.r, s.l, "checkpoint", "--leave-running", "--image-path", images,
 		"--work-path", work, "--tcp-established", "--file-locks", t.c.ID)
 	if err != nil {
 		return failed{s.explain(t, filepath.Join(work, "dump.log"), err), err}

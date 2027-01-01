@@ -16,21 +16,22 @@ import (
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
-// saversLimit is how long a save that lost its kernel-swap may take to end.
-var saversLimit = 15 * time.Minute
-
 // waitForSavers waits for each runc and CRIU that still saves a container. They go on when kernel-swap
 // is killed. CRIU thaws a container while it works, so runc says that it runs, and at the end CRIU
 // freezes it again. Who wakes the pods before that leaves one frozen for ever, and nobody hears of it.
 // They are never killed: CRIU holds the open connections in a state that only CRIU can end.
 func waitForSavers(ctx context.Context, l node.Layout) error {
-	for end := time.Now().Add(saversLimit); ; {
+	limit, err := saversLimit(l)
+	if err != nil {
+		return err
+	}
+	for end := time.Now().Add(limit); ; {
 		who, err := oneSaver(l)
 		if err != nil || who == "" {
 			return err
 		}
 		if time.Now().After(end) {
-			return fmt.Errorf("after %s %s still works on a container", saversLimit, who)
+			return fmt.Errorf("after %s %s still works on a container", limit, who)
 		}
 		select {
 		case <-ctx.Done():
@@ -38,6 +39,16 @@ func waitForSavers(ctx context.Context, l node.Layout) error {
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
+}
+
+// saversLimit is how long a save that lost its kernel-swap may take to end: as long as it would have been
+// given if one container had the memory of all.
+func saversLimit(l node.Layout) (time.Duration, error) {
+	bytes, err := memoryOf(l, "kubepods.slice")
+	if errors.Is(err, fs.ErrNotExist) {
+		bytes, err = 0, nil // there are no pods
+	}
+	return timeFor(bytes), err
 }
 
 // oneSaver names one process that saves a container, "" if there is none.
