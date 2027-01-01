@@ -23,6 +23,8 @@ const mounts = `6 1 0:1 /root/usr /usr ro,relatime - btrfs /dev/vda2 rw,discard=
 3 1 0:2 / /data rw,nosuid,relatime - btrfs /dev/vdb rw,discard=async
 4 1 0:3 / /quiet rw - btrfs /dev/vdc rw,space_cache=v2
 5 1 8:1 / /boot rw - ext4 /dev/vda1 rw,discard
+8 1 0:9 / /run rw - tmpfs tmpfs rw
+9 1 0:10 / /remote rw - fuse.sshfs /dev/fuse rw
 `
 
 // world is a small kernel in a folder. It moves on whenever somebody waits: groups freeze and
@@ -54,6 +56,8 @@ func (w *world) get(name string) string {
 	}
 	return strings.TrimSpace(string(data))
 }
+
+func init() { freezeLimit = limit } // every step of the pretend kernel writes files
 
 func newWorld(t *testing.T) *world {
 	w := &world{t: t, root: t.TempDir(), busy: []string{"0 3", "0 0"}}
@@ -128,9 +132,10 @@ func TestMake(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"sync",
+	want := []string{"sync -f /", "sync -f /data", "sync -f /quiet", "sync -f /boot",
 		"mount -o remount,rw,relatime,nodiscard -- /dev/vda2 /",
 		"mount -o remount,rw,nosuid,relatime,nodiscard -- /dev/vdb /data",
+		"sync -f / (all frozen)", "sync -f /data (all frozen)", "sync -f /quiet (all frozen)", "sync -f /boot (all frozen)",
 		"sync (all frozen)"}
 	if !slices.Equal(w.events, want) {
 		t.Errorf("got  %q\nwant %q", w.events, want)
@@ -191,19 +196,23 @@ func TestFailuresAreTakenBack(t *testing.T) {
 		plant func(*world)
 		want  string
 	}{
-		"first sync":         {func(w *world) { w.fail = "sync" }, "boom"},
-		"second sync":        {func(w *world) { w.fail = "sync (all" }, "boom"},
-		"remount":            {func(w *world) { w.fail = "mount -o remount,rw,nosuid" }, "boom"},
-		"never frozen":       {func(w *world) { w.slow = "system.slice" }, "system.slice still runs"},
-		"never quiet":        {func(w *world) { w.busy = []string{"0 1"} }, `disk vda is busy: "0 1"`},
-		"only reads":         {func(w *world) { w.busy = []string{"2 0"} }, `disk vda is busy: "2 0"`},
-		"unknown format":     {func(w *world) { w.busy = []string{"0"} }, "disk vda is busy"},
-		"no disk":            {func(w *world) { os.RemoveAll(w.file("sys/block")) }, "no disk"},
-		"cgroup v1":          {func(w *world) { w.put("proc/self/cgroup", "1:cpu:/\n0::/a\n") }, "own cgroup"},
-		"two lines":          {func(w *world) { w.put("proc/self/cgroup", "0::/a\n0::/b\n") }, "own cgroup"},
-		"a way out":          {func(w *world) { w.put("proc/self/cgroup", "0::/../../etc\n") }, "own cgroup"},
-		"no mounts":          {func(w *world) { os.Remove(w.file("proc/self/mountinfo")) }, "mountinfo"},
-		"no process":         {func(w *world) { os.RemoveAll(w.file("proc/self")) }, "oom_score_adj"},
+		"a write before": {func(w *world) { w.fail = "sync -f /data" }, "write everything on /data to the disk"},
+		"a write after":  {func(w *world) { w.fail = "sync -f /quiet (all" }, "write everything on /quiet to the disk"},
+		"the last sync":  {func(w *world) { w.fail = "sync (all" }, "boom"},
+		"remount":        {func(w *world) { w.fail = "mount -o remount,rw,nosuid" }, "boom"},
+		"never frozen":   {func(w *world) { w.slow = "system.slice" }, "system.slice still runs"},
+		"never quiet":    {func(w *world) { w.busy = []string{"0 1"} }, `disk vda is busy: "0 1"`},
+		"only reads":     {func(w *world) { w.busy = []string{"2 0"} }, `disk vda is busy: "2 0"`},
+		"unknown format": {func(w *world) { w.busy = []string{"0"} }, "disk vda is busy"},
+		"no disk":        {func(w *world) { os.RemoveAll(w.file("sys/block")) }, "no disk"},
+		"cgroup v1":      {func(w *world) { w.put("proc/self/cgroup", "1:cpu:/\n0::/a\n") }, "own cgroup"},
+		"two lines":      {func(w *world) { w.put("proc/self/cgroup", "0::/a\n0::/b\n") }, "own cgroup"},
+		"a way out":      {func(w *world) { w.put("proc/self/cgroup", "0::/../../etc\n") }, "own cgroup"},
+		"no mounts":      {func(w *world) { os.Remove(w.file("proc/self/mountinfo")) }, "mountinfo"},
+		"no process": {func(w *world) {
+			os.Remove(w.file("proc/self/oom_score_adj"))
+			os.Mkdir(w.file("proc/self/oom_score_adj"), 0o755)
+		}, "oom_score_adj"},
 		"a group without it": {func(w *world) { os.Remove(w.file("sys/fs/cgroup/init.scope/cgroup.events")) }, "init.scope"},
 		"nothing to freeze": {func(w *world) {
 			for _, g := range []string{"system.slice", "user.slice", "init.scope"} {

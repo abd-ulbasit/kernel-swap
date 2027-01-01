@@ -118,7 +118,7 @@ func machine(t *testing.T) (root, freeze string) {
 	freeze = filepath.Join(root, "sys/fs/cgroup/system.slice/cgroup.freeze")
 	for name, text := range map[string]string{
 		"sys/fs/cgroup/system.slice/cgroup.freeze": "0", "sys/fs/cgroup/system.slice/cgroup.events": "frozen 1\n",
-		"proc/self/cgroup": "0::/system.slice\n", "proc/self/oom_score_adj": "0", "proc/self/mountinfo": "", "sys/block/vda/inflight": "0 0\n"} {
+		"proc/self/cgroup": "0::/system.slice\n", "proc/self/oom_score_adj": "0", "proc/self/mountinfo": "1 0 8:1 / / rw - ext4 /dev/vda1 rw\n", "sys/block/vda/inflight": "0 0\n"} {
 		file := filepath.Join(root, name)
 		if err := errors.Join(os.MkdirAll(filepath.Dir(file), 0o755), os.WriteFile(file, []byte(text), 0o644)); err != nil {
 			t.Fatal(err)
@@ -155,10 +155,10 @@ func TestJump(t *testing.T) {
 		want   string
 		say    string
 	}{
-		"the first sync fails":      {1, nil, "sync 0", errSeen.Error()},
-		"the second sync fails":     {2, nil, "sync 0|sync 1", errSeen.Error()},
-		"the kernel refuses":        {0, errSeen, "sync 0|sync 1|jump 1", errSeen.Error()},
-		"the kernel does not do it": {0, nil, "sync 0|sync 1|jump 1", "still runs"},
+		"the first sync fails":      {1, nil, "sync -f / 0", errSeen.Error()},
+		"the second sync fails":     {2, nil, "sync -f / 0|sync -f / 1", errSeen.Error()},
+		"the kernel refuses":        {0, errSeen, "sync -f / 0|sync -f / 1|sync 1|jump 1", errSeen.Error()},
+		"the kernel does not do it": {0, nil, "sync -f / 0|sync -f / 1|sync 1|jump 1", "still runs"},
 	} {
 		root, freeze := machine(t)
 		s := &seen{freeze: freeze, fail: c.fail}

@@ -4,6 +4,7 @@
 // waits until the disk requests of that CPU are answered. A virtio disk that was shut down answers
 // none, so one request on its way at the wrong moment stops the old kernel for ever, after the
 // point of no return. A sync alone does not help: other programs go on writing. See docs/FINDINGS.md.
+// The writes are also where a broken disk shows. An error that nobody hears of before the jump is lost.
 // If this package were wrong, the machine would hang at the jump and somebody would have to
 // switch it off and on. Or, if the way back were wrong, all programs of the node would stay frozen.
 package quiet
@@ -26,15 +27,19 @@ import (
 const (
 	groups   = "/sys/fs/cgroup"
 	ownGroup = "kernel-swap"
-	// limit is how long programs may take to stop, and requests to be answered.
+	// limit is how long the requests to a disk may take.
 	limit = 10 * time.Second
 	step  = 20 * time.Millisecond
 	// looks: a disk is quiet when this many looks in a row find nothing.
 	looks = 5
 )
 
-// wait is replaced in tests.
-var wait = time.Sleep
+// Tests replace these two. freezeLimit is longer than limit: a program that waits for its own writes
+// stops only after them.
+var (
+	wait        = time.Sleep
+	freezeLimit = time.Minute
+)
 
 type maker struct {
 	ctx  context.Context
@@ -55,8 +60,8 @@ func Make(ctx context.Context, r run.Runner, root string) (back func() error, er
 			err = errors.Join(err, m.back())
 		}
 	}()
-	// The first sync takes most of the time, so everybody runs meanwhile.
-	for _, do := range []func() error{m.sync, m.keepOOMAway, m.stopDiscards, m.leaveGroup, m.freeze, m.sync, m.drain} {
+	// Most is written while everybody runs, so that the machine does not stand still for long.
+	for _, do := range []func() error{m.writeMost, m.keepOOMAway, m.stopDiscards, m.leaveGroup, m.freeze, m.write, m.sync, m.drain} {
 		if err := do(); err != nil {
 			return nil, fmt.Errorf("make the disks quiet: %w", err)
 		}
@@ -78,6 +83,7 @@ func (m *maker) path(parts ...string) string {
 	return filepath.Join(append([]string{m.root}, parts...)...)
 }
 
+// sync is for the file systems that write does not know.
 func (m *maker) sync() error {
 	_, err := m.r.Run(m.ctx, nil, "sync")
 	return err
@@ -90,11 +96,7 @@ func (m *maker) keepOOMAway() error {
 
 // stopDiscards: btrfs tells the disk about freed space later, from the kernel, long after a sync.
 func (m *maker) stopDiscards() error {
-	data, err := os.ReadFile(m.path("/proc/self/mountinfo"))
-	if err != nil {
-		return err
-	}
-	mounts, err := node.ParseMountinfo(data)
+	mounts, err := m.mounts()
 	if err != nil {
 		return err
 	}
@@ -184,7 +186,7 @@ func (m *maker) freeze() error {
 	if len(frozen) == 0 {
 		return fmt.Errorf("no cgroup to freeze below %s", m.path(groups))
 	}
-	return m.until(1, func() (string, error) { return running(frozen) })
+	return m.until(1, freezeLimit, func() (string, error) { return running(frozen) })
 }
 
 // running names a group that is not frozen yet. A program that waits for the disk stops only after that.
@@ -210,7 +212,7 @@ func (m *maker) drain() error {
 	if len(files) == 0 {
 		return fmt.Errorf("no disk below %s", m.path("/sys/block"))
 	}
-	return m.until(looks, func() (string, error) { return busy(files) })
+	return m.until(looks, limit, func() (string, error) { return busy(files) })
 }
 
 // busy names a disk with requests. The file holds two numbers, for reads and for writes.
@@ -228,7 +230,7 @@ func busy(files []string) (string, error) {
 }
 
 // until looks again and again until look finds nothing to complain about, times in a row.
-func (m *maker) until(times int, look func() (string, error)) error {
+func (m *maker) until(times int, limit time.Duration, look func() (string, error)) error {
 	good := 0
 	for spent := time.Duration(0); ; spent += step {
 		why, err := look()
