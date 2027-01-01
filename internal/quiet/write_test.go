@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -33,6 +34,20 @@ func TestAWriteErrorIsRememberedUntilTheNextBoot(t *testing.T) {
 	cancel()
 	if _, err := Make(ctx, w, w.root); !errors.Is(err, context.Canceled) || Unwritten(w.root) != "" || len(w.events) != 0 {
 		t.Errorf("%v, %q, after %q", err, Unwritten(w.root), w.events)
+	}
+}
+
+// A mark that cannot be read is no free way: what the disks said is then not known.
+func TestAMarkThatCannotBeReadStopsTheSwap(t *testing.T) {
+	w := newWorld(t)
+	if err := os.MkdirAll(filepath.Join(w.root, errorMark), 0o755); err != nil { // a folder in its place
+		t.Fatal(err)
+	}
+	if got := Unwritten(w.root); got == "" {
+		t.Error("nothing remembered")
+	}
+	if _, err := Make(t.Context(), w, w.root); err == nil || !strings.Contains(err.Error(), "an earlier swap") {
+		t.Errorf("got %v", err)
 	}
 }
 

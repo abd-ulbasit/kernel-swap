@@ -163,7 +163,7 @@ All nine swaps that were the first under load on their machine *and* began in 7.
 
 **Seven more with the repaired version** fit the table. The one that was the first on its machine and began in 7.3.11 spent 58.5 s in `seal`, and new clients were refused for 75.7 s. The other six spent 5.9 to 14.0 s there ([RESULTS.md](RESULTS.md#the-repaired-version)).
 
-## In a pause of more than 150 s, Go ends its connections
+## In a pause of more than 135 s, Go can end its connections
 
 1 January 2027. When the disk with the images stops answering, the pods stand still for about 140 to 150 s and then go on. In the first tries one connection broke each time, once to `podinfo` and once through Traefik, and the others lived on. Both programs are written in Go.
 
@@ -173,9 +173,11 @@ All nine swaps that were the first under load on their machine *and* began in 7.
 
 ## CRIU killed by hand leaves connections behind in a special mode
 
-1 January 2027. To save an open connection, CRIU puts it into a repair mode of the kernel and takes that back at the end. In one run the lab killed CRIU with `kill -9` between the two. The log ends inside the program `holder`, after "Turning repair on" for its connections. `holder` itself lived on, with the same container. But its open connection to the client broke 1.7 s later. `neighbor`, the second container of that pod, was started again by Kubernetes. It ends itself when a connection to `holder` breaks, so that is the likely reason.
+1 January 2027. To save an open connection, CRIU puts it into a repair mode of the kernel and takes that back at the end. In one run the lab killed CRIU with `kill -9` between the two. CRIU was inside both containers of one pod, `holder` and `neighbor`. Both logs say "Turning repair on" for the connections, four and two, and never "off". Afterwards `holder` was still the same container, but its open connection to the client broke 1.7 s later. `neighbor` was a new container: it had ended, and Kubernetes had started it again.
 
-In the two older runs of this kind CRIU was inside `neighbor`, and `neighbor` died. That makes six runs in which CRIU was killed while it saved. In these three a log of CRIU ends inside a program. In the other three nothing was lost, and their logs were not kept, so where CRIU was there is not known.
+Why `neighbor` ended is not known. It ends itself when a connection to `holder` breaks, and the connections of both were in that mode. Or CRIU was just working in it.
+
+In the two older runs of this kind CRIU was inside `neighbor`, and `neighbor` died. That makes six runs in which CRIU was surely killed while it saved. The very first try, *aarch64-fail-save-1*, is not among them, because the lab did not write down then whether it had killed anything. In the three bad ones a log of CRIU ends inside a program. In the other three nothing was lost, and their logs were not kept, so where CRIU was there is not known.
 
 **Likely, by reading the kernel and not proven:** a program that writes to a connection in repair mode gets an error and closes it without a word to the other side.
 

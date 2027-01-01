@@ -433,7 +433,7 @@ The others were the lab, or are not explained:
 - *aarch64-swap-13*: one connection was slow once more. Two pods waited for each other, each with its doubled retry time. This is why the tool now tells pods too that the way is open again ([finding](FINDINGS.md#the-client-waits-longer-than-the-machine-is-away)).
 - *aarch64-kill-save-2*: two connections were slow once more. Not explained.
 - *x86_64-fail-save-1* and *aarch64-fail-save-3*: the lab killed CRIU with `kill -9` while its code was inside a program, and that program died. k3s started its container again. The other eight pods went on. The README names this case.
-- *x86_64-fail-save-6* (repaired version): the same kill. Here the program inside which CRIU was killed lived on, but its open connection to the client broke. The second container of its pod ended and was started again ([finding](FINDINGS.md#criu-killed-by-hand-leaves-connections-behind-in-a-special-mode)).
+- *x86_64-fail-save-6* (repaired version): the same kill. Here CRIU was inside both containers of a pod. One lived on, but its open connection to the client broke. The other one ended and was started again ([finding](FINDINGS.md#criu-killed-by-hand-leaves-connections-behind-in-a-special-mode)).
 - *x86_64-mark-used-0-4*, *modules-0-4*, *settings-0-4*, *state-0-4* and *flannel-0-4* (repaired version): after the cut at `mark-used` the lab could not start QEMU again, so the machine stayed off and the next ones cut nothing ([what happened](REPAIR-1.md#thirteen-cuts-of-part-2-that-have-to-be-made-or-made-again)).
 - *aarch64-fail-save-2*, *aarch64-full-save-1*, *x86_64-kill-hold-2*: faults of the lab. A leftover unit, a wrong count, and a kill that came too late.
 - *x86_64-reboot-10* was in this list until the judge was changed on 1 January 2027. It was an ordinary reboot, and every service was back 55.3 s after the command at most. At 124.6 s one attempt to reach Valkey failed, and the next one 1.2 s later worked. Not explained. A second short failure counts as a fault only where the pods should live on, and the longest single outage is now the number in the table.
@@ -489,7 +489,7 @@ The small series of version `790d4f6`, 1 January 2027, [run 53151505263](https:/
 
 **The bar for swaps is met:** all 15 kept every pod and every connection.
 
-**The bar for ends before the jump is not fully met: 4 of 5 are good.** In the bad one, *x86_64-fail-save-6*, the lab killed CRIU with `kill -9` while it worked inside a program, as in two older runs. This time the program lived on, but one of its open connections broke, and the second container of that pod was started again ([finding](FINDINGS.md#criu-killed-by-hand-leaves-connections-behind-in-a-special-mode)). Nothing in its files points to the repairs: they did not change how connections are saved or given back.
+**The bar for ends before the jump is not fully met: 4 of 5 are good.** In the bad one, *x86_64-fail-save-6*, the lab killed CRIU with `kill -9` while it worked inside a program, as in two older runs. This time the program with the open connections lived on and lost one of them, and the second container of that pod ended and was started again ([finding](FINDINGS.md#criu-killed-by-hand-leaves-connections-behind-in-a-special-mode)). Nothing in its files points to the repairs: they did not change how connections are saved or given back.
 
 **Times beside those of `9f3f9d8`:**
 
@@ -568,7 +568,7 @@ The folder of the images and the log lie on a disk of their own, and this disk s
 
 **The bar is met.** In all 12 runs the pods of the repaired version went on by themselves, in the same containers, while the disk was still dead. In all 3 runs with a slow disk it waited and began the jump. The old version's pods stood still until the disk came back, in all 8 runs.
 
-- **Connections of Go programs can break,** because Go gives up after 150 s without an answer ([finding](FINDINGS.md#in-a-pause-of-more-than-150-s-go-ends-its-connections)). The bar allows that, and it was made weaker for this before the runs that count. The connections to Postgres, Valkey and the memory pod lived on in all 12 runs.
+- **Connections of Go programs can break, and in 11 of the 12 runs at least one did,** because Go gives up after 150 s without an answer ([finding](FINDINGS.md#in-a-pause-of-more-than-135-s-go-can-end-its-connections)). The bar allows that, and it was made weaker for this before the runs that count. The connections to Postgres, Valkey and the memory pod lived on in all 12 runs.
 - **With the slow disk the connection to Postgres broke in all 5 runs,** of both versions. The pods stood still for about 275 s there. Likely Linux forgets such a connection after 300 s. That is not proven.
 - **The next swap refuses after a dead disk at `jump`,** as it should, because a write was not answered. At `seal` the last writes had not begun, so the next swap is free to start. In the slow runs it was free twice and refused once. There the lab ends the tool about 35 ms after `jump` begins, and it depends on a few milliseconds whether the tool has written its mark by then. Both answers are right.
 - **k3s is not back before the disk is.** It starts again only when the tool can look for an old plan on that disk.

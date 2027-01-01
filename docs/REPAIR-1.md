@@ -69,7 +69,7 @@ The numbers get a table of their own in [RESULTS.md](RESULTS.md) and are not add
 **What the series gave** ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53151505263), version `790d4f6`, tables in [RESULTS.md](RESULTS.md#swaps-reboots-and-ends-before-the-jump)): **the bar is not fully met.**
 
 - *Swaps: met.* All 15 are good.
-- *Ends before the jump: not fully met, 4 of 5.* `fail:save` is bad. The lab killed CRIU inside a program, and an open connection and a container of that pod were lost. That happened in 2 of 5 such runs of earlier versions too. The repairs do not touch that part. The judge and the bar were not changed for it, and the run was not made again.
+- *Ends before the jump: not fully met, 4 of 5.* `fail:save` is bad. The lab killed CRIU inside a pod, and an open connection and a container of that pod were lost. That happened in 2 of 5 such runs of earlier versions too. The repairs do not touch that part. The judge and the bar were not changed for it, and the run was not made again.
 - *Cuts: not met, 30 of 43.* No cut lost a row. 13 have no good run, because the lab could not start its machine again. They were made later, [see below](#thirteen-cuts-of-part-2-that-have-to-be-made-or-made-again).
 - *Times:* under load "slower", 75.7 s against 74.5 s. The cause is the wait for the disk in `seal` that is known from before. Without load not slower.
 
@@ -131,7 +131,7 @@ Written before both were started. It is `790d4f6`. The commits after it change t
 
 Written on 1 January 2027, after the series of part 2 ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53151505263)) and before this one was started.
 
-**What happened.** On the fifth machine the power was cut at `mark-used`, and then the lab could not start QEMU again. QEMU ended without a word, and no new console was written. So nobody knows whether this machine would have come back. It stayed off, and at the 12 steps after it, `modules` to `sandboxes`, no power was ever cut. The lab had tried to start QEMU once, about 30 ms after it had killed the old one. Most likely the old one still held the disk or the network card. The same was seen in [two probes before](FINDINGS.md#a-power-cut-right-after-prepare), and the script for cuts after `prepare` tries again since. `cut.sh` did not. Now it does, and it writes down each try.
+**What happened.** On the fifth machine the power was cut at `mark-used`, and then the lab could not start QEMU again. QEMU ended without a word, and no new console was written. So nobody knows whether this machine would have come back. It stayed off, and at the 12 steps after it, `modules` to `sandboxes`, no power was ever cut. The lab had tried to start QEMU once, about 30 ms after it had killed the old one. Most likely the old one still held the disk or the network card. Against that speaks that QEMU normally says so, and here it said nothing. The same was seen in [two probes before](FINDINGS.md#a-power-cut-right-after-prepare), and the script for cuts after `prepare` tries again since. `cut.sh` did not. Now it does, and it writes down each try.
 
 **What is done about it.** One more machine cuts at `mark-used modules settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes`, with the same version of the tool, `790d4f6`.
 
@@ -140,3 +140,7 @@ Written on 1 January 2027, after the series of part 2 ([run](https://github.com/
 - If a machine does not come back although QEMU runs, or a row is missing, that is a fault of the tool or the system, and the work stops there.
 
 **What it gave** ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53160883614)): all 13 are good. QEMU started at the first try each time, so this run does not show that trying again helps on a real machine. Only the test with a pretended one shows that.
+
+## After the runs
+
+A fourth reviewer read the whole change, recounted the numbers and planted 16 mistakes. No number in the tables was wrong, and 15 mistakes were caught. The one that was not has a test now, `TestAMarkThatCannotBeReadStopsTheSwap`. Two gaps that it found by reading are in the [list](KNOWN-FAULTS.md#not-repaired): the step `save` with a dead disk, and the state files of `runc`. Several sentences said too much or left something out and were corrected. The code of the tool is still that of `790d4f6`.
