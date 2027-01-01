@@ -12,20 +12,21 @@ class T(unittest.TestCase):
             put(f"{f}/k3s.csv", "run,way,result\nx86_64-swap-1,swap,ok\nx86_64-swap-2,swap,\"bad, very\"\nx86_64-busy-1,swap,ok\n"); put(f"{f}/cuts.csv", "run,step,delay_s,result\nx86_64-save-0.5-1,save,0.5,ok\n")
             for d in ("raw-k3s/x86_64-swap-1", "raw-k3s/x86_64-swap-2", "raw-k3s/x86_64-busy-1", "raw-cuts/x86_64-save-0.5-1"): put(f"{f}/{d}/marks.json", mark + d)
     def test_numbers_go_on(self):
-        self.assertEqual(imp.take(self.a, self.r), ["x86_64-swap-1", "x86_64-swap-2", "x86_64-busy-1", "x86_64-save-0.5-1"])
-        self.assertEqual(imp.take(self.b, self.r), ["x86_64-swap-3", "x86_64-swap-4", "x86_64-busy-2", "x86_64-save-0.5-2"])
+        self.assertEqual(imp.take(self.a, "c0ffee1", self.r), ["x86_64-swap-1", "x86_64-swap-2", "x86_64-busy-1", "x86_64-save-0.5-1"])
+        self.assertEqual(imp.take(self.b, "c0ffee2", self.r), ["x86_64-swap-3", "x86_64-swap-4", "x86_64-busy-2", "x86_64-save-0.5-2"])
         got = imp.rows(f"{self.r}/k3s.csv"); self.assertEqual([(r["run"], r["result"]) for r in got][3:], [("x86_64-swap-3", "ok"), ("x86_64-swap-4", "bad, very"), ("x86_64-busy-2", "ok")])
+        self.assertEqual([r["version"] for r in got], ["c0ffee1"] * 3 + ["c0ffee2"] * 3)
         with open(f"{self.r}/raw-k3s/x86_64-swap-4/marks.json") as h: self.assertEqual(h.read(), "tworaw-k3s/x86_64-swap-2")
     def test_never_twice(self):
-        imp.take(self.a, self.r); before = imp.rows(f"{self.r}/k3s.csv")
-        with self.assertRaises(SystemExit): imp.take(self.a, self.r)
+        imp.take(self.a, "c0ffee1", self.r); before = imp.rows(f"{self.r}/k3s.csv")
+        with self.assertRaises(SystemExit): imp.take(self.a, "c0ffee1", self.r)
         self.assertEqual(imp.rows(f"{self.r}/k3s.csv"), before)
     def test_nothing_is_copied_when_one_is_missing(self):
         os.remove(f"{self.a}/raw-cuts/x86_64-save-0.5-1/marks.json"); os.rmdir(f"{self.a}/raw-cuts/x86_64-save-0.5-1")
-        with self.assertRaises(SystemExit): imp.take(self.a, self.r)
+        with self.assertRaises(SystemExit): imp.take(self.a, "c0ffee1", self.r)
         self.assertFalse(os.path.exists(self.r))
     def test_empty(self):
-        with self.assertRaises(SystemExit): imp.take(self.r, self.r)
+        with self.assertRaises(SystemExit): imp.take(self.r, "c0ffee1", self.r)
     def test_check_sees_a_changed_row(self):
         import json, test_judge
         for name, result in (("a-swap-1", "ok"), ("a-swap-2", "not really")):

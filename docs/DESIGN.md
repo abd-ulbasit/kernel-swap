@@ -54,7 +54,7 @@ k3s stays enabled the whole time. A unit in front of it either restores or destr
 | Pause | How long the machine was away, and how long a client waited | The guest clock jumps. A client's wait moves in steps, because TCP doubles its retry time | One clock outside the machine, both numbers side by side, with the computer's load |
 | All pods | Same container ID and restart count | A lost pod drops out of the list | The expected list is fixed outside the machine before the first run |
 | Killed tool, failed restore | `kill -9` of the tool, and of CRIU, in the middle of a step | The pods look fine, but some were restored and some started anew | No container from before may be among them |
-| Power cuts | Kill the machine at every step | It looks fine but ran twice | Postgres must keep every committed row and never go back in time |
+| Power cuts | Kill the virtual machine at a step | It looks fine but ran twice | Every container is a new one and no image is left. Postgres keeps every committed row |
 | Whole tool | Ten swaps in a row | Bad runs are quietly repeated | Every run stays in the table |
 
 **Baselines beside every pause:** a normal reboot, and kexec without saving anything.
@@ -67,7 +67,9 @@ k3s stays enabled the whole time. A unit in front of it either restores or destr
 
 ## Earlier work this stands on
 
-The idea is not new. [CRIU](https://criu.org) freezes and restores processes. [nvwa](https://atomgit.com/openeuler/nvwa) from openEuler
+The method is not new. [KUP](https://www.usenix.org/conference/atc16/technical-sessions/presentation/kashyap) (USENIX ATC 2016) saves programs, changes the kernel in place and brings them back.
+[CRIU](https://criu.org) freezes and restores processes, and describes this use on its page [Seamless kernel upgrade](https://criu.org/Seamless_kernel_upgrade).
+[nvwa](https://atomgit.com/openeuler/nvwa) from openEuler
 does CRIU plus kexec for chosen processes and services; its last code change was in January 2023, and its code and documents do not mention pods.
 [kmorph](https://github.com/multikernel/kmorph) swaps kernels without a reboot. It can start standby copies of services in the new kernel, but what a program kept in memory is lost.
 [Paguro](https://github.com/DPicillo/paguro) moves running pods to another node. Not found in my search on 31 December 2026: a free
@@ -78,7 +80,7 @@ tool that keeps Kubernetes pods and their memory in place through a Linux kernel
 Loud ones: a volume mount not rebuilt, shared memory not saved, a leaked firewall table, multipath TCP. Silent ones: CPU weights reset to 100,
 lost NAT ports, a 4-byte TCP window. The comparison must catch each silent one, and each is planted in a test.
 
-**A pod is more than its processes.** Found by a third review and by the lab, and carried over too: address translation inside a pod's own network (k3s's load balancer pods do that), and kernel settings of the machine that an init container set.
+**A pod is more than its processes.** Found by a third review and by the lab, and carried over too: address translation inside a pod's own network (k3s's load balancer pods do that), and twelve kernel settings of the machine that an init container may have set ([the list](../internal/node/settings.go)).
 And its log: lines that wait for k3s in a pipe, which is memory of the old kernel. And the network settings of the pod, which start with the values of the new kernel.
 And what its containers share: System V memory comes back with one of them, and that one has to be the one that uses it ([finding](FINDINGS.md)).
 Containers of one pod come back one after the other. Until the last one is there, their loopback is closed, or the first one would be told that nobody listens.

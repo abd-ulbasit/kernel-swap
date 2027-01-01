@@ -110,7 +110,7 @@ Not our finding, and the same without a swap. When k3s is back, it no longer lea
 
 ## A test pod that ignores "stop" made the normal reboot look bad
 
-1 January 2027. The first process of a container does not end at SIGTERM unless it asks for the signal. Our own test pod did not, so systemd waited 45 s for it at each normal reboot. The comparison was unfair by that much, in our favour. The test pod ends at once now, and the baselines were measured again: see [RESULTS.md](RESULTS.md).
+1 January 2027. The first process of a container does not end at SIGTERM unless it asks for the signal. Our own test pod did not, so systemd waited 45 s for it at each normal reboot. The comparison was unfair by that much, in our favour. The test pod ends at once now, and the baselines were measured again, three of each: see [RESULTS.md](RESULTS.md).
 
 ## A bare "kexec -e" on a busy virtio disk can stop the machine for ever
 

@@ -1,6 +1,7 @@
 # Takes the results of a GitHub run into this repository: rows into results/*.csv, raw files beside them, each run under the next free number.
 # Every row comes along, also a bad one. A run that is here already is refused, so nothing is counted twice.
-# usage: import.py <folder of one artifact>...   |   import.py check: does today's judge still say the same about every run?
+# usage: import.py <commit of the tool> <folder of one artifact>...   |   import.py check: does today's judge still say the same about every run?
+# The commit goes into the column "version": lab/table.py keeps the runs of one version apart from those of earlier ones.
 import csv, json, os, re, shutil, sys
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 import cutjudge, judge
@@ -12,7 +13,7 @@ def same(a, b):
     "the same run: every file in both folders is equal"
     names = sorted(os.listdir(a)); read = lambda d, n: open(os.path.join(d, n), "rb").read()
     return names == sorted(os.listdir(b)) and all(read(a, n) == read(b, n) for n in names)
-def take(folder, results=R):
+def take(folder, version, results=R):
     "returns the new names; fails before the first copy if anything is missing or here already"
     todo = []
     for table, raw in KINDS.items():
@@ -29,7 +30,7 @@ def take(folder, results=R):
         while os.path.exists(os.path.join(results, raw, f"{stem}-{n}")): n += 1
         name = f"{stem}-{n}"; shutil.copytree(src, os.path.join(results, raw, name)); path = os.path.join(results, table); new = not os.path.exists(path)
         with open(path, "a", newline="") as h:
-            w = csv.DictWriter(h, list(r), lineterminator="\n"); new and w.writeheader(); w.writerow({**r, "run": name})
+            w = csv.DictWriter(h, [*r, "version"], lineterminator="\n"); new and w.writeheader(); w.writerow({**r, "run": name, "version": version})
         out.append(name)
     return out
 def check(results=R):
@@ -47,4 +48,5 @@ def check(results=R):
     print(f"{seen} runs judged again, {old} older ones left out, {len(bad)} differ"); [print(b) for b in bad]; return bad
 if __name__ == "__main__":
     if sys.argv[1:] == ["check"]: sys.exit(bool(check()))
-    for folder in sys.argv[1:]: print(*take(folder), sep="\n")
+    if not re.fullmatch("[0-9a-f]{7}", "".join(sys.argv[1:2])) or not sys.argv[2:]: sys.exit("usage: import.py <commit, 7 letters> <folder>...")
+    for folder in sys.argv[2:]: print(*take(folder, sys.argv[1]), sep="\n")

@@ -1,0 +1,84 @@
+738.58 step save
+738.80 failed at save: save the pods into /var/lib/kernel-swap: save pod default/memory-8bb6bbbb-q5swz, container "" df7bf9de3b4e5a0c29fbbade663c6537205cb22ba4e23821dad0a093467f38b8: no Error line in /var/lib/kernel-swap/work/df7bf9de3b4e5a0c29fbbade663c6537205cb22ba4e23821dad0a093467f38b8/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-8bb6bbbb-q5swz-df7bf9de3b4e.log | save pod default/memory-8bb6bbbb-q5swz, container "holder" ebf9e05505a22971e37ffbc4659a3c3e2739703ae6ed140775d7ae591c949e93: no Error line in /var/lib/kernel-swap/work/ebf9e05505a22971e37ffbc4659a3c3e2739703ae6ed140775d7ae591c949e93/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-8bb6bbbb-q5swz-ebf9e05505a2.log | save pod default/podinfo-67ffbb5f6b-tgqp2, container "" a39a994050ed221aace2eb3a557c81dc2594a01fd1771ef1ba94226b73dc60b2: no Error line in /var/lib/kernel-swap/work/a39a994050ed221aace2eb3a557c81dc2594a01fd1771ef1ba94226b73dc60b2/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_podinfo-67ffbb5f6b-tgqp2-a39a994050ed.log | save pod default/memory-8bb6bbbb-q5swz, container "neighbor" 1b2d396bf52922787b44b238e38714ac80fb5210dc6a1dbc8acfa797a996eac1: no Error line in /var/lib/kernel-swap/work/1b2d396bf52922787b44b238e38714ac80fb5210dc6a1dbc8acfa797a996eac1/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-8bb6bbbb-q5swz-1b2d396bf529.log
+738.81 step undo-load
+738.83 step undo-plan
+738.83 step undo-save
+738.87 step undo-hold
+738.87 step undo-stop-k3s
+738.91 step discard
+742.23 step undo-begin-work
+742.24 step undo-images
+742.25 step record
+870.95 step check
+871.17 step note
+871.17 step weights
+871.45 step images
+871.45 step load
+871.60 step begin-work
+871.60 step stop-k3s
+874.24 step hold
+874.26 step reread
+874.45 step facts
+874.61 step save
+875.88 step seal
+876.37 step jump
+5.80 step early-hold
+6.82 step read-plan
+7.45 step mark-used
+7.45 step boot-hold
+7.46 step modules
+7.54 step settings
+7.54 step state
+7.55 step flannel
+7.55 step mounts
+7.60 step hold-off
+7.60 a restore was killed: "restore"
+7.60 step restart
+6.01 step read-plan
+6.05 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+6.06 step delete
+6.13 step open
+6.46 step discard
+41.31 step check
+41.56 step note
+41.56 step weights
+41.82 step images
+41.82 step load
+41.99 step begin-work
+41.99 step stop-k3s
+44.53 step hold
+44.54 step reread
+44.72 step facts
+44.87 step save
+45.76 step seal
+46.36 step jump
+5.76 step early-hold
+6.81 step read-plan
+7.36 step mark-used
+7.36 step boot-hold
+7.37 step modules
+7.45 step settings
+7.45 step state
+7.46 step flannel
+7.47 step mounts
+7.56 step tmpfs
+7.59 step binds
+7.59 step network
+8.03 step forwarding
+8.04 step iptables
+8.11 step conntrack
+8.12 step sandboxes
+8.48 step pod-settings
+8.58 step containers
+8.61 step hold-off
+8.62 a restore was killed: "restore"
+8.62 step restart
+6.83 step read-plan
+6.85 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+6.86 step delete
+6.92 step open
+7.25 step discard
+[    5.703538] lab systemd[1]: kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap skipped, unmet condition check ConditionKernelCommandLine=kernelswap.id
+[    6.772433] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[    6.866959] lab kernel-swap[643]: nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+[    6.976440] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

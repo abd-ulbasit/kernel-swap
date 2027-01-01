@@ -1,0 +1,636 @@
+1798767720.033 [H[J[1;1H[H[J[1;1H  Booting `Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)'
+1798767720.093 
+1798767720.093 [    0.155311] virt/tdx: TDX not supported by the host platform
+1798767723.427 P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[0;1;39mBooting initrd of [0m[0;38;2;60;110;180mFedora Linux 45 (Cloud Edition) dracut-111-4.fc45 (Initramfs)[0m[0;1;39m.[0m
+1798767724.469 ]3008;start=6cbeea25941e470190348efd54973746;user=root;hostname=localhost;machineid=4fda4f9d183a441ab40c18c72d642ec5;bootid=ebee889d90e94980b9319d67df135cf6;pid=1;pidfdid=1;comm=systemd;type=boot\[    1.999100] (gene[177]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2.
+1798767724.629 [[0;32m  OK  [0m] Started [0;1;39msystemd-ask-password-conso…[0mequests to Console Directory Watch.
+1798767724.632          Expecting device [0;1;39mdev-disk-by\x2duu…[0ma76e-bfd7-4e60-89f8-b1769a33429a...
+1798767724.635 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-usr-fs.target[0m - Initrd /usr File System.
+1798767724.638 [[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
+1798767724.640 [[0;32m  OK  [0m] Reached target [0;1;39mslices.target[0m - Slice Units.
+1798767724.643 [[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+1798767724.645 [[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
+1798767724.647 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-journald-dev-…socket[0m - Journal Socket (/dev/log).
+1798767724.650 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-journald.socket[0m - Journal Sockets.
+1798767724.653 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-udevd-kernel.socket[0m - udev Kernel Socket.
+1798767724.656 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-udevd-varlink.socket[0m - udev Varlink Socket.
+1798767724.659 [[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
+1798767724.662          Starting [0;1;39mkmod-static-nodes.service[0m…eate List of Static Device Nodes...
+1798767724.674          Starting [0;1;39msystemd-journald.service[0m - Journal Service...
+1798767724.678          Starting [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules...
+1798767724.680 [[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.target[0m - Local Encrypted Volumes.
+1798767724.691          Starting [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767724.695 [[0;32m  OK  [0m] Finished [0;1;39mkmod-static-nodes.service[0m…Create List of Static Device Nodes.
+1798767724.700 [[0;32m  OK  [0m] Finished [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules.
+1798767724.706          Starting [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables...
+1798767724.706          Starting [0;1;39msystemd-tmpfiles-setup-de…[0m Device Nodes in /dev gracefully...
+1798767724.715 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup-de…[0mic Device Nodes in /dev gracefully.
+1798767724.717          Starting [0;1;39msystemd-tmpfiles-setup-de…[0meate Static Device Nodes in /dev...
+1798767724.723 [[0;32m  OK  [0m] Finished [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables.
+1798767724.727 [[0;32m  OK  [0m] Started [0;1;39msystemd-journald.service[0m - Journal Service.
+1798767724.730 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup-de…[0mCreate Static Device Nodes in /dev.
+1798767724.734 [[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs-pre.target[0m…Preparation for Local File Systems.
+1798767724.737 [[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs.target[0m - Local File Systems.
+1798767724.739          Starting [0;1;39msystemd-tmpfiles-setup.se…[0mate System Files and Directories...
+1798767724.745 [[0;32m  OK  [0m] Finished [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767724.751          Starting [0;1;39mdracut-cmdline.service[0m - dracut cmdline hook...
+1798767724.757 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup.se…[0mreate System Files and Directories.
+1798767724.822 [[0;32m  OK  [0m] Finished [0;1;39mdracut-cmdline.service[0m - dracut cmdline hook.
+1798767724.825          Starting [0;1;39mdracut-pre-udev.service[0m - dracut pre-udev hook...
+1798767724.856 [[0;32m  OK  [0m] Finished [0;1;39mdracut-pre-udev.service[0m - dracut pre-udev hook.
+1798767724.859          Starting [0;1;39msystemd-udevd.service[0m - R…ager for Device Events and Files...
+1798767724.889 [[0;32m  OK  [0m] Started [0;1;39msystemd-udevd.service[0m - Ru…anager for Device Events and Files.
+1798767724.893          Starting [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices...
+1798767725.053 [[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices.
+1798767725.055 [[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+1798767725.057 [[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
+1798767725.060          Starting [0;1;39mdracut-initqueue.service[0m - dracut initqueue hook...
+1798767725.075 [[0;32m  OK  [0m] Created slice [0;1;39msystem-modprobe.slice[0m - Slice /system/modprobe.
+1798767725.192 [[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x2duuid-8…[0mf8a76e-bfd7-4e60-89f8-b1769a33429a.
+1798767725.198 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-root-device.target[0m - Initrd Root Device.
+1798767725.219 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767725.221          Stopping [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767725.224          Starting [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767725.241 [[0;32m  OK  [0m] Finished [0;1;39mdracut-initqueue.service[0m - dracut initqueue hook.
+1798767725.243 [[0;32m  OK  [0m] Reached target [0;1;39mremote-fs-pre.targe…[0mreparation for Remote File Systems.
+1798767725.245 [[0;32m  OK  [0m] Reached target [0;1;39mremote-cryptsetup.target[0m - Remote Encrypted Volumes.
+1798767725.247 [[0;32m  OK  [0m] Reached target [0;1;39mremote-fs.target[0m - Remote File Systems.
+1798767725.249          Starting [0;1;39mdracut-pre-mount.service[0m - dracut pre-mount hook...
+1798767725.264 [[0;32m  OK  [0m] Finished [0;1;39mdracut-pre-mount.service[0m - dracut pre-mount hook.
+1798767725.268          Starting [0;1;39msystemd-fsck-root.service[0m…a76e-bfd7-4e60-89f8-b1769a33429a...
+1798767725.272 [[0;32m  OK  [0m] Finished [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767725.281 [[0;32m  OK  [0m] Finished [0;1;39msystemd-fsck-root.service[0m…f8a76e-bfd7-4e60-89f8-b1769a33429a.
+1798767725.696          Mounting [0;1;39msys-kernel-config.mount[0m - Kernel Configuration File System...
+1798767725.703          Mounting [0;1;39msysroot.mount[0m - /sysroot...
+1798767725.708 [[0;32m  OK  [0m] Mounted [0;1;39msys-kernel-config.mount[0m - Kernel Configuration File System.
+1798767725.803 [[0;32m  OK  [0m] Mounted [0;1;39msysroot.mount[0m - /sysroot.
+1798767725.805 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-root-fs.target[0m - Initrd Root File System.
+1798767725.809          Starting [0;1;39minitrd-parse-etc.service[0m …ints Configured in the Real Root...
+1798767725.825 [[0;32m  OK  [0m] Finished [0;1;39minitrd-parse-etc.service[0m …points Configured in the Real Root.
+1798767725.828 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-fs.target[0m - Initrd File Systems.
+1798767725.830 [[0;32m  OK  [0m] Reached target [0;1;39minitrd.target[0m - Initrd Default Target.
+1798767725.833          Starting [0;1;39mdracut-mount.service[0m - dracut mount hook...
+1798767725.882 [[0;32m  OK  [0m] Finished [0;1;39mdracut-mount.service[0m - dracut mount hook.
+1798767725.886          Starting [0;1;39mdracut-pre-pivot.service[0m …racut pre-pivot and cleanup hook...
+1798767725.915 [[0;32m  OK  [0m] Finished [0;1;39mdracut-pre-pivot.service[0m - dracut pre-pivot and cleanup hook.
+1798767725.920          Starting [0;1;39minitrd-cleanup.service[0m - …ing Up and Shutting Down Daemons...
+1798767725.934 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-cryptsetup.target[0m - Remote Encrypted Volumes.
+1798767725.937 [[0;32m  OK  [0m] Stopped target [0;1;39mtimers.target[0m - Timer Units.
+1798767725.939 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-pre-pivot.service[0m - dracut pre-pivot and cleanup hook.
+1798767725.942 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd.target[0m - Initrd Default Target.
+1798767725.944 [[0;32m  OK  [0m] Stopped target [0;1;39mbasic.target[0m - Basic System.
+1798767725.946 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-root-device.target[0m - Initrd Root Device.
+1798767725.948 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-usr-fs.target[0m - Initrd /usr File System.
+1798767725.951 [[0;32m  OK  [0m] Stopped target [0;1;39mpaths.target[0m - Path Units.
+1798767725.953 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-fs.target[0m - Remote File Systems.
+1798767725.955 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-fs-pre.targe…[0mreparation for Remote File Systems.
+1798767725.958 [[0;32m  OK  [0m] Stopped target [0;1;39mslices.target[0m - Slice Units.
+1798767725.960 [[0;32m  OK  [0m] Stopped target [0;1;39msockets.target[0m - Socket Units.
+1798767725.962 [[0;32m  OK  [0m] Stopped target [0;1;39msysinit.target[0m - System Initialization.
+1798767725.964 [[0;32m  OK  [0m] Stopped target [0;1;39mswap.target[0m - Swaps.
+1798767725.966 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-mount.service[0m - dracut mount hook.
+1798767725.968 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-pre-mount.service[0m - dracut pre-mount hook.
+1798767725.971 [[0;32m  OK  [0m] Stopped target [0;1;39mcryptsetup.target[0m - Local Encrypted Volumes.
+1798767725.974 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-ask-password-conso…[0mequests to Console Directory Watch.
+1798767725.977 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-initqueue.service[0m - dracut initqueue hook.
+1798767725.979 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables.
+1798767725.982 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules.
+1798767725.984 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup.ser…[0mreate System Files and Directories.
+1798767725.987 [[0;32m  OK  [0m] Stopped target [0;1;39mlocal-fs.target[0m - Local File Systems.
+1798767725.989 [[0;32m  OK  [0m] Stopped target [0;1;39mlocal-fs-pre.target[0m…Preparation for Local File Systems.
+1798767725.992 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices.
+1798767725.994          Stopping [0;1;39msystemd-udevd.service[0m - R…ager for Device Events and Files...
+1798767725.999 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767726.003 [[0;32m  OK  [0m] Finished [0;1;39minitrd-cleanup.service[0m - …aning Up and Shutting Down Daemons.
+1798767726.014 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-udevd.service[0m - Ru…anager for Device Events and Files.
+1798767726.017 [[0;32m  OK  [0m] Closed [0;1;39msystemd-udevd-varlink.socket[0m - udev Varlink Socket.
+1798767726.020 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-pre-udev.service[0m - dracut pre-udev hook.
+1798767726.022 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-cmdline.service[0m - dracut cmdline hook.
+1798767726.025          Starting [0;1;39minitrd-udevadm-cleanup-db.service[0m - Cleanup udev Database...
+1798767726.028 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup-dev…[0mCreate Static Device Nodes in /dev.
+1798767726.031 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup-dev…[0mic Device Nodes in /dev gracefully.
+1798767726.033 [[0;32m  OK  [0m] Stopped [0;1;39mkmod-static-nodes.service[0m …Create List of Static Device Nodes.
+1798767726.042 [[0;32m  OK  [0m] Finished [0;1;39minitrd-udevadm-cleanup-db.service[0m - Cleanup udev Database.
+1798767726.045 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-switch-root.target[0m - Switch Root.
+1798767726.048          Starting [0;1;39minitrd-switch-root.service[0m - Switch Root...
+1798767726.220 P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J
+1798767727.291 [0;1;39mWelcome to [0m[0;38;2;60;110;180mFedora Linux 45 (Cloud Edition)[0m[0;1;39m![0m
+1798767727.294 
+1798767727.295 ]3008;start=b8f6c945116848d881d3f485a05a156a;user=root;hostname=lab;machineid=cbb23d52e4d248be9d0a28d061314fe3;bootid=ebee889d90e94980b9319d67df135cf6;pid=1;pidfdid=1;comm=systemd;type=boot\[[0;32m  OK  [0m] Stopped [0;1;39minitrd-switch-root.service[0m - Switch Root.
+1798767727.628 [[0;32m  OK  [0m] Created slice [0;1;39msystem-kmsconvt.slice[0m - Slice /system/kmsconvt.
+1798767727.632 [[0;32m  OK  [0m] Created slice [0;1;39msystem-serial\x2dget…slice[0m - Slice /system/serial-getty.
+1798767727.634 [[0;32m  OK  [0m] Created slice [0;1;39msystem-sshd\x2dkeygen.slice[0m - Slice /system/sshd-keygen.
+1798767727.637 [[0;32m  OK  [0m] Created slice [0;1;39msystem-systemd\x2dzr…[0m- Slice /system/systemd-zram-setup.
+1798767727.640 [[0;32m  OK  [0m] Created slice [0;1;39muser.slice[0m - User and Session Slice.
+1798767727.642 [[0;32m  OK  [0m] Started [0;1;39msystemd-ask-password-conso…[0mequests to Console Directory Watch.
+1798767727.644 [[0;32m  OK  [0m] Started [0;1;39msystemd-ask-password-wall.…[0md Requests to Wall Directory Watch.
+1798767727.646 [[0;32m  OK  [0m] Set up automount [0;1;39mproc-sys-fs-binfm…[0mormats File System Automount Point.
+1798767727.649          Expecting device [0;1;39mdev-disk-by\x2duu…[0ma76e-bfd7-4e60-89f8-b1769a33429a...
+1798767727.651          Expecting device [0;1;39mdev-disk-by\x2duu…ce[0m - /dev/disk/by-uuid/9767-0BCD...
+1798767727.653          Expecting device [0;1;39mdev-ttyS0.device[0m - /dev/ttyS0...
+1798767727.654          Expecting device [0;1;39mdev-zram0.device[0m - /dev/zram0...
+1798767727.656 [[0;32m  OK  [0m] Reached target [0;1;39mclonesetup.target[0m - Local dm-clone Devices.
+1798767727.658 [[0;32m  OK  [0m] Reached target [0;1;39mimports.target[0m - Image Downloads.
+1798767727.659 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-switch-root.target[0m - Switch Root.
+1798767727.661 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-fs.target[0m - Initrd File Systems.
+1798767727.663 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-root-fs.target[0m - Initrd Root File System.
+1798767727.665 [[0;32m  OK  [0m] Reached target [0;1;39mintegritysetup.targ…[0m Local Integrity Protected Volumes.
+1798767727.667 [[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
+1798767727.669 [[0;32m  OK  [0m] Reached target [0;1;39mremote-cryptsetup.target[0m - Remote Encrypted Volumes.
+1798767727.671 [[0;32m  OK  [0m] Reached target [0;1;39mremote-fs.target[0m - Remote File Systems.
+1798767727.673 [[0;32m  OK  [0m] Reached target [0;1;39mremote-veritysetup.…[0m - Remote Verity Protected Volumes.
+1798767727.675 [[0;32m  OK  [0m] Reached target [0;1;39mslices.target[0m - Slice Units.
+1798767727.677 [[0;32m  OK  [0m] Reached target [0;1;39mveritysetup.target[0m - Local Verity Protected Volumes.
+1798767727.680 [[0;32m  OK  [0m] Listening on [0;1;39mdm-event.socket[0m - Device-mapper event daemon FIFOs.
+1798767727.682 [[0;32m  OK  [0m] Listening on [0;1;39mlvm2-lvmpolld.socket[0m - LVM2 poll daemon socket.
+1798767727.685 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-ask-password.…[0m User Interactively for a Password.
+1798767727.689 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-coredump.socket[0m - Process Core Dump Socket.
+1798767727.691 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-creds.socket[0m - Credential Encryption/Decryption.
+1798767727.694 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-cryptenroll.s…[0mcryption Enrollment Service Socket.
+1798767727.697 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-factory-reset.socket[0m - Factory Reset Management.
+1798767727.700 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-hostnamed.socket[0m - Hostname Service Socket.
+1798767727.705 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-mute-console.…[0mnsole Output Muting Service Socket.
+1798767727.707 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-oomd.socket[0m -… Out-Of-Memory (OOM) Killer Socket.
+1798767727.710 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-repart.socket[0m…Disk Repartitioning Service Socket.
+1798767727.714 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report-basic.…[0mReport System Basic Metrics Socket.
+1798767727.717 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report-cgroup…ket[0m - CGroup Report Varlink Socket.
+1798767727.720 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report-files.…cket[0m - Report Files Metrics Socket.
+1798767727.723 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report.socket[0m - System Report Socket.
+1798767727.725 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-resolved-moni…t[0m - Resolve Monitor Varlink Socket.
+1798767727.727 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-resolved-varl…t[0m - Resolve Service Varlink Socket.
+1798767727.730 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-storage-block…[0mock Device Backed Storage Provider.
+1798767727.733 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-sysinstall.socket[0m - System Install Tool.
+1798767727.736 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-sysupdate.socket[0m - System Updates.
+1798767727.739 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-udevd-varlink.socket[0m - udev Varlink Socket.
+1798767727.741 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-userdbd.socket[0m - User Database Manager Socket.
+1798767727.745          Mounting [0;1;39mdev-hugepages.mount[0m - Huge Pages File System...
+1798767727.750          Mounting [0;1;39mdev-mqueue.mount[0m - POSIX Message Queue File System...
+1798767727.759          Mounting [0;1;39msys-kernel-debug.mount[0m - Kernel Debug File System...
+1798767727.767          Mounting [0;1;39msys-kernel-tracing.mount[0m - Kernel Trace File System...
+1798767727.770          Starting [0;1;39mkmod-static-nodes.service[0m…eate List of Static Device Nodes...
+1798767727.776          Starting [0;1;39mlvm2-monitor.service[0m - Mo…ing dmeventd or progress polling...
+1798767727.782          Mounting [0;1;39msys-fs-fuse-connections.mount[0m - FUSE Control File System...
+1798767727.789          Starting [0;1;39msystemd-journald.service[0m - Journal Service...
+1798767727.793          Starting [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules...
+1798767727.799          Starting [0;1;39msystemd-network-generator…[0mk Units from Kernel Command Line...
+1798767727.809          Starting [0;1;39msystemd-remount-fs.servic…[0munt Root and Kernel File Systems...
+1798767727.811 [[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.target[0m - Local Encrypted Volumes.
+1798767727.816          Starting [0;1;39msystemd-udev-load-credent…[0mLoad udev Rules from Credentials...
+1798767727.826          Starting [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices...
+1798767727.835 [[0;32m  OK  [0m] Started [0;1;39msystemd-journald.service[0m - Journal Service.
+1798767727.838 [[0;32m  OK  [0m] Mounted [0;1;39mdev-hugepages.mount[0m - Huge Pages File System.
+1798767727.841 [[0;32m  OK  [0m] Mounted [0;1;39mdev-mqueue.mount[0m - POSIX Message Queue File System.
+1798767727.844 [[0;32m  OK  [0m] Mounted [0;1;39msys-kernel-debug.mount[0m - Kernel Debug File System.
+1798767727.847 [[0;32m  OK  [0m] Mounted [0;1;39msys-kernel-tracing.mount[0m - Kernel Trace File System.
+1798767727.849 [[0;32m  OK  [0m] Finished [0;1;39mkmod-static-nodes.service[0m…Create List of Static Device Nodes.
+1798767727.853 [[0;32m  OK  [0m] Finished [0;1;39mlvm2-monitor.service[0m - Mo…using dmeventd or progress polling.
+1798767727.856 [[0;32m  OK  [0m] Mounted [0;1;39msys-fs-fuse-connections.mount[0m - FUSE Control File System.
+1798767727.859 [[0;32m  OK  [0m] Finished [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules.
+1798767727.862 [[0;32m  OK  [0m] Finished [0;1;39msystemd-network-generator…[0mork Units from Kernel Command Line.
+1798767727.865 [[0;32m  OK  [0m] Finished [0;1;39msystemd-remount-fs.servic…[0mmount Root and Kernel File Systems.
+1798767727.868 [[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-load-credent…[0m- Load udev Rules from Credentials.
+1798767727.880          Starting [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables...
+1798767727.886          Starting [0;1;39msystemd-tmpfiles-setup-de…[0m Device Nodes in /dev gracefully...
+1798767727.899 [[0;32m  OK  [0m] Finished [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables.
+1798767727.910 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup-de…[0mic Device Nodes in /dev gracefully.
+1798767727.916          Starting [0;1;39msystemd-journalctl-metric…[0m - Journal Metrics Report Socket...
+1798767727.926          Starting [0;1;39msystemd-journalctl.socket[0m - Journal Log Access Socket...
+1798767727.931          Starting [0;1;39msystemd-resolved.service[0m - Network Name Resolution...
+1798767727.936          Starting [0;1;39msystemd-tmpfiles-setup-de…[0meate Static Device Nodes in /dev...
+1798767727.939 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-journalctl-me…et[0m - Journal Metrics Report Socket.
+1798767727.944 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-journalctl.socket[0m - Journal Log Access Socket.
+1798767727.950          Starting [0;1;39msystemd-userdbd.service[0m - User Database Manager...
+1798767727.968 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup-de…[0mCreate Static Device Nodes in /dev.
+1798767727.971 [[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs-pre.target[0m…Preparation for Local File Systems.
+1798767727.977          Starting [0;1;39msystemd-udevd.service[0m - R…ager for Device Events and Files...
+1798767727.997 [[0;32m  OK  [0m] Started [0;1;39msystemd-userdbd.service[0m - User Database Manager.
+1798767728.017 [[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices.
+1798767728.053 [[0;32m  OK  [0m] Started [0;1;39msystemd-udevd.service[0m - Ru…anager for Device Events and Files.
+1798767728.070 [[0;32m  OK  [0m] Started [0;1;39msystemd-resolved.service[0m - Network Name Resolution.
+1798767728.072 [[0;32m  OK  [0m] Reached target [0;1;39mnss-lookup.target[0m - Host and Network Name Lookups.
+1798767728.115 [[0;32m  OK  [0m] Found device [0;1;39mdev-zram0.device[0m - /dev/zram0.
+1798767728.119          Starting [0;1;39msystemd-zram-setup@zram0.…vice[0m - Create swap on /dev/zram0...
+1798767728.183 [[0;32m  OK  [0m] Finished [0;1;39msystemd-zram-setup@zram0.service[0m - Create swap on /dev/zram0.
+1798767728.190          Activating swap [0;1;39mdev-zram0.swap[0m - Compressed Swap on /dev/zram0...
+1798767728.252 [[0;32m  OK  [0m] Activated swap [0;1;39mdev-zram0.swap[0m - Compressed Swap on /dev/zram0.
+1798767728.258 [[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+1798767728.268          Starting [0;1;39msystemd-oomd.service[0m - Us…space Out-Of-Memory (OOM) Killer...
+1798767728.409 [[0;32m  OK  [0m] Started [0;1;39msystemd-oomd.service[0m - Userspace Out-Of-Memory (OOM) Killer.
+1798767728.417 [[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x2duuid-8…[0mf8a76e-bfd7-4e60-89f8-b1769a33429a.
+1798767728.432          Starting [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767728.442 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767728.446          Starting [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767728.575 [[0;32m  OK  [0m] Finished [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767728.625          Mounting [0;1;39mboot.mount[0m - /boot...
+1798767728.639          Mounting [0;1;39mhome.mount[0m - /home...
+1798767728.644          Mounting [0;1;39mtmp.mount[0m - Temporary Directory /tmp...
+1798767728.646          Mounting [0;1;39mvar.mount[0m - /var...
+1798767728.650 [[0;32m  OK  [0m] Mounted [0;1;39mtmp.mount[0m - Temporary Directory /tmp.
+1798767728.655 [[0;32m  OK  [0m] Mounted [0;1;39mboot.mount[0m - /boot.
+1798767728.656 [[0;32m  OK  [0m] Mounted [0;1;39mhome.mount[0m - /home.
+1798767728.658 [[0;32m  OK  [0m] Mounted [0;1;39mvar.mount[0m - /var.
+1798767728.663 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report-sign-p…[0migning Socket (Local Software Key).
+1798767728.666 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-storage-fs.so…[0mile System Backed Storage Provider.
+1798767728.670          Mounting [0;1;39mboot-efi.mount[0m - /boot/efi...
+1798767728.672 [[0;32m  OK  [0m] Reached target [0;1;39mnetwork-pre.target[0m - Preparation for Network.
+1798767728.679          Starting [0;1;39msystemd-journal-flush.ser…[0msh Journal to Persistent Storage...
+1798767728.683          Starting [0;1;39msystemd-random-seed.service[0m - Load/Save OS Random Seed...
+1798767728.701 [[0;32m  OK  [0m] Finished [0;1;39msystemd-random-seed.service[0m - Load/Save OS Random Seed.
+1798767728.708 [[0;32m  OK  [0m] Mounted [0;1;39mboot-efi.mount[0m - /boot/efi.
+1798767728.710 [[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs.target[0m - Local File Systems.
+1798767728.714 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-bootctl.socke…[0mBoot Loader Control Service Socket.
+1798767728.717 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-sysext.socket[0m… System Extension Image Management.
+1798767728.723          Starting [0;1;39msystemd-binfmt.service[0m - Set Up Additional Binary Formats...
+1798767728.732          Starting [0;1;39msystemd-userdb-load-crede…[0mr/group Records from Credentials...
+1798767728.753 [[0;32m  OK  [0m] Finished [0;1;39msystemd-userdb-load-crede…[0mser/group Records from Credentials.
+1798767728.756 [[0;32m  OK  [0m] Finished [0;1;39msystemd-journal-flush.ser…[0mlush Journal to Persistent Storage.
+1798767728.760          Starting [0;1;39msystemd-tmpfiles-setup.se…[0mate System Files and Directories...
+1798767728.811 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup.se…[0mreate System Files and Directories.
+1798767728.816          Starting [0;1;39msystemd-update-utmp.servi…[0mord System Boot/Shutdown in UTMP...
+1798767728.835 [[0;32m  OK  [0m] Finished [0;1;39msystemd-update-utmp.servi…[0mecord System Boot/Shutdown in UTMP.
+1798767729.626          Mounting [0;1;39mproc-sys-fs-binfmt_misc.m…[0mcutable File Formats File System...
+1798767729.644 [[0;32m  OK  [0m] Mounted [0;1;39mproc-sys-fs-binfmt_misc.mo…[0mxecutable File Formats File System.
+1798767729.653 [[0;32m  OK  [0m] Finished [0;1;39msystemd-binfmt.service[0m - Set Up Additional Binary Formats.
+1798767729.656 [[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+1798767729.658 [[0;32m  OK  [0m] Started [0;1;39mdnf-makecache.timer[0m - dnf5 makecache.
+1798767729.661 [[0;32m  OK  [0m] Started [0;1;39mfstrim.timer[0m - Discard unused filesystem blocks once a week.
+1798767729.663 [[0;32m  OK  [0m] Started [0;1;39mlogrotate.timer[0m - Daily rotation of log files.
+1798767729.665 [[0;32m  OK  [0m] Started [0;1;39msystemd-tmpfiles-clean.tim…[0my Cleanup of Temporary Directories.
+1798767729.668 [[0;32m  OK  [0m] Started [0;1;39munbound-anchor.timer[0m - dai…f the root trust anchor for DNSSEC.
+1798767729.671 [[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
+1798767729.674 [[0;32m  OK  [0m] Listening on [0;1;39mdbus.socket[0m - D-Bus System Message Bus Socket.
+1798767729.678 [[0;32m  OK  [0m] Listening on [0;1;39msshd-unix-local.socke…[0mtemd-ssh-generator, AF_UNIX Local).
+1798767729.681 [[0;32m  OK  [0m] Listening on [0;1;39msssd-kcm.socket[0m - SSS…ros Cache Manager responder socket.
+1798767729.683 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-logind-varlin…[0mer Login Management Varlink Socket.
+1798767729.686 [[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
+1798767729.690          Starting [0;1;39mdbus-broker.service[0m - D-Bus System Message Bus...
+1798767729.726 [[0;32m  OK  [0m] Started [0;1;39mdbus-broker.service[0m - D-Bus System Message Bus.
+1798767729.729 [[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
+1798767729.733          Starting [0;1;39mNetworkManager.service[0m - Network Manager...
+1798767729.740          Starting [0;1;39mauthselect-apply-changes.…rvice[0m - Apply authselect changes...
+1798767729.746          Starting [0;1;39mchronyd.service[0m - NTP client/server...
+1798767729.750          Starting [0;1;39mdracut-shutdown.service[0m -…store /run/initramfs on shutdown...
+1798767729.754          Starting [0;1;39mkernel-swap-boot.service[0m … their images, before k3s starts...
+1798767729.757 [[0;32m  OK  [0m] Reached target [0;1;39msshd-keygen.target[0m.
+1798767729.765          Starting [0;1;39msystemd-homed.service[0m - Home Area Manager...
+1798767729.768 [[0;32m  OK  [0m] Finished [0;1;39mauthselect-apply-changes.service[0m - Apply authselect changes.
+1798767729.772 [[0;32m  OK  [0m] Finished [0;1;39mdracut-shutdown.service[0m - Restore /run/initramfs on shutdown.
+1798767729.782 [[0;32m  OK  [0m] Reached target [0;1;39mnss-user-lookup.target[0m - User and Group Name Lookups.
+1798767729.797          Starting [0;1;39msystemd-logind.service[0m - User Login Management...
+1798767729.814 [[0;32m  OK  [0m] Started [0;1;39msystemd-homed.service[0m - Home Area Manager.
+1798767729.820 [[0;32m  OK  [0m] Finished [0;1;39msystemd-homed-activate.service[0m - Home Area Activation.
+1798767729.837 [    7.236869] kernel-swap: step read-plan
+1798767729.847 [    7.246786] kernel-swap: nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+1798767729.853 [[0;32m  OK  [0m] Started [0;1;39mchronyd.service[0m - NTP c[    7.254786] kernel-swap: step delete
+1798767729.856 lient/server.
+1798767729.889 [[0;32m  OK  [0m] Started [0;1;39msystemd-logind.service[0m - User Login Management.
+1798767729.920          Starting [0;1;39msystemd-hostnamed.service[0m - Hostname Service...
+1798767729.931 [    7.330688] kernel-swap: step open
+1798767729.980 [[0;32m  OK  [0m] Finished [0;1;39mkernel-swap-boot.service[0m …oy their images, before k3s starts.
+1798767729.983 [[0;32m  OK  [0m] Started [0;1;39msystemd-hostnamed.service[0m - Hostname Service.
+1798767729.998          Starting [0;1;39mNetworkManager-dispatcher…[0manager Script Dispatcher Service...
+1798767730.001 [[0;32m  OK  [0m] Started [0;1;39mNetworkManager.service[0m - Network Manager.
+1798767730.003 [[0;32m  OK  [0m] Reached target [0;1;39mnetwork.target[0m - Network.
+1798767730.007          Starting [0;1;39mNetworkManager-wait-onlin…ce[0m - Network Manager Wait Online...
+1798767730.012          Starting [0;1;39msshd.service[0m - OpenSSH server daemon...
+1798767730.021          Starting [0;1;39msystemd-user-sessions.service[0m - Permit User Sessions...
+1798767730.027 [[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dispatcher.…[0m Manager Script Dispatcher Service.
+1798767730.039 [[0;32m  OK  [0m] Finished [0;1;39msystemd-user-sessions.service[0m - Permit User Sessions.
+1798767730.043 [[0;32m  OK  [0m] Started [0;1;39msshd.service[0m - OpenSSH server daemon.
+1798767730.050 [[0;32m  OK  [0m] Started [0;1;39mkmsconvt@tty1.service[0m - KMS System Console on tty1.
+1798767730.086 [[0;32m  OK  [0m] Started [0;1;39mserial-getty@ttyS0.service[0m - Serial Getty on ttyS0.
+1798767730.089 [[0;32m  OK  [0m] Reached target [0;1;39mgetty.target[0m - Login Prompts.
+1798767730.129          Starting [0;1;39msystemd-localed.service[0m - Locale Service...
+1798767730.187 [[0;32m  OK  [0m] Started [0;1;39msystemd-localed.service[0m - Locale Service.
+1798767730.191 [[0;32m  OK  [0m] Finished [0;1;39mNetworkManager-wait-onlin…vice[0m - Network Manager Wait Online.
+1798767730.195 [[0;32m  OK  [0m] Reached target [0;1;39mnetwork-online.target[0m - Network is Online.
+1798767730.200          Starting [0;1;39mk3s.service[0m - Lightweight Kubernetes...
+1798767730.313 [    7.713000] kernel-swap: step discard
+1798767730.573 [[0;32m  OK  [0m] Created slice [0;1;39muser-0.slice[0m - User Slice of UID 0.
+1798767730.577          Starting [0;1;39muser-runtime-dir@0.servic…[0mer Runtime Directory /run/user/0...
+1798767730.601 [[0;32m  OK  [0m] Finished [0;1;39muser-runtime-dir@0.servic…[0mUser Runtime Directory /run/user/0.
+1798767730.606          Starting [0;1;39muser@0.service[0m - User Manager for UID 0...
+1798767730.862 [[0;32m  OK  [0m] Started [0;1;39muser@0.service[0m - User Manager for UID 0.
+1798767730.866 [[0;32m  OK  [0m] Started [0;1;39msession-1.scope[0m - Session 1 of User root.
+1798767734.523 [[0;32m  OK  [0m] Started [0;1;39msession-3.scope[0m - Session 3 of User root.
+1798767735.059 [!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=44c4b05816b24ff4b7e3dc4fd2c49497;user=root;hostname=lab;machineid=cbb23d52e4d248be9d0a28d061314fe3;bootid=ebee889d90e94980b9319d67df135cf6;pid=697;pidfdid=4298;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=52b744cbd18146038990e4d29e544867;type=service\P+q6E616D65\
+1798767736.947 Fedora Linux 45 (Cloud Edition)
+1798767736.948 Kernel 7.2.11-300.fc45.x86_64 on x86_64 (ttyS0)
+1798767736.949 
+1798767736.949 lab login: [   44.419536] kernel-swap: step check
+1798767767.329 [   44.729273] kernel-swap: step note
+1798767767.331 [   44.731657] kernel-swap: step weights
+1798767767.694 [   45.094223] kernel-swap: step images
+1798767767.699 [   45.099151] kernel-swap: step load
+1798767768.051 [   45.451317] kernel-swap: step begin-work
+1798767768.054 [   45.454248] kernel-swap: step stop-k3s
+1798767770.667 [   48.067524] kernel-swap: step hold
+1798767770.683 [   48.083157] kernel-swap: step reread
+1798767770.936 [   48.335907] kernel-swap: step facts
+1798767771.139 [   48.539393] kernel-swap: step save
+1798767773.571 [   50.969459] kernel-swap: step seal
+1798767774.689 [   52.089299] kernel-swap: step jump
+1798767775.484 [    0.128539] virt/tdx: TDX not supported by the host platform
+1798767776.144 P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[0;1;39mBooting initrd of [0m[0;38;2;60;110;180mFedora Linux 45 (Cloud Edition) dracut-111-4.fc45 (Initramfs)[0m[0;1;39m.[0m
+1798767777.188 ]3008;start=4fa4d5a8da68468a843b1c58c57c2a60;user=root;hostname=localhost;machineid=acd65e7244024424b54164f25ce44de0;bootid=9470f5051bad43f59d2d0c71f8004a56;pid=1;pidfdid=1;comm=systemd;type=boot\[    1.960662] (gene[187]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2.
+1798767777.346 [[0;32m  OK  [0m] Started [0;1;39msystemd-ask-password-conso…[0mequests to Console Directory Watch.
+1798767777.349          Expecting device [0;1;39mdev-disk-by\x2duu…[0ma76e-bfd7-4e60-89f8-b1769a33429a...
+1798767777.352 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-usr-fs.target[0m - Initrd /usr File System.
+1798767777.355 [[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
+1798767777.357 [[0;32m  OK  [0m] Reached target [0;1;39mslices.target[0m - Slice Units.
+1798767777.359 [[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+1798767777.361 [[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
+1798767777.363 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-journald-dev-…socket[0m - Journal Socket (/dev/log).
+1798767777.366 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-journald.socket[0m - Journal Sockets.
+1798767777.369 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-udevd-kernel.socket[0m - udev Kernel Socket.
+1798767777.372 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-udevd-varlink.socket[0m - udev Varlink Socket.
+1798767777.375 [[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
+1798767777.378          Starting [0;1;39mkmod-static-nodes.service[0m…eate List of Static Device Nodes...
+1798767777.389          Starting [0;1;39msystemd-journald.service[0m - Journal Service...
+1798767777.392          Starting [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules...
+1798767777.396 [[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.target[0m - Local Encrypted Volumes.
+1798767777.400          Starting [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767777.403 [[0;32m  OK  [0m] Finished [0;1;39mkmod-static-nodes.service[0m…Create List of Static Device Nodes.
+1798767777.408 [[0;32m  OK  [0m] Finished [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules.
+1798767777.409          Starting [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables...
+1798767777.413          Starting [0;1;39msystemd-tmpfiles-setup-de…[0m Device Nodes in /dev gracefully...
+1798767777.423 [[0;32m  OK  [0m] Finished [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables.
+1798767777.426 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup-de…[0mic Device Nodes in /dev gracefully.
+1798767777.430          Starting [0;1;39msystemd-tmpfiles-setup-de…[0meate Static Device Nodes in /dev...
+1798767777.434 [[0;32m  OK  [0m] Started [0;1;39msystemd-journald.service[0m - Journal Service.
+1798767777.442 [[0;32m  OK  [0m] Finished [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767777.445 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup-de…[0mCreate Static Device Nodes in /dev.
+1798767777.449 [[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs-pre.target[0m…Preparation for Local File Systems.
+1798767777.451 [[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs.target[0m - Local File Systems.
+1798767777.455          Starting [0;1;39mdracut-cmdline.service[0m - dracut cmdline hook...
+1798767777.464          Starting [0;1;39msystemd-tmpfiles-setup.se…[0mate System Files and Directories...
+1798767777.480 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup.se…[0mreate System Files and Directories.
+1798767777.537 [[0;32m  OK  [0m] Finished [0;1;39mdracut-cmdline.service[0m - dracut cmdline hook.
+1798767777.541          Starting [0;1;39mdracut-pre-udev.service[0m - dracut pre-udev hook...
+1798767777.570 [[0;32m  OK  [0m] Finished [0;1;39mdracut-pre-udev.service[0m - dracut pre-udev hook.
+1798767777.574          Starting [0;1;39msystemd-udevd.service[0m - R…ager for Device Events and Files...
+1798767777.604 [[0;32m  OK  [0m] Started [0;1;39msystemd-udevd.service[0m - Ru…anager for Device Events and Files.
+1798767777.608          Starting [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices...
+1798767777.769 [[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices.
+1798767777.772 [[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+1798767777.775 [[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
+1798767777.777          Starting [0;1;39mdracut-initqueue.service[0m - dracut initqueue hook...
+1798767777.794 [[0;32m  OK  [0m] Created slice [0;1;39msystem-modprobe.slice[0m - Slice /system/modprobe.
+1798767777.880 [[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x2duuid-8…[0mf8a76e-bfd7-4e60-89f8-b1769a33429a.
+1798767777.885 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-root-device.target[0m - Initrd Root Device.
+1798767777.935 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767777.938          Stopping [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767777.941          Starting [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767777.950 [[0;32m  OK  [0m] Finished [0;1;39mdracut-initqueue.service[0m - dracut initqueue hook.
+1798767777.953 [[0;32m  OK  [0m] Reached target [0;1;39mremote-fs-pre.targe…[0mreparation for Remote File Systems.
+1798767777.955 [[0;32m  OK  [0m] Reached target [0;1;39mremote-cryptsetup.target[0m - Remote Encrypted Volumes.
+1798767777.958 [[0;32m  OK  [0m] Reached target [0;1;39mremote-fs.target[0m - Remote File Systems.
+1798767777.960          Starting [0;1;39mdracut-pre-mount.service[0m - dracut pre-mount hook...
+1798767777.969 [[0;32m  OK  [0m] Finished [0;1;39mdracut-pre-mount.service[0m - dracut pre-mount hook.
+1798767777.971          Starting [0;1;39msystemd-fsck-root.service[0m…a76e-bfd7-4e60-89f8-b1769a33429a...
+1798767777.990 [[0;32m  OK  [0m] Finished [0;1;39msystemd-fsck-root.service[0m…f8a76e-bfd7-4e60-89f8-b1769a33429a.
+1798767777.996 [[0;32m  OK  [0m] Finished [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767778.402          Mounting [0;1;39msys-kernel-config.mount[0m - Kernel Configuration File System...
+1798767778.410          Mounting [0;1;39msysroot.mount[0m - /sysroot...
+1798767778.414 [[0;32m  OK  [0m] Mounted [0;1;39msys-kernel-config.mount[0m - Kernel Configuration File System.
+1798767778.427 [[0;32m  OK  [0m] Mounted [0;1;39msysroot.mount[0m - /sysroot.
+1798767778.430 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-root-fs.target[0m - Initrd Root File System.
+1798767778.433          Starting [0;1;39minitrd-parse-etc.service[0m …ints Configured in the Real Root...
+1798767778.446 [[0;32m  OK  [0m] Finished [0;1;39minitrd-parse-etc.service[0m …points Configured in the Real Root.
+1798767778.448 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-fs.target[0m - Initrd File Systems.
+1798767778.451 [[0;32m  OK  [0m] Reached target [0;1;39minitrd.target[0m - Initrd Default Target.
+1798767778.454          Starting [0;1;39mdracut-mount.service[0m - dracut mount hook...
+1798767778.476 [[0;32m  OK  [0m] Finished [0;1;39mdracut-mount.service[0m - dracut mount hook.
+1798767778.481          Starting [0;1;39mdracut-pre-pivot.service[0m …racut pre-pivot and cleanup hook...
+1798767778.506 [[0;32m  OK  [0m] Finished [0;1;39mdracut-pre-pivot.service[0m - dracut pre-pivot and cleanup hook.
+1798767778.510          Starting [0;1;39minitrd-cleanup.service[0m - …ing Up and Shutting Down Daemons...
+1798767778.524 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-cryptsetup.target[0m - Remote Encrypted Volumes.
+1798767778.527 [[0;32m  OK  [0m] Stopped target [0;1;39mtimers.target[0m - Timer Units.
+1798767778.529 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-pre-pivot.service[0m - dracut pre-pivot and cleanup hook.
+1798767778.532 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd.target[0m - Initrd Default Target.
+1798767778.535 [[0;32m  OK  [0m] Stopped target [0;1;39mbasic.target[0m - Basic System.
+1798767778.537 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-root-device.target[0m - Initrd Root Device.
+1798767778.539 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-usr-fs.target[0m - Initrd /usr File System.
+1798767778.542 [[0;32m  OK  [0m] Stopped target [0;1;39mpaths.target[0m - Path Units.
+1798767778.544 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-fs.target[0m - Remote File Systems.
+1798767778.547 [[0;32m  OK  [0m] Stopped target [0;1;39mremote-fs-pre.targe…[0mreparation for Remote File Systems.
+1798767778.550 [[0;32m  OK  [0m] Stopped target [0;1;39mslices.target[0m - Slice Units.
+1798767778.552 [[0;32m  OK  [0m] Stopped target [0;1;39msockets.target[0m - Socket Units.
+1798767778.555 [[0;32m  OK  [0m] Stopped target [0;1;39msysinit.target[0m - System Initialization.
+1798767778.557 [[0;32m  OK  [0m] Stopped target [0;1;39mswap.target[0m - Swaps.
+1798767778.559 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-mount.service[0m - dracut mount hook.
+1798767778.561 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-pre-mount.service[0m - dracut pre-mount hook.
+1798767778.564 [[0;32m  OK  [0m] Stopped target [0;1;39mcryptsetup.target[0m - Local Encrypted Volumes.
+1798767778.566 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-ask-password-conso…[0mequests to Console Directory Watch.
+1798767778.569 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-initqueue.service[0m - dracut initqueue hook.
+1798767778.572 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables.
+1798767778.575 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules.
+1798767778.578 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup.ser…[0mreate System Files and Directories.
+1798767778.581 [[0;32m  OK  [0m] Stopped target [0;1;39mlocal-fs.target[0m - Local File Systems.
+1798767778.583 [[0;32m  OK  [0m] Stopped target [0;1;39mlocal-fs-pre.target[0m…Preparation for Local File Systems.
+1798767778.586 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices.
+1798767778.588          Stopping [0;1;39msystemd-udevd.service[0m - R…ager for Device Events and Files...
+1798767778.592 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767778.599 [[0;32m  OK  [0m] Finished [0;1;39minitrd-cleanup.service[0m - …aning Up and Shutting Down Daemons.
+1798767778.603 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-udevd.service[0m - Ru…anager for Device Events and Files.
+1798767778.607 [[0;32m  OK  [0m] Closed [0;1;39msystemd-udevd-varlink.socket[0m - udev Varlink Socket.
+1798767778.609 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-pre-udev.service[0m - dracut pre-udev hook.
+1798767778.612 [[0;32m  OK  [0m] Stopped [0;1;39mdracut-cmdline.service[0m - dracut cmdline hook.
+1798767778.615          Starting [0;1;39minitrd-udevadm-cleanup-db.service[0m - Cleanup udev Database...
+1798767778.618 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup-dev…[0mCreate Static Device Nodes in /dev.
+1798767778.620 [[0;32m  OK  [0m] Stopped [0;1;39msystemd-tmpfiles-setup-dev…[0mic Device Nodes in /dev gracefully.
+1798767778.623 [[0;32m  OK  [0m] Stopped [0;1;39mkmod-static-nodes.service[0m …Create List of Static Device Nodes.
+1798767778.631 [[0;32m  OK  [0m] Finished [0;1;39minitrd-udevadm-cleanup-db.service[0m - Cleanup udev Database.
+1798767778.634 [[0;32m  OK  [0m] Reached target [0;1;39minitrd-switch-root.target[0m - Switch Root.
+1798767778.637          Starting [0;1;39minitrd-switch-root.service[0m - Switch Root...
+1798767778.808 P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J
+1798767779.878 [0;1;39mWelcome to [0m[0;38;2;60;110;180mFedora Linux 45 (Cloud Edition)[0m[0;1;39m![0m
+1798767779.880 
+1798767779.882 ]3008;start=f5941a09702c4653b8b74502975efd6c;user=root;hostname=lab;machineid=cbb23d52e4d248be9d0a28d061314fe3;bootid=9470f5051bad43f59d2d0c71f8004a56;pid=1;pidfdid=1;comm=systemd;type=boot\[[0;32m  OK  [0m] Stopped [0;1;39minitrd-switch-root.service[0m - Switch Root.
+1798767780.329 [[0;32m  OK  [0m] Created slice [0;1;39msystem-kmsconvt.slice[0m - Slice /system/kmsconvt.
+1798767780.333 [[0;32m  OK  [0m] Created slice [0;1;39msystem-serial\x2dget…slice[0m - Slice /system/serial-getty.
+1798767780.336 [[0;32m  OK  [0m] Created slice [0;1;39msystem-sshd\x2dkeygen.slice[0m - Slice /system/sshd-keygen.
+1798767780.339 [[0;32m  OK  [0m] Created slice [0;1;39msystem-systemd\x2dzr…[0m- Slice /system/systemd-zram-setup.
+1798767780.342 [[0;32m  OK  [0m] Created slice [0;1;39muser.slice[0m - User and Session Slice.
+1798767780.344 [[0;32m  OK  [0m] Started [0;1;39msystemd-ask-password-conso…[0mequests to Console Directory Watch.
+1798767780.346 [[0;32m  OK  [0m] Started [0;1;39msystemd-ask-password-wall.…[0md Requests to Wall Directory Watch.
+1798767780.350 [[0;32m  OK  [0m] Set up automount [0;1;39mproc-sys-fs-binfm…[0mormats File System Automount Point.
+1798767780.352          Expecting device [0;1;39mdev-disk-by\x2duu…[0ma76e-bfd7-4e60-89f8-b1769a33429a...
+1798767780.355          Expecting device [0;1;39mdev-disk-by\x2duu…ce[0m - /dev/disk/by-uuid/9767-0BCD...
+1798767780.357          Expecting device [0;1;39mdev-ttyS0.device[0m - /dev/ttyS0...
+1798767780.359          Expecting device [0;1;39mdev-zram0.device[0m - /dev/zram0...
+1798767780.361 [[0;32m  OK  [0m] Reached target [0;1;39mclonesetup.target[0m - Local dm-clone Devices.
+1798767780.364 [[0;32m  OK  [0m] Reached target [0;1;39mimports.target[0m - Image Downloads.
+1798767780.366 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-switch-root.target[0m - Switch Root.
+1798767780.368 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-fs.target[0m - Initrd File Systems.
+1798767780.370 [[0;32m  OK  [0m] Stopped target [0;1;39minitrd-root-fs.target[0m - Initrd Root File System.
+1798767780.373 [[0;32m  OK  [0m] Reached target [0;1;39mintegritysetup.targ…[0m Local Integrity Protected Volumes.
+1798767780.376 [[0;32m  OK  [0m] Reached target [0;1;39mpaths.target[0m - Path Units.
+1798767780.378 [[0;32m  OK  [0m] Reached target [0;1;39mremote-cryptsetup.target[0m - Remote Encrypted Volumes.
+1798767780.380 [[0;32m  OK  [0m] Reached target [0;1;39mremote-fs.target[0m - Remote File Systems.
+1798767780.383 [[0;32m  OK  [0m] Reached target [0;1;39mremote-veritysetup.…[0m - Remote Verity Protected Volumes.
+1798767780.385 [[0;32m  OK  [0m] Reached target [0;1;39mslices.target[0m - Slice Units.
+1798767780.387 [[0;32m  OK  [0m] Reached target [0;1;39mveritysetup.target[0m - Local Verity Protected Volumes.
+1798767780.390 [[0;32m  OK  [0m] Listening on [0;1;39mdm-event.socket[0m - Device-mapper event daemon FIFOs.
+1798767780.394 [[0;32m  OK  [0m] Listening on [0;1;39mlvm2-lvmpolld.socket[0m - LVM2 poll daemon socket.
+1798767780.397 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-ask-password.…[0m User Interactively for a Password.
+1798767780.401 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-coredump.socket[0m - Process Core Dump Socket.
+1798767780.404 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-creds.socket[0m - Credential Encryption/Decryption.
+1798767780.408 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-cryptenroll.s…[0mcryption Enrollment Service Socket.
+1798767780.411 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-factory-reset.socket[0m - Factory Reset Management.
+1798767780.415 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-hostnamed.socket[0m - Hostname Service Socket.
+1798767780.420 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-mute-console.…[0mnsole Output Muting Service Socket.
+1798767780.423 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-oomd.socket[0m -… Out-Of-Memory (OOM) Killer Socket.
+1798767780.426 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-repart.socket[0m…Disk Repartitioning Service Socket.
+1798767780.430 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report-basic.…[0mReport System Basic Metrics Socket.
+1798767780.434 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report-cgroup…ket[0m - CGroup Report Varlink Socket.
+1798767780.437 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report-files.…cket[0m - Report Files Metrics Socket.
+1798767780.441 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report.socket[0m - System Report Socket.
+1798767780.443 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-resolved-moni…t[0m - Resolve Monitor Varlink Socket.
+1798767780.446 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-resolved-varl…t[0m - Resolve Service Varlink Socket.
+1798767780.449 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-storage-block…[0mock Device Backed Storage Provider.
+1798767780.453 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-sysinstall.socket[0m - System Install Tool.
+1798767780.456 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-sysupdate.socket[0m - System Updates.
+1798767780.460 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-udevd-varlink.socket[0m - udev Varlink Socket.
+1798767780.463 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-userdbd.socket[0m - User Database Manager Socket.
+1798767780.468          Mounting [0;1;39mdev-hugepages.mount[0m - Huge Pages File System...
+1798767780.474          Mounting [0;1;39mdev-mqueue.mount[0m - POSIX Message Queue File System...
+1798767780.481          Mounting [0;1;39msys-kernel-debug.mount[0m - Kernel Debug File System...
+1798767780.486          Mounting [0;1;39msys-kernel-tracing.mount[0m - Kernel Trace File System...
+1798767780.490          Starting [0;1;39mkmod-static-nodes.service[0m…eate List of Static Device Nodes...
+1798767780.496          Starting [0;1;39mlvm2-monitor.service[0m - Mo…ing dmeventd or progress polling...
+1798767780.502          Mounting [0;1;39msys-fs-fuse-connections.mount[0m - FUSE Control File System...
+1798767780.514          Starting [0;1;39msystemd-journald.service[0m - Journal Service...
+1798767780.521          Starting [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules...
+1798767780.523          Starting [0;1;39msystemd-network-generator…[0mk Units from Kernel Command Line...
+1798767780.527          Starting [0;1;39msystemd-remount-fs.servic…[0munt Root and Kernel File Systems...
+1798767780.531 [[0;32m  OK  [0m] Reached target [0;1;39mcryptsetup.target[0m - Local Encrypted Volumes.
+1798767780.536          Starting [0;1;39msystemd-udev-load-credent…[0mLoad udev Rules from Credentials...
+1798767780.543          Starting [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices...
+1798767780.551 [[0;32m  OK  [0m] Mounted [0;1;39mdev-hugepages.mount[0m - Huge Pages File System.
+1798767780.556 [[0;32m  OK  [0m] Mounted [0;1;39mdev-mqueue.mount[0m - POSIX Message Queue File System.
+1798767780.558 [[0;32m  OK  [0m] Mounted [0;1;39msys-kernel-debug.mount[0m - Kernel Debug File System.
+1798767780.561 [[0;32m  OK  [0m] Mounted [0;1;39msys-kernel-tracing.mount[0m - Kernel Trace File System.
+1798767780.565 [[0;32m  OK  [0m] Finished [0;1;39mkmod-static-nodes.service[0m…Create List of Static Device Nodes.
+1798767780.569 [[0;32m  OK  [0m] Mounted [0;1;39msys-fs-fuse-connections.mount[0m - FUSE Control File System.
+1798767780.572 [[0;32m  OK  [0m] Started [0;1;39msystemd-journald.service[0m - Journal Service.
+1798767780.575 [[0;32m  OK  [0m] Finished [0;1;39msystemd-modules-load.service[0m - Load Kernel Modules.
+1798767780.579 [[0;32m  OK  [0m] Finished [0;1;39msystemd-network-generator…[0mork Units from Kernel Command Line.
+1798767780.583 [[0;32m  OK  [0m] Finished [0;1;39msystemd-remount-fs.servic…[0mmount Root and Kernel File Systems.
+1798767780.586 [[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-load-credent…[0m- Load udev Rules from Credentials.
+1798767780.590 [[0;32m  OK  [0m] Finished [0;1;39mlvm2-monitor.service[0m - Mo…using dmeventd or progress polling.
+1798767780.602          Starting [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables...
+1798767780.606          Starting [0;1;39msystemd-tmpfiles-setup-de…[0m Device Nodes in /dev gracefully...
+1798767780.623 [[0;32m  OK  [0m] Finished [0;1;39msystemd-sysctl.service[0m - Apply Kernel Variables.
+1798767780.634 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup-de…[0mic Device Nodes in /dev gracefully.
+1798767780.639          Starting [0;1;39msystemd-journalctl-metric…[0m - Journal Metrics Report Socket...
+1798767780.648          Starting [0;1;39msystemd-journalctl.socket[0m - Journal Log Access Socket...
+1798767780.653          Starting [0;1;39msystemd-resolved.service[0m - Network Name Resolution...
+1798767780.658          Starting [0;1;39msystemd-tmpfiles-setup-de…[0meate Static Device Nodes in /dev...
+1798767780.660 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-journalctl-me…et[0m - Journal Metrics Report Socket.
+1798767780.663 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-journalctl.socket[0m - Journal Log Access Socket.
+1798767780.670          Starting [0;1;39msystemd-userdbd.service[0m - User Database Manager...
+1798767780.682 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup-de…[0mCreate Static Device Nodes in /dev.
+1798767780.686 [[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs-pre.target[0m…Preparation for Local File Systems.
+1798767780.689          Starting [0;1;39msystemd-udevd.service[0m - R…ager for Device Events and Files...
+1798767780.720 [[0;32m  OK  [0m] Started [0;1;39msystemd-userdbd.service[0m - User Database Manager.
+1798767780.744 [[0;32m  OK  [0m] Finished [0;1;39msystemd-udev-trigger.service[0m - Coldplug All udev Devices.
+1798767780.768 [[0;32m  OK  [0m] Started [0;1;39msystemd-udevd.service[0m - Ru…anager for Device Events and Files.
+1798767780.791 [[0;32m  OK  [0m] Started [0;1;39msystemd-resolved.service[0m - Network Name Resolution.
+1798767780.793 [[0;32m  OK  [0m] Reached target [0;1;39mnss-lookup.target[0m - Host and Network Name Lookups.
+1798767780.830 [[0;32m  OK  [0m] Found device [0;1;39mdev-zram0.device[0m - /dev/zram0.
+1798767780.835          Starting [0;1;39msystemd-zram-setup@zram0.…vice[0m - Create swap on /dev/zram0...
+1798767780.885 [[0;32m  OK  [0m] Finished [0;1;39msystemd-zram-setup@zram0.service[0m - Create swap on /dev/zram0.
+1798767780.890          Activating swap [0;1;39mdev-zram0.swap[0m - Compressed Swap on /dev/zram0...
+1798767780.959 [[0;32m  OK  [0m] Activated swap [0;1;39mdev-zram0.swap[0m - Compressed Swap on /dev/zram0.
+1798767780.964 [[0;32m  OK  [0m] Reached target [0;1;39mswap.target[0m - Swaps.
+1798767780.971          Starting [0;1;39msystemd-oomd.service[0m - Us…space Out-Of-Memory (OOM) Killer...
+1798767780.987 [[0;32m  OK  [0m] Found device [0;1;39mdev-disk-by\x2duuid-8…[0mf8a76e-bfd7-4e60-89f8-b1769a33429a.
+1798767781.046 [[0;32m  OK  [0m] Started [0;1;39msystemd-oomd.service[0m - Userspace Out-Of-Memory (OOM) Killer.
+1798767781.106          Starting [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup...
+1798767781.226 [[0;32m  OK  [0m] Finished [0;1;39msystemd-vconsole-setup.service[0m - Virtual Console Setup.
+1798767781.327          Mounting [0;1;39mboot.mount[0m - /boot...
+1798767781.330          Mounting [0;1;39mhome.mount[0m - /home...
+1798767781.336          Mounting [0;1;39mtmp.mount[0m - Temporary Directory /tmp...
+1798767781.343          Mounting [0;1;39mvar.mount[0m - /var...
+1798767781.344 [[0;32m  OK  [0m] Mounted [0;1;39mtmp.mount[0m - Temporary Directory /tmp.
+1798767781.348 [[0;32m  OK  [0m] Mounted [0;1;39mboot.mount[0m - /boot.
+1798767781.350 [[0;32m  OK  [0m] Mounted [0;1;39mhome.mount[0m - /home.
+1798767781.354          Mounting [0;1;39mboot-efi.mount[0m - /boot/efi...
+1798767781.374 [[0;32m  OK  [0m] Mounted [0;1;39mvar.mount[0m - /var.
+1798767781.378 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-report-sign-p…[0migning Socket (Local Software Key).
+1798767781.382 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-storage-fs.so…[0mile System Backed Storage Provider.
+1798767781.387          Starting [0;1;39mkernel-swap-hold.service[0m … pod traffic after a kernel swap...
+1798767781.391          Starting [0;1;39msystemd-journal-flush.ser…[0msh Journal to Persistent Storage...
+1798767781.395          Starting [0;1;39msystemd-random-seed.service[0m - Load/Save OS Random Seed...
+1798767781.401 [[0;32m  OK  [0m] Mounted [0;1;39mboot-efi.mount[0m - /boot/efi.
+1798767781.403 [[0;32m  OK  [0m] Reached target [0;1;39mlocal-fs.target[0m - Local File Systems.
+1798767781.407 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-bootctl.socke…[0mBoot Loader Control Service Socket.
+1798767781.411 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-sysext.socket[0m… System Extension Image Management.
+1798767781.416          Starting [0;1;39msystemd-binfmt.service[0m - Set Up Additional Binary Formats...
+1798767781.425          Starting [0;1;39msystemd-userdb-load-crede…[0mr/group Records from Credentials...
+1798767781.430 [[0;32m  OK  [0m] Finished [0;1;39msystemd-random-seed.service[0m - Load/Save OS Random Seed.
+1798767781.440 [[0;32m  OK  [0m] Finished [0;1;39msystemd-userdb-load-crede…[0mser/group Records from Credentials.
+1798767781.451 [    6.090623] kernel-swap: step early-hold
+1798767781.509 [[0;32m  OK  [0m] Finished [0;1;39mkernel-swap-hold.service[0m …ld pod traffic after a kernel swap.
+1798767781.512 [[0;32m  OK  [0m] Reached target [0;1;39mnetwork-pre.target[0m - Preparation for Network.
+1798767781.530 [[0;32m  OK  [0m] Finished [0;1;39msystemd-journal-flush.ser…[0mlush Journal to Persistent Storage.
+1798767781.536          Starting [0;1;39msystemd-tmpfiles-setup.se…[0mate System Files and Directories...
+1798767781.595 [[0;32m  OK  [0m] Finished [0;1;39msystemd-tmpfiles-setup.se…[0mreate System Files and Directories.
+1798767781.601          Starting [0;1;39msystemd-update-utmp.servi…[0mord System Boot/Shutdown in UTMP...
+1798767781.619 [[0;32m  OK  [0m] Finished [0;1;39msystemd-update-utmp.servi…[0mecord System Boot/Shutdown in UTMP.
+1798767782.328          Mounting [0;1;39mproc-sys-fs-binfmt_misc.m…[0mcutable File Formats File System...
+1798767782.347 [[0;32m  OK  [0m] Mounted [0;1;39mproc-sys-fs-binfmt_misc.mo…[0mxecutable File Formats File System.
+1798767782.356 [[0;32m  OK  [0m] Finished [0;1;39msystemd-binfmt.service[0m - Set Up Additional Binary Formats.
+1798767782.358 [[0;32m  OK  [0m] Reached target [0;1;39msysinit.target[0m - System Initialization.
+1798767782.361 [[0;32m  OK  [0m] Started [0;1;39mdnf-makecache.timer[0m - dnf5 makecache.
+1798767782.363 [[0;32m  OK  [0m] Started [0;1;39mfstrim.timer[0m - Discard unused filesystem blocks once a week.
+1798767782.366 [[0;32m  OK  [0m] Started [0;1;39mlogrotate.timer[0m - Daily rotation of log files.
+1798767782.368 [[0;32m  OK  [0m] Started [0;1;39msystemd-tmpfiles-clean.tim…[0my Cleanup of Temporary Directories.
+1798767782.371 [[0;32m  OK  [0m] Started [0;1;39munbound-anchor.timer[0m - dai…f the root trust anchor for DNSSEC.
+1798767782.373 [[0;32m  OK  [0m] Reached target [0;1;39mtimers.target[0m - Timer Units.
+1798767782.377 [[0;32m  OK  [0m] Listening on [0;1;39mdbus.socket[0m - D-Bus System Message Bus Socket.
+1798767782.380 [[0;32m  OK  [0m] Listening on [0;1;39msshd-unix-local.socke…[0mtemd-ssh-generator, AF_UNIX Local).
+1798767782.384 [[0;32m  OK  [0m] Listening on [0;1;39msssd-kcm.socket[0m - SSS…ros Cache Manager responder socket.
+1798767782.387 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-logind-varlin…[0mer Login Management Varlink Socket.
+1798767782.389 [[0;32m  OK  [0m] Reached target [0;1;39msockets.target[0m - Socket Units.
+1798767782.393          Starting [0;1;39mdbus-broker.service[0m - D-Bus System Message Bus...
+1798767782.424 [[0;32m  OK  [0m] Started [0;1;39mdbus-broker.service[0m - D-Bus System Message Bus.
+1798767782.427 [[0;32m  OK  [0m] Reached target [0;1;39mbasic.target[0m - Basic System.
+1798767782.432          Starting [0;1;39mNetworkManager.service[0m - Network Manager...
+1798767782.436          Starting [0;1;39mauthselect-apply-changes.…rvice[0m - Apply authselect changes...
+1798767782.443          Starting [0;1;39mchronyd.service[0m - NTP client/server...
+1798767782.447          Starting [0;1;39mdracut-shutdown.service[0m -…store /run/initramfs on shutdown...
+1798767782.451          Starting [0;1;39mkernel-swap-boot.service[0m … their images, before k3s starts...
+1798767782.453 [[0;32m  OK  [0m] Reached target [0;1;39msshd-keygen.target[0m.
+1798767782.461          Starting [0;1;39msystemd-homed.service[0m - Home Area Manager...
+1798767782.465 [[0;32m  OK  [0m] Finished [0;1;39mauthselect-apply-changes.service[0m - App[    7.105600] kernel-swap: step read-plan
+1798767782.467 ly authselect changes.
+1798767782.469 [[0;32m  OK  [0m] Finished [0;1;39mdracut-shutdown.service[0m - Restore /run/initramfs on shutdown.
+1798767782.477 [[0;32m  OK  [0m] Reached target [0;1;39mnss-user-lookup.target[0m - User and Group Name Lookups.
+1798767782.492          Starting [0;1;39msystemd-logind.service[0m - User Login Management...
+1798767782.506 [[0;32m  OK  [0m] Started [0;1;39msystemd-homed.service[0m - Home Area Manager.
+1798767782.509 [[0;32m  OK  [0m] Finished [0;1;39msystemd-homed-activate.service[0m - Home Area Activation.
+1798767782.544 [[0;32m  OK  [0m] Started [0;1;39mchronyd.service[0m - NTP client/server.
+1798767782.575 [[0;32m  OK  [0m] Started [0;1;39msystemd-logind.service[0m - User Login Management.
+1798767782.651          Starting [0;1;39msystemd-hostnamed.service[0m - Hostname Service...
+1798767782.710 [[0;32m  OK  [0m] Started [0;1;39msystemd-hostnamed.service[0m - Hostname Service.
+1798767782.770 [[0;32m  OK  [0m] Listening on [0;1;39msystemd-rfkill.socket[0m…ll Switch Status /dev/rfkill Watch.
+1798767782.800          Starting [0;1;39mNetworkManager-dispatcher…[0manager Script Dispatcher Service...
+1798767782.819 [[0;32m  OK  [0m] Started [0;1;39mNetworkManager.service[0m - Network Manager.
+1798767782.820 [[0;32m  OK  [0m] Reached target [0;1;39mnetwork.target[0m - Network.
+1798767782.825          Starting [0;1;39mNetworkManager-wait-onlin…ce[0m - Network Manager Wait Online...
+1798767782.834          Starting [0;1;39msshd.service[0m - OpenSSH server daemon...
+1798767782.843          Starting [0;1;39msystemd-user-sessions.service[0m - Permit User Sessions...
+1798767782.852 [[0;32m  OK  [0m] Finished [0;1;39msystemd-user-sessions.service[0m - Permit User Sessions.
+1798767782.856 [[0;32m  OK  [0m] Started [0;1;39mkmsconvt@tty1.service[0m - KMS System Console on tty1.
+1798767782.871 [[0;32m  OK  [0m] Started [0;1;39mserial-getty@ttyS0.service[0m - Serial Getty on ttyS0.
+1798767782.875 [[0;32m  OK  [0m] Reached target [0;1;39mgetty.target[0m - Login Prompts.
+1798767782.879 [[0;32m  OK  [0m] Started [0;1;39msshd.service[0m - OpenSSH server daemon.
+1798767782.889 [[0;32m  OK  [0m] Started [0;1;39mNetworkManager-dispatcher.…[0m Manager Script Dispatcher Service.
+1798767783.025 [[0;32m  OK  [0m] Finished [0;1;39mNetworkManager-wait-onlin…vice[0m - Network Manager Wait Online.
+1798767783.028 [[0;32m  OK  [0m] Reached target [0;1;39mnetwork-online.target[0m - Network is Online.
+1798767783.113          Starting [0;1;39msystemd-localed.service[0m - Locale Service...
+1798767783.175 [[0;32m  OK  [0m] Started [0;1;39msystemd-localed.service[0m - Locale Service.
+1798767783.844 [    8.484060] kernel-swap: step mark-used
+1798767783.847 [    8.487253] kernel-swap: step boot-hold

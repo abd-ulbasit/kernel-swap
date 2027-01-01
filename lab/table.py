@@ -1,19 +1,23 @@
 # Writes the result tables into a document from the CSV files, each between "<!-- NAME -->" and "<!-- end -->". So no number is typed by hand.
-# NAME: table (one program), k3s, short and bad (the whole command on a k3s node), cuts (power cuts).   usage: table.py <document> [check]
+# NAME: table (one program), k3s and short (the whole command on a k3s node), cuts (power cuts), bad (every run that was not good).
+# k3s, short and cuts show the runs of one version of the tool, VERSION. k3s_earlier and cuts_earlier show all others, so no run disappears and no number mixes versions.
+# usage: table.py <document> [check]
 # check: fail if the document is not up to date
 import collections, csv, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
+VERSION = "8a129e0"
 MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
 WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", busy="swap while eight programs write to the disk", kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed")
 def rows(name):
     with open(os.path.join(R, name), newline="") as h: return list(csv.DictReader(h))
+def chosen(name, earlier): return [r for r in rows(name) if (r["version"] != VERSION) == earlier]
 def grouped(rs, key):
     g = collections.OrderedDict()
     for r in rs: g.setdefault(key(r), []).append(r)
     return g.items()
 def span(rs, col):
     v = sorted(float(r[col]) for r in rs if r[col] != ""); lo, hi = (f"{v[0]:.1f}", f"{v[-1]:.1f}") if v else ("", "")
-    return lo if lo == hi else f"{lo} to {hi}"
+    return (lo if lo == hi else f"{lo} to {hi}") + (f" ({len(v)} runs)" if 0 < len(v) < len(rs) else "")      # older runs lack some numbers
 def good(rs): return [r for r in rs if r["result"] == "ok"]
 def table():
     out = ["| Processor | CPUs | Pod memory | Images | Good runs | Away (s) | Client waited (s) | Save (s) | Restore (s) | Raw |", "|---|---|---|---|---|---|---|---|---|---|"]
@@ -24,32 +28,34 @@ def table():
             out.append(f"| {arch} | {cpus} | {int(mb):,} MiB | {disk}, {MODES[mode]} | {len(ok)} of {len(rs)} | {span(ok, 'down_s')} | {span(ok, 'pause_s')} | {span(ok, 'save_s')} | {span(ok, 'restore_s')} | [{raw}](../results/{raw}) |")
     return "\n".join(out)
 def way(r): return r["run"].split("-")[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
-def short(): return k3s("x86_64", ("reboot", "kexec", "swap"))
+def short(): return k3s(ways=("reboot", "kexec", "swap", "busy"))
 def held(ok):
     "a good run that should keep connections kept all it had. That was four in the first runs, and five since"
     n = collections.Counter(int(r["held_same"]) for r in ok)
     return ", ".join(f"{k} of 5" if k in (0, 5) else f"in {v} older run{'s' * (v > 1)} {k} of {k}" for k, v in sorted(n.items(), reverse=True))
-def k3s(archs="x86_64 aarch64", ways=WAYS):
+def k3s(ways=WAYS, earlier=False):
     out = ["| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |", "|---|---|---|---|---|---|---|---|"]
-    rs = [r for r in rows("k3s.csv") if r["run"].split("-")[0] in archs.split() and way(r) in ways]; rs.sort(key=lambda r: (r["run"].split("-")[0] != "x86_64", list(WAYS).index(way(r))))
+    rs = [r for r in chosen("k3s.csv", earlier) if way(r) in ways]; rs.sort(key=lambda r: (r["run"].split("-")[0] != "x86_64", list(WAYS).index(way(r))))
     for (arch, w), rs in grouped(rs, lambda r: (r["run"].split("-")[0], way(r))):
         ok = good(rs); pods = sorted({r["pods_same"] for r in ok})
         out.append(f"| {arch} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(pods) + ' of 9' if ok else ''} | {held(ok)} | {span(ok, 'outage_s')} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
+def k3s_earlier(): return k3s(earlier=True)
 def bad():
     out = ["| Run | What the judge said |", "|---|---|"]
     for table, raw in (("k3s.csv", "raw-k3s"), ("cuts.csv", "raw-cuts")):
         for r in rows(table):
             if r["result"] != "ok": out.append(f"| [{r['run']}](../results/{raw}/{r['run']}) | {r['result'].replace('|', '/')[:300]} |")
     return "\n".join(out)
-def cuts():
+def cuts_earlier(): return cuts(True)
+def cuts(earlier=False):
     out = ["| The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |", "|---|---|---|---|---|"]
-    for (step, delay), rs in grouped(rows("cuts.csv"), lambda r: (r["step"], r["delay_s"])):
+    for (step, delay), rs in grouped(chosen("cuts.csv", earlier), lambda r: (r["step"], r["delay_s"])):
         ok = good(rs); kind, _, at = step.partition("-"); step = f"none: `kill -9` of the tool at `{at}`" if kind == "killed" else f"none: CRIU is killed at `{at}`, so one pod cannot be restored" if kind == "failed" else "`after`: a finished swap" if step == "after" else f"`{step}`"; n = sorted(int(r["commits"]) for r in ok)
         out.append(f"| {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def fill(old):
-    new, n = re.subn(r"(?s)(<!-- (table|k3s|short|bad|cuts) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)
+    new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|short|bad|cuts|cuts_earlier) -->\n).*?(\n<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + m[3], old)
     if n == 0: sys.exit("the document has no table mark")
     return new
 if __name__ == "__main__":

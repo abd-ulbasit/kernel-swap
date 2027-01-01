@@ -1,0 +1,84 @@
+11.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35454>10.43.0.1:443: (missing) -> SYN-SENT
+11.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35470>10.43.0.1:443: (missing) -> SYN-SENT
+11.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35480>10.43.0.1:443: (missing) -> SYN-SENT
+11.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35486>10.43.0.1:443: (missing) -> SYN-SENT
+11.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35492>10.43.0.1:443: (missing) -> SYN-SENT
+11.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35500>10.43.0.1:443: (missing) -> SYN-SENT
+11.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35516>10.43.0.1:443: (missing) -> SYN-SENT
+11.88 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35528>10.43.0.1:443: (missing) -> SYN-SENT
+11.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35530>10.43.0.1:443: (missing) -> SYN-SENT
+11.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35536>10.43.0.1:443: (missing) -> SYN-SENT
+11.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35538>10.43.0.1:443: (missing) -> SYN-SENT
+11.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35548>10.43.0.1:443: (missing) -> SYN-SENT
+11.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35562>10.43.0.1:443: (missing) -> SYN-SENT
+11.89 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35564>10.43.0.1:443: (missing) -> SYN-SENT
+11.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35590>10.43.0.1:443: (missing) -> SYN-SENT
+11.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35602>10.43.0.1:443: (missing) -> SYN-SENT
+11.90 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-vghff/tcp/10.42.0.14:35616>10.43.0.1:443: (missing) -> SYN-SENT
+11.90 ok
+11.90 step end-work
+11.90 step wait-address
+11.91 step open
+11.99 step nudge
+12.16 nudged 17 ends of connections
+12.16 step mark-done
+12.17 step delete
+12.21 step record
+12.22 step close-pipes
+12.27 step discard
+12.28 step delete
+146.14 step check
+146.47 step note
+146.47 step weights
+146.95 step images
+146.96 step load
+147.21 step begin-work
+147.21 step stop-k3s
+149.80 step hold
+149.81 step reread
+150.06 step facts
+150.29 step save
+152.23 step seal
+153.74 step jump
+5.95 step early-hold
+6.98 step read-plan
+8.34 step mark-used
+8.35 step boot-hold
+8.36 step modules
+8.45 step settings
+8.46 step state
+6.39 step read-plan
+6.40 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+6.41 step delete
+6.51 step open
+6.87 step discard
+45.58 step check
+45.91 step note
+45.91 step weights
+46.22 step images
+46.23 step load
+46.54 step begin-work
+46.54 step stop-k3s
+49.24 step hold
+49.25 step reread
+49.50 step facts
+49.72 step save
+51.49 step seal
+52.91 step jump
+6.01 step early-hold
+7.03 step read-plan
+8.39 step mark-used
+8.39 step boot-hold
+8.41 step modules
+8.49 step settings
+8.50 step state
+8.51 step flannel
+7.34 step read-plan
+7.35 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+7.36 step delete
+7.46 step open
+7.83 step discard
+[    6.196562] lab systemd[1]: kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap skipped, unmet condition check ConditionKernelCommandLine=kernelswap.id
+[    7.288101] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[    7.368142] lab kernel-swap[639]: nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+[    7.511689] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

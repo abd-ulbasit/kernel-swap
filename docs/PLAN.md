@@ -8,7 +8,7 @@ Each package can be built and tested without a virtual machine, except the last 
 | Command | Does | Touches the pods? |
 |---|---|---|
 | `kernel-swap check` | One line per pod: "will survive" or "will not, because", and what stops a swap on this machine. Exit 0 only if nothing does | No |
-| `kernel-swap prepare` | Installs the two boot units and the firewall table file, checks the second kernel | No |
+| `kernel-swap prepare` | Installs the two boot units and CRIU's settings for runc | No |
 | `kernel-swap swap --to <kernel>` | Steps 1 to 4 of the design. `--dry-run` stops after the seal, resumes the pods and deletes the images | Yes |
 | `kernel-swap hold` | Called by the early boot unit after a jump. Blocks pod traffic before the network is up | Their traffic only |
 | `kernel-swap boot` | Called by the boot unit before k3s. Restores, or destroys the images | Yes |

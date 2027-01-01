@@ -1,0 +1,86 @@
+16.58 step discard
+16.59 step delete
+203.46 step check
+203.95 step note
+203.95 step weights
+205.77 step images
+205.79 step load
+211.51 step begin-work
+211.57 step stop-k3s
+215.11 step hold
+215.59 step reread
+216.38 step facts
+216.62 step save
+219.08 a swap was killed before the jump
+219.09 step undo-load
+219.10 step undo-plan
+219.11 step undo-save
+219.27 step undo-hold
+219.28 step discard
+219.30 step delete
+371.83 step check
+372.14 step note
+372.14 step weights
+372.53 step images
+372.54 step load
+375.29 step begin-work
+375.30 step stop-k3s
+378.06 step hold
+378.08 step reread
+378.38 step facts
+378.51 step save
+378.81 failed at save: save the pods into /var/lib/kernel-swap: save pod default/podinfo-67ffbb5f6b-66pj5, container "" 115eaa71d0440854e12bf20d7f887b0b487531d728636edc21697769676d7714: no Error line in /var/lib/kernel-swap/work/115eaa71d0440854e12bf20d7f887b0b487531d728636edc21697769676d7714/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_podinfo-67ffbb5f6b-66pj5-115eaa71d044.log | save pod default/memory-6ff56c875c-pjlmk, container "holder" 1a1ee28e0f257cade0d21f8d374658ec1419fcdd0727b94cb39d5d65925fdace: no Error line in /var/lib/kernel-swap/work/1a1ee28e0f257cade0d21f8d374658ec1419fcdd0727b94cb39d5d65925fdace/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-6ff56c875c-pjlmk-1a1ee28e0f25.log | save pod default/memory-6ff56c875c-pjlmk, container "neighbor" f1d6e859248e99a310f89d153a35477414bf0ebe3c6b879ec54b5b30e7e13183: no Error line in /var/lib/kernel-swap/work/f1d6e859248e99a310f89d153a35477414bf0ebe3c6b879ec54b5b30e7e13183/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-6ff56c875c-pjlmk-f1d6e859248e.log | save pod default/memory-6ff56c875c-pjlmk, container "" f10df2862d1d173260698d068fa6670f2c06dee1dc6751f39e9609855e4aee02: no Error line in /var/lib/kernel-swap/work/f10df2862d1d173260698d068fa6670f2c06dee1dc6751f39e9609855e4aee02/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-6ff56c875c-pjlmk-f10df2862d1d.log
+378.81 step undo-load
+378.82 step undo-plan
+378.82 step undo-save
+378.85 step undo-hold
+378.86 step undo-stop-k3s
+378.91 step discard
+383.47 step undo-begin-work
+383.48 step undo-images
+383.49 step record
+520.33 step check
+520.56 step note
+520.56 step weights
+520.98 step images
+520.99 step load
+524.19 step begin-work
+524.19 step stop-k3s
+527.31 step hold
+527.48 step reread
+527.73 step facts
+527.98 step save
+532.24 step seal
+536.53 step jump
+7.22 step early-hold
+8.46 step read-plan
+10.80 step mark-used
+10.81 step boot-hold
+10.82 step modules
+10.89 step settings
+10.90 step state
+10.90 step flannel
+10.91 step mounts
+10.98 step tmpfs
+11.00 step binds
+11.01 step network
+11.90 step forwarding
+11.92 step iptables
+12.03 step conntrack
+12.09 step sandboxes
+12.82 step pod-settings
+12.90 step containers
+13.22 failed, the pods start again: restore, containers: pod default/memory-6ff56c875c-pjlmk, container "holder": start container 1a1ee28e0f257cade0d21f8d374658ec1419fcdd0727b94cb39d5d65925fdace: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer | criu swrk failed: signal: killed
+13.22 step abort
+13.50 step end-work
+13.50 step open
+13.51 step delete
+13.54 step record
+13.55 step close-pipes
+13.57 step discard
+[    7.085187] lab systemd[1]: Starting kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap...
+[    7.414455] lab systemd[1]: Finished kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap.
+[    8.433150] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[   13.228881] lab kernel-swap[817]: failed, the pods start again: restore, containers: pod default/memory-6ff56c875c-pjlmk, container "holder": start container 1a1ee28e0f257cade0d21f8d374658ec1419fcdd0727b94cb39d5d65925fdace: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer
+[   13.228881] lab kernel-swap[817]: criu swrk failed: signal: killed
+[   13.553854] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

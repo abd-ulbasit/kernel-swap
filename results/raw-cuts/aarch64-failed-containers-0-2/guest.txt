@@ -1,0 +1,88 @@
+16.80 step containers
+20.43 step cgroups
+20.59 step compare
+20.70 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.165:60146>10.43.0.1:443: (missing) -> SYN-SENT
+20.70 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.165:60152>10.43.0.1:443: (missing) -> SYN-SENT
+20.70 look 1, changed by itself pod/kube-system/coredns-7bdb69d5b6-wxfgc/tcp/10.42.0.165:60154>10.43.0.1:443: (missing) -> SYN-SENT
+20.70 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:41074>10.43.0.1:443: (missing) -> SYN-SENT
+20.70 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:41090>10.43.0.1:443: (missing) -> SYN-SENT
+20.70 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:41100>10.43.0.1:443: (missing) -> SYN-SENT
+20.70 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:41110>10.43.0.1:443: (missing) -> SYN-SENT
+20.71 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:41122>10.43.0.1:443: (missing) -> SYN-SENT
+20.71 ok
+20.71 step end-work
+20.71 step wait-address
+20.72 step open
+20.72 step nudge
+20.86 nudged 5 clients
+20.86 step mark-done
+20.87 step delete
+20.92 step record
+20.92 step close-pipes
+20.95 step discard
+20.95 step delete
+199.96 step check
+200.25 step note
+200.25 step weights
+200.69 step images
+200.71 step load
+202.80 step begin-work
+202.80 step stop-k3s
+205.67 step hold
+205.91 step reread
+206.36 step facts
+206.61 step save
+208.29 a swap was killed before the jump
+208.29 step undo-load
+208.30 step undo-plan
+208.30 step undo-save
+208.42 step undo-hold
+208.43 step discard
+208.43 step delete
+365.73 step check
+365.97 step note
+365.97 step weights
+366.51 step images
+366.51 step load
+371.57 step begin-work
+371.59 step stop-k3s
+375.31 step hold
+375.45 step reread
+375.85 step facts
+376.03 step save
+382.78 step seal
+386.26 step jump
+7.37 step early-hold
+7.80 step read-plan
+10.59 step mark-used
+10.59 step boot-hold
+10.61 step modules
+10.69 step settings
+10.69 step state
+10.71 step flannel
+10.72 step mounts
+10.87 step tmpfs
+10.90 step binds
+10.91 step network
+11.81 step forwarding
+11.81 step iptables
+11.97 step conntrack
+12.15 step sandboxes
+12.86 step pod-settings
+12.96 step containers
+13.10 failed, the pods start again: restore, containers: pod default/postgres-0, container "postgres": start container cc78407dbdae3b9a9c21cc931974a5af82cc96577a803b9bee1a2ee34a48b1a0: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer | criu swrk failed: signal: killed | pod default/memory-6ff56c875c-pjlmk, container "holder": start container 13775d7b45fd7877fde24fe5df4426147bcead3271fb633013fff6af6475b2c4: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer | criu swrk failed: signal: killed
+13.11 step abort
+13.63 step end-work
+13.64 step open
+13.65 step delete
+13.71 step record
+13.73 step close-pipes
+13.76 step discard
+[    7.264509] lab systemd[1]: Starting kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap...
+[    7.497085] lab systemd[1]: Finished kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap.
+[    7.790973] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[   13.110400] lab kernel-swap[692]: failed, the pods start again: restore, containers: pod default/postgres-0, container "postgres": start container cc78407dbdae3b9a9c21cc931974a5af82cc96577a803b9bee1a2ee34a48b1a0: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer
+[   13.110400] lab kernel-swap[692]: criu swrk failed: signal: killed
+[   13.110400] lab kernel-swap[692]: pod default/memory-6ff56c875c-pjlmk, container "holder": start container 13775d7b45fd7877fde24fe5df4426147bcead3271fb633013fff6af6475b2c4: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer
+[   13.110400] lab kernel-swap[692]: criu swrk failed: signal: killed
+[   13.741533] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.
