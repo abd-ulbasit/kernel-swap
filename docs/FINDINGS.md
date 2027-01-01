@@ -163,19 +163,42 @@ All nine swaps that were the first under load on their machine *and* began in 7.
 
 Seven runs of the final series were lost because a power cut had taken the tool from the disk ([RESULTS.md](RESULTS.md#runs-that-were-not-good)). To see why, the same was done again on 1 January 2027, beside the series: remove the tool, install it, run `prepare`, wait 8 s, kill the virtual machine, start it again. The tool is the measured version. The scripts are on the branch [probe-prepare](https://github.com/abd-ulbasit/kernel-swap/tree/probe-prepare/lab/k3s), the raw texts [here](../results/raw/prepare-cut).
 
-**The tool can be lost.** After 13 of 35 such cuts one unit was disabled and the other was missing. Where the script also looked at the lab's copy of the program in `/usr/local/bin`, 17 times, it was gone in the same 5 cuts. The tool's own copy below `/usr/local/libexec` was there all 18 times it was looked for. `prepare` makes the content of each file safe, but not its final name, nor the links that `systemctl enable` makes. The program in `/usr/local/bin` is copied by the lab, without a `sync`.
+**The tool can be lost.** Afterwards one unit was disabled and the other was missing. How often depends on when the cut comes:
+
+| Cut | Tool lost |
+|---|---|
+| the first of each machine, about two minutes after its start | 10 of 10 |
+| later ones, each soon after a boot | 11 of 422 |
+
+Why it is so rare soon after a boot is not known. A guess: programs that start then make the whole file system safe more often. Where the script also looked at the lab's copy of the program in `/usr/local/bin`, 17 times, it was gone in the same 5 cuts. The tool's own copy below `/usr/local/libexec` was there all 18 times it was looked for. `prepare` makes the content of each file safe, but not its final name, nor the links that `systemctl enable` makes. The program in `/usr/local/bin` is copied by the lab, without a `sync`. All counts come from [count.py](../results/raw/prepare-cut/count.py).
 
 **A half-installed tool did not lock the machine.** Six such states were made by hand, each followed by a cut: the program missing, the program empty, only one unit enabled, both units empty, the addition for k3s empty, and all of them empty. Each time SSH answered 9 s after the start of the kernel, k3s started, and all nine pods were ready as new ones after 38 to 45 s ([raw](../results/raw/prepare-cut/half-installed.txt), [run 53113698115](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53113698115)).
 
-**Not known: a machine that could not be reached.** In the [first probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53103977140) this happened after the [second cut](../results/raw/prepare-cut/first-probe-2.txt), and then in every try up to the eighth, seven in a row, each with a new start. The script waited 180 s each time. QEMU had started. The console was not kept, so nobody can say whether the system inside came up, or only its network was missing. What was done since:
+**QEMU did not start:** in the [second](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53111249191) and [fourth probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53112941541) this happened after the first cut on all 8 machines, and after two later cuts. The script had started it about 20 ms after the kill. It happened where the tool was not touched too, and the next start always worked. In the [third probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53112028025), which waits until the old process is gone, it never happened. So that is the lab.
 
-| Cuts afterwards | With the tool | Without touching the tool | Machine silent like that |
-|---|---|---|---|
-| [third](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53112028025) and [fourth probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53112941541), eight machines | 34 | 20 | 0 |
+## After a power cut btrfs may refuse the root disk
 
-This does not rule out the tool. A larger probe is running: [run 53114062471](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53114062471).
+Found on 1 January 2027 in the same probes. In the [first](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53103977140) a machine could not be reached after its [second cut](../results/raw/prepare-cut/first-probe-2.txt), nor in any later try, seven in a row. The tool had been installed there, and the console was not kept. So a [fifth probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53114062471) cut seven machines for 40 minutes and kept everything at the first silence.
 
-**Another case, which looks alike:** in the [second](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53111249191) and the fourth probe the new QEMU did not start at all after the first cut on any of the 8 machines, and after two later cuts. The script started it about 20 ms after the kill. This happened without the tool too, and the next start always worked. In the third probe, which waits until the old process is gone, it never happened. So that one is the lab.
+| Before each cut | Cuts, all probes | Did not come back, however often it was started |
+|---|---|---|
+| the tool was removed and installed again | 435 | 1, console not kept |
+| the tool was not touched | 177 | 2, both as shown below |
+
+The tool was installed on all of them. Where it was not touched, its unit looked for saved pods at every boot, found none and ended ([one such boot](../results/raw/prepare-cut/good-boot-tool-not-touched.txt)). No swap was made on any. **A machine on which the tool had never been installed was not tried.**
+
+The two machines with a console say the same at every start, with kernel 7.2.11 ([one](../results/raw/prepare-cut/silent-tool-not-touched-1/first-console.txt), [the other](../results/raw/prepare-cut/silent-tool-not-touched-2/first-console.txt)):
+
+    BTRFS critical (device vda3 state EAO): log replay failed in unlink_inode_for_log_replay:1055 for root 259, stage 3, with error -17: failed to run delayed items current inode 35074 parent dir 6409 name dra_manager_state root 259
+    BTRFS error (device vda3 state EAO): open_ctree failed: -17
+
+After a cut btrfs replays a log of what programs had asked to be safe. Here that fails, the root disk is not mounted, and the machine waits in the emergency shell. Nothing changes the log, so every further start ends the same way. The [file it names](https://github.com/kubernetes/kubernetes/blob/master/pkg/kubelet/cm/dra/manager.go) belongs to the kubelet, not to this tool. A file system that cannot read its own log is a fault of the kernel, whoever wrote to it. The disk image [had no errors](../results/raw/prepare-cut/silent-tool-not-touched-1/disk-check.txt), and a fresh address server did not help.
+
+**What this does not show:** that installing the tool makes it rarer. Before each of those cuts the script also ran `sync`, and before the others it did not. And the first silent machine was one of them. It behaved the same, which makes the same cause likely, no more.
+
+**Others have met it:** the same chain of messages is in a [guide for CachyOS](https://github.com/SenkaWolf/Beginner-Exploring-Linux/blob/main/guides/CachyOS.md), and much the same in a [thread of NixOS users](https://discourse.nixos.org/t/solved-post-formerly-titled-as-btrfs-issue-open-ctree-failed-bad-tree-block-start-unmountable/59604). Both name `btrfs rescue zero-log` as the way out. [It drops the last seconds of changes](https://btrfs.readthedocs.io/en/latest/btrfs-rescue.html). It was not tried here.
+
+**What it means for a swap:** it can hit after every stop that is not in order. None of the cuts and kills of the final series met it. If the tool cannot restart a machine in an orderly way, it uses a restart that skips the disks (`systemctl reboot --force --force`), so there it could happen too. That is from reading the code, not tested.
 
 ## The order of kernel settings matters
 

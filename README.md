@@ -54,7 +54,7 @@ Every finished run on a k3s node, also the bad ones and those of other versions,
 - **Restoring fails, or something is missing afterwards:** everything restored is stopped, and k3s starts the pods anew, as after a normal reboot.
 - **The tool is killed before the jump:** nothing restarts by itself. k3s is stopped, the pods stand still and the traffic is blocked until somebody runs `systemctl start k3s`. That wakes the same pods, after a wait if CRIU still saves one of them. The wait ends after 10 minutes and one second for every 5 MB of pod memory. In the tests the lab did this at once.
 - **The tool is killed while it restores:** the machine restarts and boots normally.
-- **The power goes:** the machine boots normally. The images are never used a second time.
+- **The power goes:** the machine boots normally. The images are never used a second time. One danger comes from the file system: after a power cut [btrfs may refuse the root disk](docs/FINDINGS.md#after-a-power-cut-btrfs-may-refuse-the-root-disk), and then the machine does not start. Beside the final series 3 of 612 cuts ended like that, on machines where no swap had been made. For two of them the console shows this cause.
 - **The new kernel hangs without a panic:** somebody has to switch the machine off and on.
 
 ## What it does not do

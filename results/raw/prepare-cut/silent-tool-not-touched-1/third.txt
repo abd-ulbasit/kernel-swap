@@ -1,0 +1,50 @@
+== third, 08:47:46
+    PID %CPU   RSS     ELAPSED
+   7792  9.6 642556      01:29
+iininfinfoinfo info sinfo stinfo stainfo statinfo statuinfo status
+VM status: running
+iininfinfoinfo info ninfo neinfo netinfo netwinfo netwoinfo networinfo network
+virtio-net-pci.0: index=0,type=nic,model=virtio-net-pci,macaddr=52:54:00:12:34:56
+ \ n0: index=0,type=tap,ifname=lab0,script=no,downscript=no
+5: lab0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP mode DEFAULT group default qlen 1000
+    link/ether ee:3d:0b:6d:80:30 brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+       1187576   12309      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+     542320839   26968      0      12       0       0 
+192.168.127.2 FAILED 
+-- what goes over the card in 8 s:
+libibverbs: Warning: couldn't open config directory '/etc/libibverbs.d'.
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on lab0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+
+0 packets captured
+0 packets received by filter
+0 packets dropped by kernel
+-- leases:
+-- the address server said:
+Jan 01 08:37:41 runner dnsmasq-dhcp[3685]: DHCPOFFER(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:37:41 runner dnsmasq-dhcp[3685]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:37:41 runner dnsmasq-dhcp[3685]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:37:52 runner dnsmasq-dhcp[3685]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:37:52 runner dnsmasq-dhcp[3685]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:39:51 runner dnsmasq-dhcp[3685]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:39:51 runner dnsmasq-dhcp[3685]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:40:17 runner dnsmasq-dhcp[3685]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:40:17 runner dnsmasq-dhcp[3685]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:40:44 runner dnsmasq-dhcp[3685]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:40:44 runner dnsmasq-dhcp[3685]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:41:16 runner dnsmasq-dhcp[3685]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:41:16 runner dnsmasq-dhcp[3685]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:41:44 runner dnsmasq-dhcp[3685]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:41:44 runner dnsmasq-dhcp[3685]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:42:13 runner dnsmasq-dhcp[3685]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:42:13 runner dnsmasq-dhcp[3685]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:46:15 runner dnsmasq[3685]: exiting on receipt of SIGTERM
+Jan 01 08:46:16 runner dnsmasq[7782]: started, version 2.91 cachesize 150
+Jan 01 08:46:16 runner dnsmasq[7782]: compile time options: IPv6 GNU-getopt DBus no-UBus i18n IDN2 DHCP DHCPv6 no-Lua TFTP conntrack ipset nftset auth DNSSEC loop-detect inotify dumpfile
+Jan 01 08:46:16 runner dnsmasq-dhcp[7782]: DHCP, IP range 192.168.127.2 -- 192.168.127.2, lease time 12h
+Jan 01 08:46:16 runner dnsmasq-dhcp[7782]: DHCP, sockets bound exclusively to interface lab0
+Jan 01 08:46:16 runner dnsmasq[7782]: reading /etc/resolv.conf
+Jan 01 08:46:16 runner dnsmasq[7782]: using nameserver 127.0.0.53#53
+Jan 01 08:46:16 runner dnsmasq[7782]: read /etc/hosts - 11 names

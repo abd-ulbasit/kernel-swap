@@ -1,0 +1,51 @@
+== second, 09:05:58
+    PID %CPU   RSS     ELAPSED
+  14096 10.7 641092      01:29
+iininfinfoinfo info sinfo stinfo stainfo statinfo statuinfo status
+VM status: running
+iininfinfoinfo info ninfo neinfo netinfo netwinfo netwoinfo networinfo network
+virtio-net-pci.0: index=0,type=nic,model=virtio-net-pci,macaddr=52:54:00:12:34:56
+ \ n0: index=0,type=tap,ifname=lab0,script=no,downscript=no
+5: lab0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP mode DEFAULT group default qlen 1000
+    link/ether ee:3d:0b:6d:80:30 brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+       1791155   18718      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+     543163360   36510      0      58       0       0 
+192.168.127.2 FAILED 
+-- what goes over the card in 8 s:
+libibverbs: Warning: couldn't open config directory '/etc/libibverbs.d'.
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on lab0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+
+0 packets captured
+0 packets received by filter
+0 packets dropped by kernel
+-- leases:
+1798837325 52:54:00:12:34:56 192.168.127.2 lab 01:52:54:00:12:34:56
+-- the address server said:
+Jan 01 08:56:37 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:57:06 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:57:06 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:57:35 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:57:35 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:58:05 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:58:05 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:58:31 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:58:31 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:58:56 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:58:56 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:59:24 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:59:24 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 08:59:52 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 08:59:52 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 09:00:20 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 09:00:20 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 09:00:49 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 09:00:49 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 09:01:14 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 09:01:14 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 09:01:39 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 09:01:39 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab
+Jan 01 09:02:05 runner dnsmasq-dhcp[4169]: DHCPREQUEST(lab0) 192.168.127.2 52:54:00:12:34:56
+Jan 01 09:02:05 runner dnsmasq-dhcp[4169]: DHCPACK(lab0) 192.168.127.2 52:54:00:12:34:56 lab

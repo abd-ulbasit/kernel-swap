@@ -1,0 +1,99 @@
+  Booting `Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)'
+
+[    0.194191] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\78[!p]104\Booting initrd of Fedora Linux 45 (Cloud Edition) dracut-111-4.fc45 (Initramfs).
+[    2.033778] (gene[178]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2.
+[  OK  ] Started systemd-ask-password-conso…equests to Console Directory Watch.
+         Expecting device dev-disk-by\x2duu…a76e-bfd7-4e60-89f8-b1769a33429a...
+[  OK  ] Reached target initrd-usr-fs.target - Initrd /usr File System.
+[  OK  ] Reached target paths.target - Path Units.
+[  OK  ] Reached target slices.target - Slice Units.
+[  OK  ] Reached target swap.target - Swaps.
+[  OK  ] Reached target timers.target - Timer Units.
+[  OK  ] Listening on systemd-journald-dev-…socket - Journal Socket (/dev/log).
+[  OK  ] Listening on systemd-journald.socket - Journal Sockets.
+[  OK  ] Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[  OK  ] Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[  OK  ] Reached target sockets.target - Socket Units.
+         Starting kmod-static-nodes.service…eate List of Static Device Nodes...
+         Starting systemd-journald.service - Journal Service...
+         Starting systemd-modules-load.service - Load Kernel Modules...
+[  OK  ] Reached target cryptsetup.target - Local Encrypted Volumes.
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Finished kmod-static-nodes.service…Create List of Static Device Nodes.
+[  OK  ] Finished systemd-modules-load.service - Load Kernel Modules.
+         Starting systemd-sysctl.service - Apply Kernel Variables...
+         Starting systemd-tmpfiles-setup-de… Device Nodes in /dev gracefully...
+[  OK  ] Finished systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Finished systemd-tmpfiles-setup-de…ic Device Nodes in /dev gracefully.
+         Starting systemd-tmpfiles-setup-de…eate Static Device Nodes in /dev...
+[  OK  ] Started systemd-journald.service - Journal Service.
+[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
+         Starting dracut-cmdline.service - dracut cmdline hook...
+[  OK  ] Finished systemd-tmpfiles-setup-de…Create Static Device Nodes in /dev.
+[  OK  ] Reached target local-fs-pre.target…Preparation for Local File Systems.
+[  OK  ] Reached target local-fs.target - Local File Systems.
+         Starting systemd-tmpfiles-setup.se…ate System Files and Directories...
+[  OK  ] Finished systemd-tmpfiles-setup.se…reate System Files and Directories.
+[  OK  ] Finished dracut-cmdline.service - dracut cmdline hook.
+         Starting dracut-pre-udev.service - dracut pre-udev hook...
+[  OK  ] Finished dracut-pre-udev.service - dracut pre-udev hook.
+         Starting systemd-udevd.service - R…ager for Device Events and Files...
+[  OK  ] Started systemd-udevd.service - Ru…anager for Device Events and Files.
+         Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[  OK  ] Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[  OK  ] Reached target sysinit.target - System Initialization.
+[  OK  ] Reached target basic.target - Basic System.
+         Starting dracut-initqueue.service - dracut initqueue hook...
+[  OK  ] Created slice system-modprobe.slice - Slice /system/modprobe.
+[  OK  ] Found device dev-disk-by\x2duuid-8…f8a76e-bfd7-4e60-89f8-b1769a33429a.
+[  OK  ] Reached target initrd-root-device.target - Initrd Root Device.
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+         Stopping systemd-vconsole-setup.service - Virtual Console Setup...
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Finished dracut-initqueue.service - dracut initqueue hook.
+[  OK  ] Reached target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Reached target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Reached target remote-fs.target - Remote File Systems.
+         Starting dracut-pre-mount.service - dracut pre-mount hook...
+[  OK  ] Finished dracut-pre-mount.service - dracut pre-mount hook.
+         Starting systemd-fsck-root.service…a76e-bfd7-4e60-89f8-b1769a33429a...
+[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
+[  OK  ] Finished systemd-fsck-root.service…f8a76e-bfd7-4e60-89f8-b1769a33429a.
+         Mounting sys-kernel-config.mount - Kernel Configuration File System...
+         Mounting sysroot.mount - /sysroot...
+[  OK  ] Mounted sys-kernel-config.mount - Kernel Configuration File System.
+[    3.535861] BTRFS error (device vda3 state A): Transaction 252 aborted (error -17)
+[    3.537577] BTRFS: error (device vda3 state A) in __btrfs_run_delayed_items:1161: errno=-17 Object already exists
+[    3.540007] BTRFS: error (device vda3 state EAO) in do_abort_log_replay:180: errno=-17 Object already exists
+[    3.542102] BTRFS critical (device vda3 state EAO): log tree (for root 259) leaf currently being processed (slot 27 key (80406 12 6411)):
+[    3.545333] BTRFS critical (device vda3 state EAO): log replay failed in unlink_inode_for_log_replay:1055 for root 259, stage 3, with error -17: failed to run delayed items current inode 79309 parent dir 6411 name dra_manager_state root 259
+[    3.550296] BTRFS: error (device vda3 state EAO) in btrfs_recover_log_trees:7881: errno=-17 Object already exists
+[    3.552462] BTRFS error (device vda3 state EAO): failed to recover log trees with error: -17
+[    3.575025] BTRFS error (device vda3 state EAO): open_ctree failed: -17
+[FAILED] Failed to mount sysroot.mount - /sysroot.
+See 'systemctl status sysroot.mount' for details.
+[[0;1;38:5:185mDEPEND] Dependency failed for initrd-root-fs.target - Initrd Root File System.
+[[0;1;38:5:185mDEPEND] Dependency failed for initrd-parse…points Configured in the Real Root.
+[  OK  ] Stopped systemd-ask-password-conso…equests to Console Directory Watch.
+[  OK  ] Stopped target basic.target - Basic System.
+[  OK  ] Reached target initrd-fs.target - Initrd File Systems.
+[  OK  ] Stopped target sysinit.target - System Initialization.
+[  OK  ] Stopped dracut-pre-mount.service - dracut pre-mount hook.
+[  OK  ] Stopped dracut-initqueue.service - dracut initqueue hook.
+[  OK  ] Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[  OK  ] Stopped dracut-cmdline.service - dracut cmdline hook.
+[  OK  ] Started emergency.service - Emergency Shell.
+[  OK  ] Reached target emergency.target - Emergency Mode.
+
+Generating "/run/initramfs/rdsosreport.txt"
+
+
+Entering emergency mode. Exit the shell to continue.
+Type "journalctl" to view system logs.
+You might want to save "/run/initramfs/rdsosreport.txt" to a USB stick or /boot
+after mounting them and attach it to a bug report.
+
+
+Press Enter for system maintenance
+(or press Control-D to continue): 

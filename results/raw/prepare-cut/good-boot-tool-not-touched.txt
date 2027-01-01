@@ -1,0 +1,313 @@
+  Booting `Fedora Linux (7.2.11-300.fc45.x86_64) 45 (Cloud Edition)'
+
+[    0.181557] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\78[!p]104\Booting initrd of Fedora Linux 45 (Cloud Edition) dracut-111-4.fc45 (Initramfs).
+[    1.946146] (gene[177]: '/usr/lib/systemd/system-generators/dracut-crypt-generator' failed with exit status 2.
+[  OK  ] Started systemd-ask-password-conso…equests to Console Directory Watch.
+         Expecting device dev-disk-by\x2duu…a76e-bfd7-4e60-89f8-b1769a33429a...
+[  OK  ] Reached target initrd-usr-fs.target - Initrd /usr File System.
+[  OK  ] Reached target paths.target - Path Units.
+[  OK  ] Reached target slices.target - Slice Units.
+[  OK  ] Reached target swap.target - Swaps.
+[  OK  ] Reached target timers.target - Timer Units.
+[  OK  ] Listening on systemd-journald-dev-…socket - Journal Socket (/dev/log).
+[  OK  ] Listening on systemd-journald.socket - Journal Sockets.
+[  OK  ] Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[  OK  ] Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[  OK  ] Reached target sockets.target - Socket Units.
+         Starting kmod-static-nodes.service…eate List of Static Device Nodes...
+         Starting systemd-journald.service - Journal Service...
+         Starting systemd-modules-load.service - Load Kernel Modules...
+[  OK  ] Reached target cryptsetup.target - Local Encrypted Volumes.
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Finished kmod-static-nodes.service…Create List of Static Device Nodes.
+         Starting systemd-tmpfiles-setup-de… Device Nodes in /dev gracefully...
+[  OK  ] Finished systemd-modules-load.service - Load Kernel Modules.
+         Starting systemd-sysctl.service - Apply Kernel Variables...
+[  OK  ] Finished systemd-tmpfiles-setup-de…ic Device Nodes in /dev gracefully.
+         Starting systemd-tmpfiles-setup-de…eate Static Device Nodes in /dev...
+[  OK  ] Started systemd-journald.service - Journal Service.
+[  OK  ] Finished systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Finished systemd-tmpfiles-setup-de…Create Static Device Nodes in /dev.
+[  OK  ] Reached target local-fs-pre.target…Preparation for Local File Systems.
+[  OK  ] Reached target local-fs.target - Local File Systems.
+         Starting systemd-tmpfiles-setup.se…ate System Files and Directories...
+[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
+         Starting dracut-cmdline.service - dracut cmdline hook...
+[  OK  ] Finished systemd-tmpfiles-setup.se…reate System Files and Directories.
+[  OK  ] Finished dracut-cmdline.service - dracut cmdline hook.
+         Starting dracut-pre-udev.service - dracut pre-udev hook...
+[  OK  ] Finished dracut-pre-udev.service - dracut pre-udev hook.
+         Starting systemd-udevd.service - R…ager for Device Events and Files...
+[  OK  ] Started systemd-udevd.service - Ru…anager for Device Events and Files.
+         Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[  OK  ] Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[  OK  ] Reached target sysinit.target - System Initialization.
+[  OK  ] Reached target basic.target - Basic System.
+         Starting dracut-initqueue.service - dracut initqueue hook...
+[  OK  ] Created slice system-modprobe.slice - Slice /system/modprobe.
+[  OK  ] Found device dev-disk-by\x2duuid-8…f8a76e-bfd7-4e60-89f8-b1769a33429a.
+[  OK  ] Reached target initrd-root-device.target - Initrd Root Device.
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+         Stopping systemd-vconsole-setup.service - Virtual Console Setup...
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Finished dracut-initqueue.service - dracut initqueue hook.
+[  OK  ] Reached target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Reached target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Reached target remote-fs.target - Remote File Systems.
+         Starting dracut-pre-mount.service - dracut pre-mount hook...
+[  OK  ] Finished dracut-pre-mount.service - dracut pre-mount hook.
+         Starting systemd-fsck-root.service…a76e-bfd7-4e60-89f8-b1769a33429a...
+[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
+[  OK  ] Finished systemd-fsck-root.service…f8a76e-bfd7-4e60-89f8-b1769a33429a.
+         Mounting sys-kernel-config.mount - Kernel Configuration File System...
+         Mounting sysroot.mount - /sysroot...
+[  OK  ] Mounted sys-kernel-config.mount - Kernel Configuration File System.
+[  OK  ] Mounted sysroot.mount - /sysroot.
+[  OK  ] Reached target initrd-root-fs.target - Initrd Root File System.
+         Starting initrd-parse-etc.service …ints Configured in the Real Root...
+[  OK  ] Finished initrd-parse-etc.service …points Configured in the Real Root.
+[  OK  ] Reached target initrd-fs.target - Initrd File Systems.
+[  OK  ] Reached target initrd.target - Initrd Default Target.
+         Starting dracut-mount.service - dracut mount hook...
+[  OK  ] Finished dracut-mount.service - dracut mount hook.
+         Starting dracut-pre-pivot.service …racut pre-pivot and cleanup hook...
+[  OK  ] Finished dracut-pre-pivot.service - dracut pre-pivot and cleanup hook.
+         Starting initrd-cleanup.service - …ing Up and Shutting Down Daemons...
+[  OK  ] Stopped target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Stopped target timers.target - Timer Units.
+[  OK  ] Stopped dracut-pre-pivot.service - dracut pre-pivot and cleanup hook.
+[  OK  ] Stopped target initrd.target - Initrd Default Target.
+[  OK  ] Stopped target basic.target - Basic System.
+[  OK  ] Stopped target initrd-root-device.target - Initrd Root Device.
+[  OK  ] Stopped target initrd-usr-fs.target - Initrd /usr File System.
+[  OK  ] Stopped target paths.target - Path Units.
+[  OK  ] Stopped target remote-fs.target - Remote File Systems.
+[  OK  ] Stopped target remote-fs-pre.targe…reparation for Remote File Systems.
+[  OK  ] Stopped target slices.target - Slice Units.
+[  OK  ] Stopped target sockets.target - Socket Units.
+[  OK  ] Stopped target sysinit.target - System Initialization.
+[  OK  ] Stopped target swap.target - Swaps.
+[  OK  ] Stopped dracut-mount.service - dracut mount hook.
+[  OK  ] Stopped dracut-pre-mount.service - dracut pre-mount hook.
+[  OK  ] Stopped target cryptsetup.target - Local Encrypted Volumes.
+[  OK  ] Stopped systemd-ask-password-conso…equests to Console Directory Watch.
+[  OK  ] Stopped dracut-initqueue.service - dracut initqueue hook.
+[  OK  ] Stopped systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Stopped systemd-modules-load.service - Load Kernel Modules.
+[  OK  ] Stopped systemd-tmpfiles-setup.ser…reate System Files and Directories.
+[  OK  ] Stopped target local-fs.target - Local File Systems.
+[  OK  ] Stopped target local-fs-pre.target…Preparation for Local File Systems.
+[  OK  ] Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+         Stopping systemd-udevd.service - R…ager for Device Events and Files...
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+[  OK  ] Finished initrd-cleanup.service - …aning Up and Shutting Down Daemons.
+[  OK  ] Stopped systemd-udevd.service - Ru…anager for Device Events and Files.
+[  OK  ] Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[  OK  ] Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[  OK  ] Stopped dracut-cmdline.service - dracut cmdline hook.
+         Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…Create Static Device Nodes in /dev.
+[  OK  ] Stopped systemd-tmpfiles-setup-dev…ic Device Nodes in /dev gracefully.
+[  OK  ] Stopped kmod-static-nodes.service …Create List of Static Device Nodes.
+[  OK  ] Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[  OK  ] Reached target initrd-switch-root.target - Switch Root.
+         Starting initrd-switch-root.service - Switch Root...
+P+q6E616D65\78[!p]104\
+Welcome to Fedora Linux 45 (Cloud Edition)!
+
+[  OK  ] Stopped initrd-switch-root.service - Switch Root.
+[  OK  ] Created slice system-kmsconvt.slice - Slice /system/kmsconvt.
+[  OK  ] Created slice system-serial\x2dget…slice - Slice /system/serial-getty.
+[  OK  ] Created slice system-sshd\x2dkeygen.slice - Slice /system/sshd-keygen.
+[  OK  ] Created slice system-systemd\x2dzr…- Slice /system/systemd-zram-setup.
+[  OK  ] Created slice user.slice - User and Session Slice.
+[  OK  ] Started systemd-ask-password-conso…equests to Console Directory Watch.
+[  OK  ] Started systemd-ask-password-wall.…d Requests to Wall Directory Watch.
+[  OK  ] Set up automount proc-sys-fs-binfm…ormats File System Automount Point.
+         Expecting device dev-disk-by\x2duu…a76e-bfd7-4e60-89f8-b1769a33429a...
+         Expecting device dev-disk-by\x2duu…ce - /dev/disk/by-uuid/9767-0BCD...
+         Expecting device dev-ttyS0.device - /dev/ttyS0...
+         Expecting device dev-zram0.device - /dev/zram0...
+[  OK  ] Reached target clonesetup.target - Local dm-clone Devices.
+[  OK  ] Reached target imports.target - Image Downloads.
+[  OK  ] Stopped target initrd-switch-root.target - Switch Root.
+[  OK  ] Stopped target initrd-fs.target - Initrd File Systems.
+[  OK  ] Stopped target initrd-root-fs.target - Initrd Root File System.
+[  OK  ] Reached target integritysetup.targ… Local Integrity Protected Volumes.
+[  OK  ] Reached target paths.target - Path Units.
+[  OK  ] Reached target remote-cryptsetup.target - Remote Encrypted Volumes.
+[  OK  ] Reached target remote-fs.target - Remote File Systems.
+[  OK  ] Reached target remote-veritysetup.… - Remote Verity Protected Volumes.
+[  OK  ] Reached target slices.target - Slice Units.
+[  OK  ] Reached target veritysetup.target - Local Verity Protected Volumes.
+[  OK  ] Listening on dm-event.socket - Device-mapper event daemon FIFOs.
+[  OK  ] Listening on lvm2-lvmpolld.socket - LVM2 poll daemon socket.
+[  OK  ] Listening on systemd-ask-password.… User Interactively for a Password.
+[  OK  ] Listening on systemd-coredump.socket - Process Core Dump Socket.
+[  OK  ] Listening on systemd-creds.socket - Credential Encryption/Decryption.
+[  OK  ] Listening on systemd-cryptenroll.s…cryption Enrollment Service Socket.
+[  OK  ] Listening on systemd-factory-reset.socket - Factory Reset Management.
+[  OK  ] Listening on systemd-hostnamed.socket - Hostname Service Socket.
+[  OK  ] Listening on systemd-mute-console.…nsole Output Muting Service Socket.
+[  OK  ] Listening on systemd-oomd.socket -… Out-Of-Memory (OOM) Killer Socket.
+[  OK  ] Listening on systemd-repart.socket…Disk Repartitioning Service Socket.
+[  OK  ] Listening on systemd-report-basic.…Report System Basic Metrics Socket.
+[  OK  ] Listening on systemd-report-cgroup…ket - CGroup Report Varlink Socket.
+[  OK  ] Listening on systemd-report-files.…cket - Report Files Metrics Socket.
+[  OK  ] Listening on systemd-report.socket - System Report Socket.
+[  OK  ] Listening on systemd-resolved-moni…t - Resolve Monitor Varlink Socket.
+[  OK  ] Listening on systemd-resolved-varl…t - Resolve Service Varlink Socket.
+[  OK  ] Listening on systemd-storage-block…ock Device Backed Storage Provider.
+[  OK  ] Listening on systemd-sysinstall.socket - System Install Tool.
+[  OK  ] Listening on systemd-sysupdate.socket - System Updates.
+[  OK  ] Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[  OK  ] Listening on systemd-userdbd.socket - User Database Manager Socket.
+         Mounting dev-hugepages.mount - Huge Pages File System...
+         Mounting dev-mqueue.mount - POSIX Message Queue File System...
+         Mounting sys-kernel-debug.mount - Kernel Debug File System...
+         Mounting sys-kernel-tracing.mount - Kernel Trace File System...
+         Starting kmod-static-nodes.service…eate List of Static Device Nodes...
+         Starting lvm2-monitor.service - Mo…ing dmeventd or progress polling...
+         Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+         Starting systemd-journald.service - Journal Service...
+         Starting systemd-modules-load.service - Load Kernel Modules...
+         Starting systemd-network-generator…k Units from Kernel Command Line...
+         Starting systemd-remount-fs.servic…unt Root and Kernel File Systems...
+[  OK  ] Reached target cryptsetup.target - Local Encrypted Volumes.
+         Starting systemd-udev-load-credent…Load udev Rules from Credentials...
+         Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[  OK  ] Mounted dev-hugepages.mount - Huge Pages File System.
+[  OK  ] Mounted dev-mqueue.mount - POSIX Message Queue File System.
+[  OK  ] Mounted sys-kernel-debug.mount - Kernel Debug File System.
+[  OK  ] Mounted sys-kernel-tracing.mount - Kernel Trace File System.
+[  OK  ] Finished kmod-static-nodes.service…Create List of Static Device Nodes.
+[  OK  ] Started systemd-journald.service - Journal Service.
+[  OK  ] Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+[  OK  ] Finished systemd-modules-load.service - Load Kernel Modules.
+[  OK  ] Finished systemd-network-generator…ork Units from Kernel Command Line.
+[  OK  ] Finished systemd-remount-fs.servic…mount Root and Kernel File Systems.
+[  OK  ] Finished systemd-udev-load-credent…- Load udev Rules from Credentials.
+         Starting systemd-sysctl.service - Apply Kernel Variables...
+         Starting systemd-tmpfiles-setup-de… Device Nodes in /dev gracefully...
+[  OK  ] Finished lvm2-monitor.service - Mo…using dmeventd or progress polling.
+[  OK  ] Finished systemd-sysctl.service - Apply Kernel Variables.
+[  OK  ] Finished systemd-tmpfiles-setup-de…ic Device Nodes in /dev gracefully.
+         Starting systemd-journalctl-metric… - Journal Metrics Report Socket...
+         Starting systemd-journalctl.socket - Journal Log Access Socket...
+         Starting systemd-resolved.service - Network Name Resolution...
+         Starting systemd-tmpfiles-setup-de…eate Static Device Nodes in /dev...
+[  OK  ] Listening on systemd-journalctl-me…et - Journal Metrics Report Socket.
+[  OK  ] Listening on systemd-journalctl.socket - Journal Log Access Socket.
+         Starting systemd-userdbd.service - User Database Manager...
+[  OK  ] Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[  OK  ] Finished systemd-tmpfiles-setup-de…Create Static Device Nodes in /dev.
+[  OK  ] Reached target local-fs-pre.target…Preparation for Local File Systems.
+         Starting systemd-udevd.service - R…ager for Device Events and Files...
+[  OK  ] Started systemd-userdbd.service - User Database Manager.
+[  OK  ] Started systemd-resolved.service - Network Name Resolution.
+[  OK  ] Started systemd-udevd.service - Ru…anager for Device Events and Files.
+[  OK  ] Reached target nss-lookup.target - Host and Network Name Lookups.
+[  OK  ] Found device dev-zram0.device - /dev/zram0.
+         Starting systemd-zram-setup@zram0.…vice - Create swap on /dev/zram0...
+[  OK  ] Finished systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+         Activating swap dev-zram0.swap - Compressed Swap on /dev/zram0...
+[  OK  ] Found device dev-disk-by\x2duuid-8…f8a76e-bfd7-4e60-89f8-b1769a33429a.
+[  OK  ] Activated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[  OK  ] Reached target swap.target - Swaps.
+         Starting systemd-oomd.service - Us…space Out-Of-Memory (OOM) Killer...
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Stopped systemd-vconsole-setup.service - Virtual Console Setup.
+         Starting systemd-vconsole-setup.service - Virtual Console Setup...
+[  OK  ] Started systemd-oomd.service - Userspace Out-Of-Memory (OOM) Killer.
+[  OK  ] Finished systemd-vconsole-setup.service - Virtual Console Setup.
+         Mounting boot.mount - /boot...
+         Mounting home.mount - /home...
+         Mounting tmp.mount - Temporary Directory /tmp...
+         Mounting var.mount - /var...
+[  OK  ] Mounted boot.mount - /boot.
+[  OK  ] Mounted home.mount - /home.
+[  OK  ] Mounted tmp.mount - Temporary Directory /tmp.
+[  OK  ] Mounted var.mount - /var.
+[  OK  ] Listening on systemd-report-sign-p…igning Socket (Local Software Key).
+[  OK  ] Listening on systemd-storage-fs.so…ile System Backed Storage Provider.
+         Mounting boot-efi.mount - /boot/efi...
+[  OK  ] Reached target network-pre.target - Preparation for Network.
+         Starting systemd-journal-flush.ser…sh Journal to Persistent Storage...
+         Starting systemd-random-seed.service - Load/Save OS Random Seed...
+[  OK  ] Finished systemd-random-seed.service - Load/Save OS Random Seed.
+[  OK  ] Mounted boot-efi.mount - /boot/efi.
+[  OK  ] Reached target local-fs.target - Local File Systems.
+[  OK  ] Listening on systemd-bootctl.socke…Boot Loader Control Service Socket.
+[  OK  ] Listening on systemd-sysext.socket… System Extension Image Management.
+         Starting systemd-binfmt.service - Set Up Additional Binary Formats...
+         Starting systemd-userdb-load-crede…r/group Records from Credentials...
+[  OK  ] Finished systemd-journal-flush.ser…lush Journal to Persistent Storage.
+         Starting systemd-tmpfiles-setup.se…ate System Files and Directories...
+[  OK  ] Finished systemd-userdb-load-crede…ser/group Records from Credentials.
+[  OK  ] Finished systemd-tmpfiles-setup.se…reate System Files and Directories.
+         Starting systemd-update-utmp.servi…ord System Boot/Shutdown in UTMP...
+[  OK  ] Finished systemd-update-utmp.servi…ecord System Boot/Shutdown in UTMP.
+         Mounting proc-sys-fs-binfmt_misc.m…cutable File Formats File System...
+[  OK  ] Mounted proc-sys-fs-binfmt_misc.mo…xecutable File Formats File System.
+[  OK  ] Finished systemd-binfmt.service - Set Up Additional Binary Formats.
+[  OK  ] Reached target sysinit.target - System Initialization.
+[  OK  ] Started dnf-makecache.timer - dnf5 makecache.
+[  OK  ] Started fstrim.timer - Discard unused filesystem blocks once a week.
+[  OK  ] Started logrotate.timer - Daily rotation of log files.
+[  OK  ] Started systemd-tmpfiles-clean.tim…y Cleanup of Temporary Directories.
+[  OK  ] Started unbound-anchor.timer - dai…f the root trust anchor for DNSSEC.
+[  OK  ] Reached target timers.target - Timer Units.
+[  OK  ] Listening on dbus.socket - D-Bus System Message Bus Socket.
+[  OK  ] Listening on sshd-unix-local.socke…temd-ssh-generator, AF_UNIX Local).
+[  OK  ] Listening on sssd-kcm.socket - SSS…ros Cache Manager responder socket.
+[  OK  ] Listening on systemd-logind-varlin…er Login Management Varlink Socket.
+[  OK  ] Reached target sockets.target - Socket Units.
+         Starting dbus-broker.service - D-Bus System Message Bus...
+[  OK  ] Started dbus-broker.service - D-Bus System Message Bus.
+[  OK  ] Reached target basic.target - Basic System.
+         Starting NetworkManager.service - Network Manager...
+         Starting authselect-apply-changes.…rvice - Apply authselect changes...
+         Starting chronyd.service - NTP client/server...
+         Starting dracut-shutdown.service -…store /run/initramfs on shutdown...
+         Starting kernel-swap-boot.service … their images, before k3s starts...
+[  OK  ] Reached target sshd-keygen.target.
+         Starting systemd-homed.service - Home Area Manager...
+[  OK  ] Finished authselect-apply-changes.service - Apply authselect changes.
+[  OK  ] Finished dracut-shutdown.service - Restore /run/initramfs on shutdown.
+[  OK  ] Reached target nss-user-lookup.target - User and Group Name Lookups.
+         Starting systemd-logind.service - User Login Management...
+[  OK  ] Started systemd-homed.service - Home Area Manager.
+[  OK  ] Finished systemd-homed-activate.service - Home Area Activation.
+[    7.068670] kernel-swap: step read-plan
+[    7.078749] kernel-swap: nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+[    7.087204] kernel-swap: step open
+[  OK  ] Started chronyd.service - NTP client/server.
+[  OK  ] Started systemd-logind.service - User Login Management.
+[  OK  ] Finished kernel-swap-boot.service …oy their images, before k3s starts.
+         Starting systemd-hostnamed.service - Hostname Service...
+[  OK  ] Started systemd-hostnamed.service - Hostname Service.
+         Starting NetworkManager-dispatcher…anager Script Dispatcher Service...
+[  OK  ] Started NetworkManager.service - Network Manager.
+[  OK  ] Reached target network.target - Network.
+         Starting NetworkManager-wait-onlin…ce - Network Manager Wait Online...
+         Starting sshd.service - OpenSSH server daemon...
+         Starting systemd-user-sessions.service - Permit User Sessions...
+[  OK  ] Started NetworkManager-dispatcher.… Manager Script Dispatcher Service.
+[  OK  ] Finished systemd-user-sessions.service - Permit User Sessions.
+[  OK  ] Started kmsconvt@tty1.service - KMS System Console on tty1.
+[  OK  ] Started serial-getty@ttyS0.service - Serial Getty on ttyS0.
+[  OK  ] Reached target getty.target - Login Prompts.
+[  OK  ] Started sshd.service - OpenSSH server daemon.
+         Starting systemd-localed.service - Locale Service...
+[  OK  ] Finished NetworkManager-wait-onlin…vice - Network Manager Wait Online.
+[  OK  ] Reached target network-online.target - Network is Online.
+         Starting k3s.service - Lightweight Kubernetes...
+[  OK  ] Started systemd-localed.service - Locale Service.
+[    7.536173] kernel-swap: step discard
+[  OK  ] Created slice user-0.slice - User Slice of UID 0.
+         Starting user-runtime-dir@0.servic…er Runtime Directory /run/user/0...
+[  OK  ] Finished user-runtime-dir@0.servic…User Runtime Directory /run/user/0.
+         Starting user@0.service - User Manager for UID 0...
+[  OK  ] Started user@0.service - User Manager for UID 0.
+[  OK  ] Started session-1.scope - Session 1 of User root.
