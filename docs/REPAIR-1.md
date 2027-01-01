@@ -39,3 +39,27 @@ Before each cut the tool is taken away, and the machine rests until it has been 
 **What this cannot show.** Killing QEMU loses what the kernel had not yet given to the disk. It does not lose what a real disk holds in its own memory.
 
 **A try of the script goes first:** one machine with the old version and one with the repaired one, 12 cuts each. It shows whether the script works. Its cuts are listed apart and do not count for the bar, in either direction, but a loss of the repaired version stops the work there too.
+
+**What the try gave** ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53131726901), [raw](../results/raw/prepare-cut-repaired/try), version `b24eb63`): the script worked and was not changed after it. The old version lost its units in 12 of 12 cuts, the repaired one nothing in 12. Written here before the series began. The series runs on a later commit, which has the repairs of other faults too. `prepare` itself is the same in both. One thing that it uses changed: a command that cannot be killed is now left behind after 30 s.
+
+## Part 2: nothing else got worse
+
+Written before any of these runs was started. They start when all repairs are in, on one commit that is named here before the start. Same workflow, runner and memory pod as in the [final series](FINAL-SERIES.md), same judges. This is a small series. It can show that something got much worse, not that a rare fault did not get more frequent.
+
+1. `swap swap reboot swap swap reboot swap`
+2. `busy busy-reboot busy swap busy busy-reboot busy`
+3. `reboot swap busy busy-reboot swap busy reboot busy`
+4. cut at `check note weights images load begin-work stop-k3s hold reread facts save seal jump early-hold boot-hold`
+5. cut at `read-plan mark-used modules settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes`
+6. cut at `pod-settings containers cgroups wake compare end-work wait-address open nudge mark-done delete record close-pipes discard`
+7. `kill:save:0.3 kill:hold fail:save full:facts full:seal`
+
+That is 8 swaps and 4 reboots without load, 7 swaps and 3 reboots with load, each of the 43 steps cut once, and 5 ends before the jump, because the repairs changed that way back. Machine 4 starts with a cut right after the lab has put the tool there, and nothing in between makes the machine's files safe. In the final series exactly that took the tool away.
+
+**The bar.** All 15 swaps are good: every pod, every held connection, every checksum as the judge wants it. No row that Postgres had confirmed is missing after any cut. All 43 cuts and all 5 ends before the jump are good.
+
+- A swap that loses a pod or a connection, or a cut that loses a row, stops the work, and the table says so.
+- **Times** are written down beside those of `9f3f9d8`. With so few runs they are compared by their range only: if the slowest swap of this series is slower than the slowest of the 20 and 12 before it, without and with load, that is written as "slower", with its cause if it can be found.
+- A run that is bad for another reason is counted as bad and explained.
+
+The numbers get a table of their own in [RESULTS.md](RESULTS.md) and are not added to those of `9f3f9d8`.
