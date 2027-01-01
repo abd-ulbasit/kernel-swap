@@ -74,4 +74,25 @@ class Test(unittest.TestCase):
                 n = subprocess.Popen([sys.executable, "-I", os.path.join(H, "../guest/neighbor.py"), str(s.getsockname()[1])], stderr=subprocess.PIPE)
                 try: time.sleep(1.5); self.assertIsNone(n.poll()); stop.append(1); self.assertEqual(n.wait(5), 1); self.assertIn({"hi": b"ask", "GET": b"listen"}[broken], n.stderr.read())
                 finally: n.kill(); n.wait(); n.stderr.close(); s.close()
+    def test_patience(self):
+        "Where the pods have to stand still for minutes, nobody may give up before that. Without the word it is as before."
+        s = socket.create_server(("127.0.0.1", 0)); kept = []           # accepts and says nothing
+        def serve():
+            with contextlib.suppress(OSError):
+                while True: kept.append(s.accept()[0])
+        threading.Thread(target=serve, daemon=True).start()
+        for words, least, most in (({"PATIENCE": "2"}, 1.5, 6), ({}, 7, None)):
+            with self.subTest(words):
+                env = {k: v for k, v in os.environ.items() if k != "PATIENCE"} | words; t = time.time()
+                n = subprocess.Popen([sys.executable, "-I", os.path.join(H, "../guest/neighbor.py"), str(s.getsockname()[1])], stderr=subprocess.PIPE, env=env)
+                try:
+                    if most: self.assertEqual(n.wait(most), 1); self.assertGreater(time.time() - t, least); self.assertIn(b"timed out", n.stderr.read())
+                    else:
+                        with self.assertRaises(subprocess.TimeoutExpired): n.wait(least)
+                finally: n.kill(); n.wait(); n.stderr.close()
+        for words, want in (({"PATIENCE": "900"}, "900.0"), ({}, "150.0")):
+            env = {k: v for k, v in os.environ.items() if k != "PATIENCE"} | words
+            say = "import sys; sys.path.insert(0, sys.argv[1]); import clients, inspect; print({inspect.signature(f).parameters['wait'].default for f in clients.HELD.values()})"
+            self.assertEqual(subprocess.run([sys.executable, "-I", "-c", say, H], env=env, capture_output=True, text=True).stdout.strip(), "{" + want + "}")
+        s.close()
 if __name__ == "__main__": unittest.main()

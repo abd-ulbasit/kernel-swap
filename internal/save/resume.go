@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
+	"github.com/abd-ulbasit/kernel-swap/internal/patient"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
@@ -20,7 +21,7 @@ import (
 // It asks runc who is paused, and needs no list of pods. A swap may have been killed, and one container
 // may have ended since: then the node cannot be read as a whole, and all others would stay frozen.
 func Resume(ctx context.Context, r run.Runner, l node.Layout, dir string) error {
-	err := errors.Join(waitForSavers(ctx, l), resumePaused(ctx, r, l), restoreStates(l, dir), cleanTables(ctx, r, l))
+	err := errors.Join(waitForSavers(ctx, l), resumePaused(ctx, r, l), statesBack(ctx, l, dir), cleanTables(ctx, r, l))
 	if err != nil {
 		return fmt.Errorf("resume the pods: %w", err)
 	}
@@ -75,8 +76,20 @@ func pausedIDs(ctx context.Context, r run.Runner, l node.Layout) ([]string, erro
 	return out, nil
 }
 
-// restoreStates writes the saved originals back, for those containers that are still there.
-func restoreStates(l node.Layout, dir string) error {
+// readState is a variable so that a test can have a disk that does not answer.
+var readState = os.ReadFile
+
+// statesBack does not wait for ever for the disk with the copies. The pods run already, but their traffic
+// opens only after this.
+func statesBack(ctx context.Context, l node.Layout, dir string) error {
+	return patient.Ask(ctx, l, dir, "put the state files of runc back", patient.Grace, func(ctx context.Context, _ func()) error {
+		return restoreStates(ctx, l, dir)
+	})
+}
+
+// restoreStates writes the saved originals back, for those containers that are still there. Once nobody
+// waits for it any more it writes none: k3s may have changed its containers by then.
+func restoreStates(ctx context.Context, l node.Layout, dir string) error {
 	entries, err := os.ReadDir(filepath.Join(dir, "state"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -84,10 +97,13 @@ func restoreStates(l node.Layout, dir string) error {
 	var errs []error
 	errs = append(errs, err)
 	for _, e := range entries {
-		data, err := os.ReadFile(filepath.Join(dir, "state", e.Name()))
+		data, err := readState(filepath.Join(dir, "state", e.Name()))
 		if err != nil {
 			errs = append(errs, err)
 			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return errors.Join(append(errs, err)...)
 		}
 		file := l.Path(filepath.Join(RuncRoot, strings.TrimSuffix(e.Name(), ".json"), "state.json"))
 		if _, err := os.Lstat(filepath.Dir(file)); errors.Is(err, fs.ErrNotExist) {

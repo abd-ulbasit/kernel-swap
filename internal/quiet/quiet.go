@@ -19,9 +19,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
+	"github.com/abd-ulbasit/kernel-swap/internal/patient"
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
@@ -43,13 +45,17 @@ var (
 )
 
 type maker struct {
-	ctx   context.Context
-	r     run.Runner
-	root  string
-	undo  []func() error // in the order done
-	jobs  []*job         // all that wait for a disk
-	first *job
-	stuck bool // one of them has not ended, and its process is still in our group
+	ctx       context.Context
+	began     time.Time     // when this way began, there or back
+	longest   time.Duration // for so long everything together may take
+	goingBack bool
+	r         run.Runner
+	root      string
+	undo      []func() error // in the order done
+	jobs      []*job         // all that wait for a disk
+	first     *job
+	stuck     bool        // one of them has not ended, and its process is still in our group
+	lost      atomic.Bool // a disk did not take a write, or never said so
 }
 
 // Make freezes every other program, writes everything out and waits until no disk has a request.
@@ -57,7 +63,7 @@ type maker struct {
 // Until then this process must not write a file, or the disk is no longer quiet.
 func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) {
 	// The way back must work after a cancel, and with everything frozen nobody else can do it.
-	m := &maker{ctx: ctx, r: r, root: root}
+	m := &maker{ctx: ctx, r: r, root: root, began: time.Now(), longest: longest}
 	done := false
 	defer func() {
 		if !done {
@@ -65,7 +71,7 @@ func Make(ctx context.Context, r run.Runner, root string) (back func() error, er
 		}
 	}()
 	// Most is written while everybody runs, so that the machine does not stand still for long.
-	for _, do := range []func() error{m.keepOOMAway, m.leaveGroup, m.writeMost, m.stopDiscards, m.freeze, m.endMost, m.writeRest, m.sync, m.drain} {
+	for _, do := range []func() error{m.keepOOMAway, m.leaveGroup, m.writeMost, m.stopDiscards, m.freeze, m.endMost, m.writeRest, m.sync, m.drain, m.forget} {
 		err := ctx.Err()
 		if err == nil {
 			err = do()
@@ -78,7 +84,9 @@ func Make(ctx context.Context, r run.Runner, root string) (back func() error, er
 	return m.back, nil
 }
 
+// back has less time: the pods stand still, and they need no disk to go on.
 func (m *maker) back() error {
+	m.ctx, m.began, m.longest, m.goingBack = context.WithoutCancel(m.ctx), time.Now(), answer, true
 	var errs []error
 	for _, undo := range slices.Backward(m.undo) {
 		errs = append(errs, undo())
@@ -93,8 +101,9 @@ func (m *maker) path(parts ...string) string {
 
 // sync is for the file systems that write does not know.
 func (m *maker) sync() error {
-	return m.end(m.ctx, m.start("sync", func() error {
-		_, err := m.r.Run(m.ctx, nil, "sync")
+	return m.end(m.start("sync", func(ctx context.Context, j *job) error {
+		j.waitsFor(patient.AllDisks(m.layout()))
+		_, err := m.r.Run(ctx, nil, "sync")
 		return err
 	}))
 }
@@ -119,10 +128,8 @@ func (m *maker) stopDiscards() error {
 			continue
 		}
 		done[mount.Source] = true
-		m.undo = append(m.undo, func() error {
-			return m.remount(context.WithoutCancel(m.ctx), mount, "discard=async")
-		})
-		if err := m.remount(m.ctx, mount, "nodiscard"); err != nil {
+		m.undo = append(m.undo, func() error { return m.remount(mount, "discard=async") })
+		if err := m.remount(mount, "nodiscard"); err != nil {
 			return err
 		}
 	}
@@ -132,7 +139,7 @@ func (m *maker) stopDiscards() error {
 // mountOnly are the options of one mount. A remount that leaves them out would take them away.
 var mountOnly = []string{"rw", "nosuid", "nodev", "noexec", "noatime", "nodiratime", "relatime", "nosymfollow"}
 
-func (m *maker) remount(ctx context.Context, mount node.Mount, option string) error {
+func (m *maker) remount(mount node.Mount, option string) error {
 	options := []string{"remount"}
 	for _, o := range strings.Split(mount.Options, ",") {
 		if slices.Contains(mountOnly, o) {
@@ -140,7 +147,8 @@ func (m *maker) remount(ctx context.Context, mount node.Mount, option string) er
 		}
 	}
 	// It waits for all that is being written there.
-	return m.end(ctx, m.start("remount "+mount.Target+" with "+option, func() error {
+	return m.end(m.start("remount "+mount.Target+" with "+option, func(ctx context.Context, j *job) error {
+		j.waitsFor(m.disk(mount))
 		// With both the disk and the folder given, mount does not look into fstab.
 		_, err := m.r.Run(ctx, nil, "mount", "-o", strings.Join(append(options, option), ","), "--", mount.Source, mount.Target)
 		return err

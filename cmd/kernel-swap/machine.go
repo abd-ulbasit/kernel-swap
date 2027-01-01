@@ -45,10 +45,10 @@ type machine interface {
 	Facts(context.Context, node.Node) (facts.Facts, error)
 	Save(context.Context, node.Node) error
 	Resume(context.Context) error
-	Seal(*plan.Plan) error
-	Room(node.Node) error // for the way back
+	Seal(context.Context, *plan.Plan) error
+	Room(context.Context, node.Node) error // for the way back
 	Jump(context.Context) error
-	DiscardPlan() error
+	DiscardPlan(only bool) error // only: the loaded kernel is still there, so the plan is all that can be taken away
 	K3sRan() bool
 	BeginWork(string) error
 	EndWork() error

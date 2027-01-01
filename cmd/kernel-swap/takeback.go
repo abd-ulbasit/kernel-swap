@@ -85,7 +85,8 @@ func discard(ctx context.Context, m machine, free bool, out io.Writer) {
 		}
 	}
 	try(m, out, "discard", func() error {
-		return errors.Join(safely(func() error { return m.UnloadKernel(ctx) }), safely(m.DiscardPlan))
+		unload := safely(func() error { return m.UnloadKernel(ctx) })
+		return errors.Join(unload, safely(func() error { return m.DiscardPlan(unload != nil) }))
 	})
 	if free && m.HasImages() {
 		try(m, out, "delete", m.DestroyImages)

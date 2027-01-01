@@ -1,0 +1,354 @@
+== machine final-9f3f9d8 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89
+== 1 now
+-- start
+boot 829b9142-110d-4c84-8870-02ea0d5945e3
+-- cut
+PREPARED in 492 ms
+cut 2 ms after the word
+-- after
+boot 447a69ff-59f7-4428-9c1d-af109311f32e
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+-- whole
+boot 447a69ff-59f7-4428-9c1d-af109311f32e
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> l 777 /etc/systemd/system/multi-user.target.wants/kernel-swap-boot.service /etc/systemd/system/kernel-swap-boot.service
+> l 777 /etc/systemd/system/sysinit.target.wants/kernel-swap-hold.service /etc/systemd/system/kernel-swap-hold.service
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service
+< unit kernel-swap-boot not-found
+< unit kernel-swap-hold not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot enabled
+> unit kernel-swap-hold enabled
+== 2 later
+-- start
+boot 447a69ff-59f7-4428-9c1d-af109311f32e
+-- cut
+PREPARED in 488 ms
+cut 8003 ms after the word
+-- after
+boot 9b27fb2a-0c03-4308-bb9e-dabeb367539d
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 3 again
+-- start
+boot 9b27fb2a-0c03-4308-bb9e-dabeb367539d
+-- cut
+first prepare ended with 0
+PREPARED in 32 ms
+cut 2 ms after the word
+-- after
+boot 7cda5528-54dc-458d-8cfb-7949999294bb
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 4 now
+-- start
+boot 7cda5528-54dc-458d-8cfb-7949999294bb
+-- cut
+PREPARED in 494 ms
+cut 2 ms after the word
+-- after
+boot 72f28d5c-7d1a-4fb2-818b-09d719b4bee8
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 5 later
+-- start
+boot 72f28d5c-7d1a-4fb2-818b-09d719b4bee8
+-- cut
+PREPARED in 499 ms
+cut 8003 ms after the word
+-- after
+boot c596cd19-f55a-4c0a-927a-2cfab45d1542
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 6 again
+-- start
+boot c596cd19-f55a-4c0a-927a-2cfab45d1542
+-- cut
+first prepare ended with 0
+PREPARED in 33 ms
+cut 2 ms after the word
+-- after
+boot d01240c8-c56e-48f1-9dd2-0aa09c348386
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 7 now
+-- start
+boot d01240c8-c56e-48f1-9dd2-0aa09c348386
+-- cut
+PREPARED in 506 ms
+cut 3 ms after the word
+-- after
+boot ebcca03f-02ec-4eb9-ab42-a7238c4c3a14
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 8 later
+-- start
+boot ebcca03f-02ec-4eb9-ab42-a7238c4c3a14
+-- cut
+PREPARED in 503 ms
+cut 8003 ms after the word
+-- after
+boot 0e74408e-8807-47f7-9b1f-a09ddbfc6c9f
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 9 again
+-- start
+boot 0e74408e-8807-47f7-9b1f-a09ddbfc6c9f
+-- cut
+first prepare ended with 0
+PREPARED in 32 ms
+cut 3 ms after the word
+-- after
+boot c7f10f89-4ba2-46f1-819f-d584ef3415d1
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 10 now
+-- start
+boot c7f10f89-4ba2-46f1-819f-d584ef3415d1
+-- cut
+PREPARED in 501 ms
+cut 2 ms after the word
+-- after
+boot 9f912b6a-5eb5-440f-b86b-db6abd57bd60
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 11 later
+-- start
+boot 9f912b6a-5eb5-440f-b86b-db6abd57bd60
+-- cut
+PREPARED in 492 ms
+cut 8003 ms after the word
+-- after
+boot 23e278a0-2a27-4276-a1a2-e8bb101e622f
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled
+== 12 again
+-- start
+boot 23e278a0-2a27-4276-a1a2-e8bb101e622f
+-- cut
+first prepare ended with 0
+PREPARED in 31 ms
+cut 2 ms after the word
+-- after
+boot ce8de723-c69f-442e-937b-f84522fb9a4d
+> d 755 /etc/criu 
+> d 755 /etc/systemd/system/k3s.service.d 
+> d 755 /usr/local/libexec/kernel-swap 
+> f 644 /etc/criu/runc.conf 
+> f 644 /etc/systemd/system/k3s.service.d/kernel-swap.conf 
+> f 644 /etc/systemd/system/kernel-swap-boot.service 
+> f 644 /etc/systemd/system/kernel-swap-hold.service.new 
+> f 755 /usr/local/bin/kernel-swap 
+> f 755 /usr/local/libexec/kernel-swap/keep-asleep 
+> f 755 /usr/local/libexec/kernel-swap/kernel-swap 
+> 8a69d71e422d464de451174992d4332784f03707ab69d31fbd929428759b1d77  /etc/criu/runc.conf
+> b7b42c557119c2dda4adada65327fdf3b05d03c709c1164843d3b3991e6a84aa  /etc/systemd/system/k3s.service.d/kernel-swap.conf
+> 95a783d71bc3fdec95d882d181bb4cc781d1fb98fae17056cf9a7a9b3f084d70  /etc/systemd/system/kernel-swap-boot.service
+> f7ee93356f60d759267fc7fb5bedcac53b0e70690e21cb1f667068292b78b233  /etc/systemd/system/kernel-swap-hold.service.new
+< unit kernel-swap-boot not-found
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/bin/kernel-swap
+> cb0cf795edfa6c536599f70f83846f40bcb395d9f90dfb78282a9c33192c8641  /usr/local/libexec/kernel-swap/keep-asleep
+> 17a6b50be413ba43a42b287744cb964eb1f93a5522ad493cc579e19502e6ca89  /usr/local/libexec/kernel-swap/kernel-swap
+> unit kernel-swap-boot disabled

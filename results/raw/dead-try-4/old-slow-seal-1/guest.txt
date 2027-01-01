@@ -1,0 +1,122 @@
+== log
+43.79 step check
+44.24 step note
+44.24 step weights
+44.52 step images
+44.54 step load
+44.79 step begin-work
+44.80 step stop-k3s
+47.43 step hold
+47.45 step reread
+47.84 step facts
+48.05 step save
+49.29 step seal
+323.79 step jump
+324.17 a swap was killed before the jump
+324.18 step undo-load
+324.19 step undo-plan
+324.20 step undo-save
+324.35 step undo-hold
+324.36 step discard
+324.37 step delete
+324.40 delete failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== check
+kube-system/local-path-provisioner-664f797bc8-hwsrz: will survive
+kube-system/metrics-server-fdd869fcd-kzzhx: will survive
+kube-system/svclb-traefik-b4d93940-gwr8r: will survive
+kube-system/traefik-64f5b59bf6-9kfpf: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  330.841705] lab k3s[19018]: I0101 14:17:36.979057   19018 server.go:190] "Pod removed broadcasted" podUID="7711c39f-840d-4350-93d8-e73061ac4526"
+[  330.841764] lab k3s[19018]: I0101 14:17:36.979124   19018 server.go:190] "Pod removed broadcasted" podUID="d7c9a432-17ea-42d0-b4d1-04745eea3f5b"
+[  330.841806] lab k3s[19018]: I0101 14:17:36.979167   19018 server.go:190] "Pod removed broadcasted" podUID="9d8f7d65-0d30-4c96-b43e-66b6c8964297"
+[  330.841852] lab k3s[19018]: I0101 14:17:36.979215   19018 server.go:190] "Pod removed broadcasted" podUID="77474271-2869-4fce-b294-dbe5291264cc"
+[  330.841896] lab k3s[19018]: I0101 14:17:36.979260   19018 server.go:190] "Pod removed broadcasted" podUID="2a67cd3a-5292-4d51-9de6-ac6d48ea1f6a"
+[  330.841946] lab k3s[19018]: I0101 14:17:36.979309   19018 server.go:190] "Pod removed broadcasted" podUID="d6907e6f-51e8-4068-9948-dd6d3fc91aa0"
+[  330.844926] lab k3s[19018]: I0101 14:17:36.980100   19018 reconciler_common.go:251] "operationExecutor.VerifyControllerAttachedVolume started for volume \"pvc-bddd6c97-75cc-4ea2-a045-af78d3e8b887\" (UniqueName: \"kubernetes.io/local-volume/pvc-bddd6c97-75cc-4ea2-a045-af78d3e8b887\") pod \"postgres-0\" (UID: \"8f999113-f55d-405d-924e-de5304a3207b\") " pod="default/postgres-0"
+[  330.943185] lab k3s[19018]: I0101 14:17:37.080518   19018 operation_generator.go:560] "MountVolume.MountDevice succeeded for volume \"pvc-bddd6c97-75cc-4ea2-a045-af78d3e8b887\" (UniqueName: \"kubernetes.io/local-volume/pvc-bddd6c97-75cc-4ea2-a045-af78d3e8b887\") pod \"postgres-0\" (UID: \"8f999113-f55d-405d-924e-de5304a3207b\") device mount path \"/var/lib/rancher/k3s/storage/pvc-bddd6c97-75cc-4ea2-a045-af78d3e8b887_default_postgres-data-postgres-0\"" pod="default/postgres-0"
+[  331.743509] lab k3s[19018]: I0101 14:17:37.880832   19018 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[  331.786336] lab k3s[19018]: I0101 14:17:37.923670   19018 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[  331.786336] lab k3s[19018]: time="2027-01-01T14:17:37Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[  331.786439] lab k3s[19018]: I0101 14:17:37.923726   19018 npc_iptables.go:44] Starting network policy controller
+[  331.812203] lab k3s[19018]: I0101 14:17:37.949547   19018 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[  336.140330] lab k3s[19018]: I0101 14:17:42.277160   19018 server.go:177] "Pod update broadcasted" podUID="67c5dff8-f65e-44e8-9016-489c46d487e9" type="MODIFIED"
+[  336.163400] lab k3s[19018]: I0101 14:17:42.300741   19018 controller.go:667] quota admission added evaluator for: endpoints
+[  336.163400] lab k3s[19018]: I0101 14:17:42.300769   19018 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  336.164104] lab k3s[19018]: I0101 14:17:42.300930   19018 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  336.171992] lab k3s[19018]: W0101 14:17:42.309322   19018 handler_proxy.go:100] no RequestInfo found in the context
+[  336.172085] lab k3s[19018]: E0101 14:17:42.309419   19018 controller.go:157] "Unhandled Error" err=<
+[  336.172085] lab k3s[19018]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  336.172085] lab k3s[19018]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  336.172085] lab k3s[19018]:  > logger="UnhandledError"
+[  336.172149] lab k3s[19018]: E0101 14:17:42.309468   19018 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  336.172149] lab k3s[19018]: I0101 14:17:42.309500   19018 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  336.672912] lab k3s[19018]: E0101 14:17:42.810198   19018 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  337.673994] lab k3s[19018]: E0101 14:17:43.811321   19018 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  339.675120] lab k3s[19018]: E0101 14:17:45.812449   19018 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  343.676193] lab k3s[19018]: E0101 14:17:49.813349   19018 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  348.146263] lab k3s[19018]: I0101 14:17:54.283577   19018 server.go:177] "Pod update broadcasted" podUID="67c5dff8-f65e-44e8-9016-489c46d487e9" type="MODIFIED"
+[  348.165599] lab k3s[19018]: I0101 14:17:54.302942   19018 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- memory-f59d5d4f5-pdjxn holder
+ready
+-- memory-f59d5d4f5-pdjxn neighbor
+line 403
+line 404
+line 405
+line 406
+line 407
+-- podinfo-554975f6b5-2rcd7 podinfo
+{"level":"info","ts":"2027-01-01T13:59:04.188Z","caller":"app/app.go:170","msg":"loaded the JWT signing key","mode":"hmac","algorithm":"HS256","demo":true}
+{"level":"info","ts":"2027-01-01T13:59:04.188Z","caller":"grpc/server.go:205","msg":"Starting gRPC Server","addr":"[::]:9999","tls":false,"spiffe":false}
+{"level":"info","ts":"2027-01-01T13:59:04.190Z","caller":"http/artifact.go:111","msg":"Artifact loaded","path":"./kustomize","digest":"sha256:10c0e5495daf610b9eb2ca4a18a119dccf4d42fa928f6fc96c441bbdc3f98e4e","size":1115}
+{"level":"info","ts":"2027-01-01T13:59:04.193Z","caller":"http/server.go:337","msg":"Starting HTTP Server.","addr":":9898"}
+{"level":"info","ts":"2027-01-01T14:11:57.847Z","caller":"signals/shutdown.go:62","msg":"Shutting down servers","drain":3,"timeout":5}
+-- postgres-0 postgres
+2027-01-01 14:11:57.905 UTC [1] LOG:  background worker "logical replication launcher" (PID 21) exited with exit code 1
+2027-01-01 14:11:57.922 UTC [16] LOG:  shutting down
+2027-01-01 14:11:57.972 UTC [16] LOG:  checkpoint starting: shutdown fast
+2027-01-01 14:11:58.086 UTC [16] LOG:  checkpoint complete: shutdown fast: wrote 151 buffers (0.9%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.019 s, sync=0.077 s, total=0.164 s; sync files=34, longest=0.006 s, average=0.003 s; distance=3504 kB, estimate=3751 kB; lsn=0/01F56F00, redo lsn=0/01F56F00
+2027-01-01 14:11:58.106 UTC [1] LOG:  database system is shut down
+-- valkey-6b9bb94d47-tfn22 valkey
+1:M 01 Jan 2027 14:11:57.853 * User requested shutdown...
+1:M 01 Jan 2027 14:11:57.853 * Saving the final RDB snapshot before exiting.
+1:M 01 Jan 2027 14:11:57.887 * DB saved on disk
+1:M 01 Jan 2027 14:11:57.887 * Module lua unloaded
+1:M 01 Jan 2027 14:11:57.887 # Valkey is now ready to exit, bye bye...
+-- coredns-7bdb69d5b6-rbcqp coredns
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[INFO] SIGTERM: Shutting down servers then terminating
+-- local-path-provisioner-664f797bc8-hwsrz local-path-provisioner
+E0101 14:08:50.349381       1 reflector.go:200] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:895" type="*v1.PersistentVolumeClaim"
+E0101 14:08:50.349406       1 reflector.go:200] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:901" type="*v1.StorageClass"
+E0101 14:08:50.349416       1 reflector.go:200] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:898" type="*v1.PersistentVolume"
+I0101 14:11:57.856757       1 main.go:75] Receive terminated to exit
+time="2027-01-01T14:11:57Z" level=info msg="stop watching config file"
+-- metrics-server-fdd869fcd-kzzhx metrics-server
+I0101 14:11:57.821537       1 secure_serving.go:262] Stopped listening on [::]:10250
+I0101 14:11:57.821553       1 requestheader_controller.go:194] Shutting down RequestHeaderAuthRequestController
+I0101 14:11:57.821565       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::client-ca-file"
+I0101 14:11:57.821580       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::requestheader-client-ca-file"
+I0101 14:11:57.821717       1 dynamic_serving_content.go:149] "Shutting down controller" name="serving-cert::/tmp/apiserver.crt::/tmp/apiserver.key"
+-- svclb-traefik-b4d93940-gwr8r lb-tcp-443
++ iptables -t nat -I POSTROUTING -d 10.43.189.181/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+/usr/bin/entry: line 90: can't open /pause: Interrupted system call
++ exit
+-- svclb-traefik-b4d93940-gwr8r lb-tcp-80
++ iptables -t nat -I POSTROUTING -d 10.43.189.181/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+/usr/bin/entry: line 90: can't open /pause: Interrupted system call
++ exit
+-- traefik-64f5b59bf6-9kfpf traefik
+[90m2027-01-01T14:09:05Z[0m [33mWRN[0m [1mA new release of Traefik has been found: 3.8.3. Please consider updating.[0m
+[90m2027-01-01T14:11:57Z[0m [32mINF[0m [1mI have to go...[0m
+[90m2027-01-01T14:11:57Z[0m [32mINF[0m [1mStopping server gracefully[0m
+[90m2027-01-01T14:11:57Z[0m [32mINF[0m [1mWaiting 5s for incoming requests to cease[0m [36mentryPointName=[0mweb
+[90m2027-01-01T14:11:57Z[0m [32mINF[0m [1mWaiting 5s for incoming requests to cease[0m [36mentryPointName=[0mwebsecure

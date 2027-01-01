@@ -1,0 +1,97 @@
+no answer from the disk of the log for 10s, and this goes on without it: 594.61 failed at jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: another command had no answer from its disk for 2m0s | remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already | write everything to the disks: still no answer from the disk | remount /mnt/ksdead with nodiscard: still no answer from the disk | remount /mnt/ksdead with discard=async: still no answer from the disk | open /sys/fs/cgroup/user.slice/user-0.slice/session-53.scope/cgroup.procs: no such file or directory
+the swap failed and was taken back: jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: another command had no answer from its disk for 2m0s
+remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already
+write everything to the disks: still no answer from the disk
+remount /mnt/ksdead with nodiscard: still no answer from the disk
+remount /mnt/ksdead with discard=async: still no answer from the disk
+open /sys/fs/cgroup/user.slice/user-0.slice/session-53.scope/cgroup.procs: no such file or directory
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+133.59 step check
+134.18 step note
+134.19 step weights
+134.62 step images
+134.64 step load
+134.91 step begin-work
+134.92 step stop-k3s
+137.52 step hold
+137.54 step reread
+138.03 step facts
+138.32 step save
+139.95 step seal
+261.14 failed at seal: seal the plan: no answer from the disk for 2m0s
+281.44 step discard
+271.15 step undo-load
+271.16 step undo-plan
+281.16 step undo-save
+281.37 step undo-hold
+281.38 step undo-stop-k3s
+318.37 step undo-begin-work
+318.40 step undo-images
+318.53 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+318.55 step record
+453.05 step check
+453.63 step note
+453.64 step weights
+454.06 step images
+454.08 step load
+455.02 step begin-work
+455.03 step stop-k3s
+457.69 step hold
+457.71 step reread
+458.20 step facts
+458.49 step save
+460.07 step seal
+464.54 step jump
+594.61 failed at jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: another command had no answer from its disk for 2m0s | remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already | write everything to the disks: still no answer from the disk | remount /mnt/ksdead with nodiscard: still no answer from the disk | remount /mnt/ksdead with discard=async: still no answer from the disk | open /sys/fs/cgroup/user.slice/user-0.slice/session-53.scope/cgroup.procs: no such file or directory
+614.91 step discard
+604.62 step undo-load
+604.63 step undo-plan
+614.64 step undo-save
+614.85 step undo-hold
+614.86 step undo-stop-k3s
+652.23 step undo-begin-work
+652.24 step undo-images
+652.35 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+652.37 step record
+== check
+kube-system/metrics-server-fdd869fcd-k4jgd: will survive
+kube-system/svclb-traefik-b8c937ab-2gg77: will survive
+kube-system/traefik-64f5b59bf6-hfhjw: will survive
+no swap on this machine, because an earlier swap met a disk that failed or did not answer, and the programs that wrote to it may not know yet: remount /mnt/ksdead with discard=async: still no answer from the disk. Only a normal reboot is safe now
+the new kernel was not looked at: name it with --to
+== k3s
+[  655.296100] lab k3s[23497]: time="2027-01-01T13:20:05Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  655.296348] lab k3s[23497]: time="2027-01-01T13:20:05Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  655.299291] lab k3s[23497]: time="2027-01-01T13:20:05Z" level=info msg="Handling backend connection request [lab]"
+[  655.299453] lab k3s[23497]: time="2027-01-01T13:20:05Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  655.299500] lab k3s[23497]: time="2027-01-01T13:20:05Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  655.461981] lab k3s[23497]: I0101 13:20:05.506434   23497 shared_informer.go:531] "Caches are synced"
+[  655.461981] lab k3s[23497]: I0101 13:20:05.506465   23497 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  655.461981] lab k3s[23497]: I0101 13:20:05.506473   23497 garbagecollector.go:169] "Proceeding to collect garbage"
+[  655.463425] lab k3s[23497]: I0101 13:20:05.506446   23497 shared_informer.go:531] "Caches are synced"
+[  655.471922] lab k3s[23497]: I0101 13:20:05.516473   23497 shared_informer.go:531] "Caches are synced"
+[  655.480810] lab k3s[23497]: I0101 13:20:05.525401   23497 shared_informer.go:531] "Caches are synced"
+[  657.508561] lab k3s[23497]: time="2027-01-01T13:20:07Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  659.180221] lab k3s[23497]: I0101 13:20:09.224785   23497 server.go:177] "Pod update broadcasted" podUID="338e1c58-f3dd-41af-80b3-d26b4cd01d4f" type="MODIFIED"
+[  659.213152] lab k3s[23497]: I0101 13:20:09.257731   23497 controller.go:667] quota admission added evaluator for: endpoints
+[  659.213518] lab k3s[23497]: I0101 13:20:09.258119   23497 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  659.214053] lab k3s[23497]: I0101 13:20:09.258564   23497 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  659.225150] lab k3s[23497]: W0101 13:20:09.269762   23497 handler_proxy.go:100] no RequestInfo found in the context
+[  659.225285] lab k3s[23497]: E0101 13:20:09.269900   23497 controller.go:157] "Unhandled Error" err=<
+[  659.225285] lab k3s[23497]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  659.225285] lab k3s[23497]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  659.225285] lab k3s[23497]:  > logger="UnhandledError"
+[  659.225481] lab k3s[23497]: E0101 13:20:09.270097   23497 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  659.225584] lab k3s[23497]: I0101 13:20:09.270193   23497 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  659.725972] lab k3s[23497]: E0101 13:20:09.770523   23497 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  660.726748] lab k3s[23497]: E0101 13:20:10.771313   23497 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  662.727213] lab k3s[23497]: E0101 13:20:12.771776   23497 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  666.728538] lab k3s[23497]: E0101 13:20:16.772987   23497 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  674.729301] lab k3s[23497]: E0101 13:20:24.773873   23497 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  679.185789] lab k3s[23497]: I0101 13:20:29.230368   23497 server.go:177] "Pod update broadcasted" podUID="338e1c58-f3dd-41af-80b3-d26b4cd01d4f" type="MODIFIED"
+[  679.217190] lab k3s[23497]: I0101 13:20:29.261740   23497 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- helm-install-traefik-7s4cd helm
+unable to retrieve container logs for containerd://6f9b1609118029ceff9e7c32086a9dc8deb10fd383b993c79d15d520167f3348

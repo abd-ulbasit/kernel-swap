@@ -1,0 +1,27 @@
+no answer from the disk of the log for 10s, and this goes on without it: 275.79 failed at jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: no answer from the disk for 2m0s | remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already | remount / with discard=async: no answer from the disk, and another command waits for one already | write everything to the disks: still no answer from the disk | remount /mnt/ksdead with nodiscard: still no answer from the disk | remount /mnt/ksdead with discard=async: still no answer from the disk | remount / with discard=async: still no answer from the disk | open /sys/fs/cgroup/user.slice/user-0.slice/session-33.scope/cgroup.procs: no such file or directory
+the swap failed and was taken back: jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: no answer from the disk for 2m0s
+remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already
+remount / with discard=async: no answer from the disk, and another command waits for one already
+write everything to the disks: still no answer from the disk
+remount /mnt/ksdead with nodiscard: still no answer from the disk
+remount /mnt/ksdead with discard=async: still no answer from the disk
+remount / with discard=async: still no answer from the disk
+open /sys/fs/cgroup/user.slice/user-0.slice/session-33.scope/cgroup.procs: no such file or directory
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+cat: /var/lib/kernel-swap-log/log.txt: No such file or directory
+== check
+read pods: open /run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io: no such file or directory
+== k3s
+[    7.986915] lab systemd[1]: Starting k3s.service - Lightweight Kubernetes...
+[    8.765972] lab k3s[761]: time="2027-01-01T12:44:13Z" level=info msg="Starting k3s v1.37.4+k3s1 (75430119)"
+[    8.769209] lab k3s[761]: time="2027-01-01T12:44:13Z" level=info msg="Configuring sqlite3 database connection pooling: maxIdle=20, maxOpen=0, maxLifetime=0s, maxIdleTime=2m0s"
+[    8.769692] lab k3s[761]: time="2027-01-01T12:44:13Z" level=info msg="Kine built with sqlite from github.com/mattn/go-sqlite3 version 3.54.1"
+[    8.769692] lab k3s[761]: time="2027-01-01T12:44:13Z" level=info msg="Configuring database table schema and indexes, this may take a moment..."
+[    8.770109] lab k3s[761]: time="2027-01-01T12:44:13Z" level=info msg="Database tables and indexes are up to date"
+[    8.770109] lab k3s[761]: time="2027-01-01T12:44:13Z" level=info msg="Running startup VACUUM to reclaim disk space, this may take a moment..."
+[    9.041346] lab k3s[761]: time="2027-01-01T12:44:14Z" level=info msg="Startup VACUUM completed successfully"
+[    9.050485] lab k3s[761]: time="2027-01-01T12:44:14Z" level=info msg="Kine available at unix://kine.sock"
+[    9.050485] lab k3s[761]: time="2027-01-01T12:44:14Z" level=info msg="Opening etcd client connection with endpoints [unix://kine.sock]"
+[    9.071220] lab k3s[761]: time="2027-01-01T12:44:14Z" level=info msg="Reconciling bootstrap data between datastore and disk"

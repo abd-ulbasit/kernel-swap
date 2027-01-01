@@ -29,8 +29,14 @@ type Real struct {
 	Env   []string
 }
 
+// dying is how long a command may take to end after it was killed.
+const dying = 30 * time.Second
+
 // pipeWait is how long output may stay open after the command itself has ended.
 const pipeWait = time.Second
+
+// runIt is a variable because no test can make a process that cannot be killed.
+var runIt = (*exec.Cmd).Run
 
 type limitKey struct{}
 
@@ -39,8 +45,14 @@ func WithLimit(ctx context.Context, limit time.Duration) context.Context {
 	return context.WithValue(ctx, limitKey{}, limit)
 }
 
+// LimitIn is the limit that WithLimit gave, 0 if none.
+func LimitIn(ctx context.Context) time.Duration {
+	own, _ := ctx.Value(limitKey{}).(time.Duration)
+	return own
+}
+
 func (r Real) limit(ctx context.Context) time.Duration {
-	if own, ok := ctx.Value(limitKey{}).(time.Duration); ok {
+	if own := LimitIn(ctx); own != 0 {
 		return own
 	}
 	if r.Limit == 0 {
@@ -68,7 +80,10 @@ func (r Real) Run(ctx context.Context, stdin []byte, name string, args ...string
 	cmd.Cancel = func() error { return killGroup(cmd) }
 	cmd.WaitDelay = pipeWait
 
-	err := cmd.Run()
+	err, ended := wait(ctx, cmd)
+	if !ended {
+		return nil, describe(ctx, nil, errors.New("it cannot be killed, so it waits for a disk"), strings.Join(append([]string{name}, args...), " "), last.lines())
+	}
 	if err == nil {
 		return stdout.Bytes(), nil
 	}
@@ -76,7 +91,25 @@ func (r Real) Run(ctx context.Context, stdin []byte, name string, args ...string
 	if errors.Is(err, exec.ErrWaitDelay) {
 		killGroup(cmd)
 	}
-	return stdout.Bytes(), describe(ctx, cmd, err, last.lines())
+	return stdout.Bytes(), describe(ctx, cmd.ProcessState, err, strings.Join(cmd.Args, " "), last.lines())
+}
+
+// wait does not wait for ever: a process that waits for a dead disk does not even end by kill -9. It is
+// left behind then, and its output with it: it may still write there.
+func wait(ctx context.Context, cmd *exec.Cmd) (err error, ended bool) {
+	done, run := make(chan error, 1), runIt
+	go func() { done <- run(cmd) }()
+	select {
+	case err = <-done:
+		return err, true
+	case <-ctx.Done(): // now it is killed
+	}
+	select {
+	case err = <-done:
+		return err, true
+	case <-time.After(dying):
+		return nil, false
+	}
 }
 
 // setEnv is needed because exec looks a name up in our own PATH, not in the command's.
@@ -109,15 +142,14 @@ func killGroup(cmd *exec.Cmd) error {
 	return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 }
 
-func describe(ctx context.Context, cmd *exec.Cmd, err error, output string) error {
-	code := -1 // not started, or ended by a signal
-	if cmd.ProcessState != nil {
-		code = cmd.ProcessState.ExitCode()
+func describe(ctx context.Context, state *os.ProcessState, err error, line, output string) error {
+	code := -1 // not started, ended by a signal, or still there
+	if state != nil {
+		code = state.ExitCode()
 	}
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		err = fmt.Errorf("stopped: %w (%v)", ctxErr, err)
 	}
-	line := strings.Join(cmd.Args, " ")
 	return fmt.Errorf("run %s: exit code %d: %w\n%s", line, code, err, output)
 }
 

@@ -1,0 +1,123 @@
+== log
+47.32 step check
+47.84 step note
+47.84 step weights
+48.24 step images
+48.25 step load
+48.81 step begin-work
+48.82 step stop-k3s
+51.46 step hold
+51.48 step reread
+51.87 step facts
+52.07 step save
+53.21 step seal
+329.49 step jump
+330.81 a swap was killed before the jump
+330.81 step undo-load
+330.82 step undo-plan
+330.84 step undo-save
+331.03 step undo-hold
+331.04 step discard
+331.05 step delete
+331.08 delete failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== check
+kube-system/local-path-provisioner-664f797bc8-656f6: will survive
+kube-system/metrics-server-fdd869fcd-8ndkm: will survive
+kube-system/svclb-traefik-67b3947a-npjdv: will survive
+kube-system/traefik-64f5b59bf6-rsx5h: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  340.074221] lab k3s[19805]: time="2027-01-01T14:56:40Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  340.074221] lab k3s[19805]: time="2027-01-01T14:56:40Z" level=info msg="Stopped tunnel to 127.0.0.1:6443"
+[  340.074440] lab k3s[19805]: time="2027-01-01T14:56:40Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  340.076570] lab k3s[19805]: time="2027-01-01T14:56:40Z" level=info msg="Handling backend connection request [lab]"
+[  340.076933] lab k3s[19805]: time="2027-01-01T14:56:40Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  340.076933] lab k3s[19805]: time="2027-01-01T14:56:40Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  340.217203] lab k3s[19805]: I0101 14:56:40.256000   19805 shared_informer.go:531] "Caches are synced"
+[  340.221781] lab k3s[19805]: I0101 14:56:40.260612   19805 shared_informer.go:531] "Caches are synced"
+[  340.221781] lab k3s[19805]: I0101 14:56:40.260641   19805 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  340.221781] lab k3s[19805]: I0101 14:56:40.260647   19805 garbagecollector.go:169] "Proceeding to collect garbage"
+[  340.243235] lab k3s[19805]: I0101 14:56:40.282015   19805 shared_informer.go:531] "Caches are synced"
+[  340.268533] lab k3s[19805]: I0101 14:56:40.307317   19805 shared_informer.go:531] "Caches are synced"
+[  344.204168] lab k3s[19805]: I0101 14:56:44.242778   19805 server.go:177] "Pod update broadcasted" podUID="d4b7d0fb-828e-454c-8024-ae176959c3f0" type="MODIFIED"
+[  344.233812] lab k3s[19805]: I0101 14:56:44.272645   19805 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  344.236863] lab k3s[19805]: I0101 14:56:44.274286   19805 controller.go:667] quota admission added evaluator for: endpoints
+[  344.237035] lab k3s[19805]: I0101 14:56:44.275805   19805 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  344.243196] lab k3s[19805]: W0101 14:56:44.282043   19805 handler_proxy.go:100] no RequestInfo found in the context
+[  344.243442] lab k3s[19805]: E0101 14:56:44.282289   19805 controller.go:157] "Unhandled Error" err=<
+[  344.243442] lab k3s[19805]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  344.243442] lab k3s[19805]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  344.243442] lab k3s[19805]:  > logger="UnhandledError"
+[  344.243643] lab k3s[19805]: E0101 14:56:44.282497   19805 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  344.243724] lab k3s[19805]: I0101 14:56:44.282590   19805 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  344.744108] lab k3s[19805]: E0101 14:56:44.782862   19805 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  345.744768] lab k3s[19805]: E0101 14:56:45.783543   19805 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  347.746251] lab k3s[19805]: E0101 14:56:47.785039   19805 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  351.747086] lab k3s[19805]: E0101 14:56:51.785631   19805 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  359.748443] lab k3s[19805]: E0101 14:56:59.787239   19805 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  366.210724] lab k3s[19805]: I0101 14:57:06.249510   19805 server.go:177] "Pod update broadcasted" podUID="d4b7d0fb-828e-454c-8024-ae176959c3f0" type="MODIFIED"
+[  366.239798] lab k3s[19805]: I0101 14:57:06.278638   19805 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- memory-f59d5d4f5-zmszn holder
+ready
+-- memory-f59d5d4f5-zmszn neighbor
+line 372
+line 373
+line 374
+line 375
+line 376
+-- podinfo-554975f6b5-4d9lw podinfo
+{"level":"info","ts":"2027-01-01T14:39:33.117Z","caller":"app/app.go:170","msg":"loaded the JWT signing key","mode":"hmac","algorithm":"HS256","demo":true}
+{"level":"info","ts":"2027-01-01T14:39:33.117Z","caller":"grpc/server.go:205","msg":"Starting gRPC Server","addr":"[::]:9999","tls":false,"spiffe":false}
+{"level":"info","ts":"2027-01-01T14:39:33.125Z","caller":"http/artifact.go:111","msg":"Artifact loaded","path":"./kustomize","digest":"sha256:10c0e5495daf610b9eb2ca4a18a119dccf4d42fa928f6fc96c441bbdc3f98e4e","size":1115}
+{"level":"info","ts":"2027-01-01T14:39:33.135Z","caller":"http/server.go:337","msg":"Starting HTTP Server.","addr":":9898"}
+{"level":"info","ts":"2027-01-01T14:50:50.038Z","caller":"signals/shutdown.go:62","msg":"Shutting down servers","drain":3,"timeout":5}
+-- postgres-0 postgres
+2027-01-01 14:50:50.043 UTC [1] LOG:  background worker "logical replication launcher" (PID 21) exited with exit code 1
+2027-01-01 14:50:50.047 UTC [16] LOG:  shutting down
+2027-01-01 14:50:50.052 UTC [16] LOG:  checkpoint starting: shutdown fast
+2027-01-01 14:50:50.165 UTC [16] LOG:  checkpoint complete: shutdown fast: wrote 162 buffers (1.0%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.022 s, sync=0.073 s, total=0.118 s; sync files=31, longest=0.006 s, average=0.003 s; distance=2311 kB, estimate=3623 kB; lsn=0/02A91680, redo lsn=0/02A91680
+2027-01-01 14:50:50.195 UTC [1] LOG:  database system is shut down
+-- valkey-6b9bb94d47-fvg9b valkey
+1:M 01 Jan 2027 14:50:50.009 * User requested shutdown...
+1:M 01 Jan 2027 14:50:50.009 * Saving the final RDB snapshot before exiting.
+1:M 01 Jan 2027 14:50:50.019 * DB saved on disk
+1:M 01 Jan 2027 14:50:50.019 * Module lua unloaded
+1:M 01 Jan 2027 14:50:50.019 # Valkey is now ready to exit, bye bye...
+-- coredns-7bdb69d5b6-lrknx coredns
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[INFO] SIGTERM: Shutting down servers then terminating
+-- helm-install-traefik-f9dtl helm
+unable to retrieve container logs for containerd://b0372df181769b5611257398054dc50038c710c1364decd6be2977b33b9b6ebe-- local-path-provisioner-664f797bc8-656f6 local-path-provisioner
+time="2027-01-01T14:39:34Z" level=info msg="Health server started on :8080"
+I0101 14:39:34.293906       1 controller.go:862] "Starting provisioner controller" component="rancher.io/local-path_local-path-provisioner-664f797bc8-656f6_45a51009-6ed0-478e-918d-1d1e86c83183"
+I0101 14:39:34.396749       1 controller.go:913] "Started provisioner controller" component="rancher.io/local-path_local-path-provisioner-664f797bc8-656f6_45a51009-6ed0-478e-918d-1d1e86c83183"
+I0101 14:50:50.012472       1 main.go:75] Receive terminated to exit
+time="2027-01-01T14:50:50Z" level=info msg="stop watching config file"
+-- metrics-server-fdd869fcd-8ndkm metrics-server
+I0101 14:50:49.946991       1 secure_serving.go:262] Stopped listening on [::]:10250
+I0101 14:50:49.947111       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::client-ca-file"
+I0101 14:50:49.947392       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::requestheader-client-ca-file"
+I0101 14:50:49.947425       1 requestheader_controller.go:194] Shutting down RequestHeaderAuthRequestController
+I0101 14:50:49.947583       1 dynamic_serving_content.go:149] "Shutting down controller" name="serving-cert::/tmp/apiserver.crt::/tmp/apiserver.key"
+-- svclb-traefik-67b3947a-npjdv lb-tcp-443
++ iptables -t nat -I POSTROUTING -d 10.43.127.39/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+/usr/bin/entry: line 90: can't open /pause: Interrupted system call
++ exit
+-- svclb-traefik-67b3947a-npjdv lb-tcp-80
++ iptables -t nat -I POSTROUTING -d 10.43.127.39/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+/usr/bin/entry: line 90: can't open /pause: Interrupted system call
++ exit
+-- traefik-64f5b59bf6-rsx5h traefik
+[90m2027-01-01T14:49:34Z[0m [33mWRN[0m [1mA new release of Traefik has been found: 3.8.3. Please consider updating.[0m
+[90m2027-01-01T14:50:49Z[0m [32mINF[0m [1mI have to go...[0m
+[90m2027-01-01T14:50:49Z[0m [32mINF[0m [1mStopping server gracefully[0m
+[90m2027-01-01T14:50:50Z[0m [32mINF[0m [1mWaiting 5s for incoming requests to cease[0m [36mentryPointName=[0mwebsecure
+[90m2027-01-01T14:50:50Z[0m [32mINF[0m [1mWaiting 5s for incoming requests to cease[0m [36mentryPointName=[0mweb

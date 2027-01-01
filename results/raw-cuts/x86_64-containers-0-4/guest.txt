@@ -1,0 +1,75 @@
+100.56 step check
+100.90 step note
+100.90 step weights
+101.17 step images
+101.17 step load
+101.38 step begin-work
+101.38 step stop-k3s
+103.97 step hold
+103.98 step reread
+104.27 step facts
+104.42 step save
+105.40 step seal
+106.86 step jump
+5.73 step early-hold
+5.96 step boot-hold
+5.98 step read-plan
+6.48 step mark-used
+6.48 step modules
+6.55 step settings
+6.56 step state
+6.57 step flannel
+6.57 step mounts
+6.66 step tmpfs
+6.69 step binds
+6.69 step network
+7.11 step forwarding
+7.11 step iptables
+7.18 step conntrack
+7.19 step sandboxes
+7.52 step pod-settings
+6.00 step read-plan
+6.01 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+6.02 step delete
+6.09 step open
+6.46 step discard
+41.45 step check
+41.81 step note
+41.82 step weights
+42.08 step images
+42.08 step load
+42.30 step begin-work
+42.30 step stop-k3s
+44.97 step hold
+44.99 step reread
+45.28 step facts
+45.43 step save
+46.90 step seal
+47.36 step jump
+5.76 step early-hold
+6.80 step boot-hold
+6.82 step read-plan
+7.31 step mark-used
+7.31 step modules
+7.39 step settings
+7.40 step state
+7.40 step flannel
+7.41 step mounts
+7.50 step tmpfs
+7.52 step binds
+7.53 step network
+7.95 step forwarding
+7.95 step iptables
+8.02 step conntrack
+8.04 step sandboxes
+8.37 step pod-settings
+8.47 step containers
+6.91 step read-plan
+6.92 nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+6.92 step delete
+6.98 step open
+7.32 step discard
+[    5.765994] lab systemd[1]: kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap skipped, unmet condition check ConditionKernelCommandLine=kernelswap.id
+[    6.842432] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[    6.926649] lab kernel-swap[643]: nothing to restore: open the plan in /var/lib/kernel-swap: the kernel command line has no ID
+[    7.030962] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

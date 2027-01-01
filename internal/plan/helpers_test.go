@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -56,7 +57,7 @@ func images(t testing.TB) string {
 func sealed(t testing.TB) string {
 	t.Helper()
 	dir := images(t)
-	if err := Seal(dir, newPlan()); err != nil {
+	if err := Seal(context.Background(), dir, newPlan(), func() {}); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -69,6 +70,7 @@ func open(dir string) (*Plan, error) { return Open(dir, cmdline, kernel) }
 type record struct {
 	steps  []string
 	stopAt int
+	after  func(n int) // called after each step, counted from 0
 }
 
 type crash struct{}
@@ -81,6 +83,9 @@ func spy(t *testing.T, root string, stopAt int) *record {
 	step := func(op, path string, err error) error {
 		rel, _ := filepath.Rel(root, path)
 		r.steps = append(r.steps, op+" "+filepath.ToSlash(rel))
+		if r.after != nil {
+			r.after(len(r.steps) - 1)
+		}
 		if len(r.steps) == r.stopAt {
 			panic(crash{})
 		}

@@ -15,8 +15,13 @@ import (
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
 )
 
-// errorMark holds the write error that stopped a swap. It is in /run, so it ends with this kernel.
+// errorMark holds the write error that stopped a swap. It is in /run, so it ends with this kernel. It is
+// there from the first write on and goes when all went well: kill -9 can come at any moment, and then
+// nobody would write down what the disks said, or that they said nothing.
 const errorMark = "/run/kernel-swap/write-error"
+
+// unheard is what it says meanwhile.
+const unheard = "the program was ended while it wrote to the disks, so nobody heard what they said"
 
 const writing = "write everything to the disks"
 
@@ -39,11 +44,17 @@ func Unwritten(root string) string {
 
 // writeMost begins the first write, and waits only a little for it.
 func (m *maker) writeMost() error {
+	if old := Unwritten(m.root); old != "" {
+		return errors.New("an earlier swap met a disk that failed: " + old)
+	}
+	if err := m.note(unheard); err != nil {
+		return err
+	}
 	m.undo = append(m.undo, m.gather)
 	m.first = m.start(writing, m.write)
 	select {
 	case <-m.first.done:
-		return m.end(m.ctx, m.first)
+		return m.end(m.first)
 	case <-time.After(headStart):
 		return nil // once all others are frozen, it comes to an end
 	}
@@ -51,14 +62,14 @@ func (m *maker) writeMost() error {
 
 // endMost waits for the first write. What it says counts: the kernel tells an error only once, so the
 // second write would know nothing of it.
-func (m *maker) endMost() error { return m.end(m.ctx, m.first) }
+func (m *maker) endMost() error { return m.end(m.first) }
 
 // writeRest writes what came since, now that nobody adds to it.
-func (m *maker) writeRest() error { return m.end(m.ctx, m.start(writing, m.write)) }
+func (m *maker) writeRest() error { return m.end(m.start(writing, m.write)) }
 
 // write writes out every file system on a disk, one by one. "sync" without a name does all of them at
 // once, but never says that a write failed.
-func (m *maker) write() error {
+func (m *maker) write(ctx context.Context, j *job) error {
 	mounts, err := m.mounts()
 	if err != nil {
 		return err
@@ -74,8 +85,9 @@ func (m *maker) write() error {
 			continue
 		}
 		done[mount.Device] = true
+		j.waitsFor(m.disk(mount))
 		// A cancel waits for it: a sync that is killed may take the only word of an error with it.
-		if _, err := m.r.Run(context.WithoutCancel(m.ctx), nil, "sync", "-f", mount.Target); err != nil {
+		if _, err := m.r.Run(context.WithoutCancel(ctx), nil, "sync", "-f", mount.Target); err != nil {
 			err = fmt.Errorf("write everything on %s to the disk: %w", mount.Target, err)
 			return errors.Join(err, m.remember(err))
 		}
@@ -137,11 +149,25 @@ func deviceOf(fdinfo, mountinfo string) (string, error) {
 }
 
 func (m *maker) remember(err error) error {
+	m.lost.Store(true)
+	return m.note(err.Error())
+}
+
+// forget is for when every disk said that it took everything.
+func (m *maker) forget() error {
+	err := os.Remove(m.path(errorMark))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+func (m *maker) note(words string) error {
 	file := m.path(errorMark)
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(file, []byte(err.Error()), 0o600)
+	return os.WriteFile(file, []byte(words), 0o600)
 }
 
 // onDisk: a file system that is written to a disk of this machine. One that a program serves would

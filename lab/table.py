@@ -1,16 +1,20 @@
 # Writes the result tables into a document from the CSV files, each between "<!-- NAME -->" and "<!-- end -->". So no number is typed by hand.
 # NAME: table (one program), k3s and short (the whole command on a k3s node), rule (may a swap be called quicker?), cuts (power cuts), bad (every run that was not good).
 # k3s, short and cuts show the runs of one version of the tool, VERSION. k3s_earlier and cuts_earlier show all others, each version in rows of its own, so no run disappears and no number mixes versions or processors.
+# k3s_repaired and cuts_repaired: the same for REPAIRED, which was measured in a small series after that. prepare_cut: power cuts right after "prepare". dead: a disk that stops answering. Both compare the two.
 # usage: table.py <document> [check]
 # check: fail if the document is not up to date
 import collections, csv, functools, json, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 VERSION = "9f3f9d8"
+REPAIRED = "790d4f6"
 MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
 WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", **{"busy-reboot": "reboot while eight programs write to the disk", "busy-kexec": "`kexec` while eight programs write to the disk"}, **{"busy-after": "**swap** while eight programs write to the disk, right after a change without load", "busy": "**swap** while eight programs write to the disk, others: first on the machine, or after a run under load"}, kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed", full="one pod cannot be saved: the disk is full")
 def rows(name):
     with open(os.path.join(R, name), newline="") as h: return list(csv.DictReader(h))
-def chosen(name, earlier): return [r for r in rows(name) if (r["version"] != VERSION) == earlier]
+def chosen(name, which):
+    "which: False, the runs of VERSION. True, those of all versions before it. Or the name of one version"
+    return [r for r in rows(name) if (r["version"] not in (VERSION, REPAIRED) if which is True else r["version"] == (which or VERSION))]
 def grouped(rs, key):
     g = collections.OrderedDict()
     for r in rs: g.setdefault(key(r), []).append(r)
@@ -34,8 +38,8 @@ def arch(r): return r["run"].split("-")[0]
 def order(rs):
     "the versions as they came into the CSV, and in each one x86 first"
     seen = list(dict.fromkeys(r["version"] for r in rs)); return lambda r: (seen.index(r["version"]), arch(r) != "x86_64")
-def lead(r, earlier): return f"| {r['version'] if r['version'] == 'earlier' else '`' + r['version'] + '`'} " if earlier else ""
-def header(names, earlier): names = ["Version"] * earlier + names; return ["| " + " | ".join(names) + " |", "|---" * len(names) + "|"]
+def lead(r, earlier): return "" if earlier is not True else f"| {r['version'] if r['version'] == 'earlier' else '`' + r['version'] + '`'} "
+def header(names, earlier): names = ["Version"] * (earlier is True) + names; return ["| " + " | ".join(names) + " |", "|---" * len(names) + "|"]
 def kind(r): return re.match("[^-]*-(busy-reboot|busy-kexec|[^-]*)", r["run"])[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
 def way(r): return "busy-after" if kind(r) == "busy" and (b := before(r)) and kind(dict(run=b)) in ("swap", "reboot", "kexec") else kind(r)
 def load(path):
@@ -67,6 +71,7 @@ def k3s(ways=WAYS, earlier=False):
         out.append(lead(rs[0], earlier) + f"| {cpu} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(pods) + ' of 9' if ok else ''} | {held(ok)} | {refused(rs)} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def k3s_earlier(): return k3s(earlier=True)
+def k3s_repaired(): return k3s(earlier=REPAIRED)
 NEVER = float("inf")
 def word(swaps, others):
     "the rule of docs/FINAL-SERIES.md: how many swaps were below the quickest of the others, and what may be said"
@@ -89,14 +94,30 @@ def bad():
             if r["result"] != "ok": out.append(f"| [{r['run']}](../results/{raw}/{r['run']}) | {r['result'].replace('|', '/')[:300]} |")
     return "\n".join(out)
 def cuts_earlier(): return cuts(True)
+def cuts_repaired(): return cuts(REPAIRED)
 def cuts(earlier=False):
     out = header(["Processor", "The power goes at step", "Delay (s)", "Good runs", "Confirmed writes, all kept", "All pods ready after (s)"], earlier); rs = chosen("cuts.csv", earlier); rs.sort(key=order(rs))
     for (_, cpu, step, delay), rs in grouped(rs, lambda r: (r["version"], arch(r), r["step"], r["delay_s"])):
         ok = good(rs); kind, _, at = step.partition("-"); step = f"none: `kill -9` of the tool at `{at}`" if kind == "killed" else f"none: CRIU is killed at `{at}`, so one pod cannot be restored" if kind == "failed" else f"`{at}`, after the database wrote on for a while" if kind == "wrote" else "`after`: a finished swap" if step == "after" else f"`{step}`"; n = sorted(int(r["commits"]) for r in ok)
         out.append(lead(rs[0], earlier) + f"| {cpu} | {step} | {delay} | {len(ok)} of {len(rs)} | {'' if not n else n[0] if n[0] == n[-1] else f'{n[0]} to {n[-1]}'} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
+def who(r): return "repaired" if r["version"] in ("this", REPAIRED) else "old"
+def prepare_cut():
+    out = header(["Version", "The power goes", "First cut of a machine: lost", "Later cuts: lost"], False); when = dict(later="8 s after `prepare`", now="at once", again="at once, after a second `prepare`")
+    def lost(rs):
+        n = sum(r["result"].startswith("lost") for r in rs); none = sum(not r["result"].startswith("lost") and r["result"] != "whole" for r in rs); silent = sum(r["silent"] == "once" for r in rs)
+        return f"{n} of {len(rs)}" + f", {none} without an answer" * (none > 0) + f", {silent} silent at first" * (silent > 0) if rs else ""
+    rs = sorted(rows("prepare-cut.csv"), key=lambda r: (who(r) != "old", list(when).index(r["kind"])))
+    for (v, k), rs in grouped(rs, lambda r: (who(r), r["kind"])): out.append(f"| {v} | {when[k]} | {lost([r for r in rs if r['n'] == '1'])} | {lost([r for r in rs if r['n'] != '1'])} |")
+    return "\n".join(out)
+def dead():
+    out = header(["Version", "The disk", "Good runs", "The pods stood still for (s)", "The disk was away for (s)", "Connections that Go ended after 150 s", "Other connections lost"], False); what = dict(dead="stops answering at", slow="answers every 90 s, at")
+    for (v, w, s), rs in grouped(sorted(rows("dead.csv"), key=lambda r: who(r) != "old"), lambda r: (who(r), r["what"], r["step"])):
+        def many(k): n, runs = sum(len(r[k].split()) for r in rs), sum(bool(r[k]) for r in rs); return f"{n} in {runs} run{'s' * (runs > 1)}" if n else "0"
+        out.append(f"| {v} | {f'{what[w]} `{s}`' if w else 'never began'} | {len(good(rs))} of {len(rs)} | {span(rs, 'stood_s')} | {span(rs, 'dead_s')} | {many('gave_up')} | {many('lost')} |")
+    return "\n".join(out)
 def fill(old):
-    new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|short|rule|bad|cuts|cuts_earlier) -->\n).*?(<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + "\n" + m[3], old)
+    new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|k3s_repaired|short|rule|bad|cuts|cuts_earlier|cuts_repaired|prepare_cut|dead) -->\n).*?(<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + "\n" + m[3], old)
     if n == 0: sys.exit("the document has no table mark")
     return new
 if __name__ == "__main__":

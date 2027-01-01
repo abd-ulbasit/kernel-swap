@@ -138,6 +138,8 @@ On the ARM machine an older version also jumped with a full disk. There the rest
 
 **What the tool does now:** the last thing before the jump is to ask each disk for room that the way back or a container can write to. The config of the container says which volumes and hostPaths those are. If there is not enough, the pods wake up and go on. The lab now keeps the tool waiting until the disk is full, so this cannot be a matter of luck any more.
 
+**Changed since, in the repaired version:** the 256 MB that the tool itself needs are asked only of the disks that it writes to, and before the pods are paused ([known faults](KNOWN-FAULTS.md)).
+
 ## A swap under load can wait a minute for the disk
 
 1 January 2027. Eight programs each write 100 MB past the cache, again and again, and then write and delete a file of 20 MB ([busy.sh](../lab/guest/busy.sh)). Most swaps beside them are as quick as without. Some refused new clients for 52 to 87 s, longer than a reboot.
@@ -159,6 +161,26 @@ All nine swaps that were the first under load on their machine *and* began in 7.
 
 **Not known:** why 7.3.11 is slow the first time. Not tried: to ask once for the whole file system instead of once for each file.
 
+**Seven more with the repaired version** fit the table. The one that was the first on its machine and began in 7.3.11 spent 58.5 s in `seal`, and new clients were refused for 75.7 s. The other six spent 5.9 to 14.0 s there ([RESULTS.md](RESULTS.md#the-repaired-version)).
+
+## In a pause of more than 135 s, Go can end its connections
+
+1 January 2027. When the disk with the images stops answering, the pods stand still for about 140 to 150 s and then go on. In the first tries one connection broke each time, once to `podinfo` and once through Traefik, and the others lived on. Both programs are written in Go.
+
+**Cause:** Go asks a silent client after 15 s and then every 15 s, and the kernel ends the connection when nine questions had no answer ([source](https://github.com/golang/go/blob/go1.26.2/src/net/dial.go#L17-L27)). That is after 150 s. The network is closed while the pods stand still, so no answer can arrive. The kernel counts such ends (`TCPAbortOnTimeout`), and the count went up in the pod whose connection broke ([timeouts.sh](../lab/k3s/timeouts.sh), [raw](../results/raw/dead-try-4)). When an answer is still on its way, Linux does not ask these questions, so some connections to the same pod lived on.
+
+**What it means:** a swap that keeps the network closed for more than about 135 s can cost connections of Go programs, whatever the reason for the wait.
+
+## CRIU killed by hand leaves connections behind in a special mode
+
+1 January 2027. To save an open connection, CRIU puts it into a repair mode of the kernel and takes that back at the end. In one run the lab killed CRIU with `kill -9` between the two. CRIU was inside both containers of one pod, `holder` and `neighbor`. Both logs say "Turning repair on" for the connections, four and two, and never "off". Afterwards `holder` was still the same container, but its open connection to the client broke, 1.7 s after the last answer on it. `neighbor` was a new container: it had ended, and Kubernetes had started it again.
+
+Why `neighbor` ended is not known. It ends itself when a connection to `holder` breaks, and the connections of both were in that mode. Or CRIU was just working in it.
+
+In the two older runs of this kind CRIU was inside `neighbor`, and `neighbor` died. That makes six runs in which CRIU was surely killed while it saved. The very first try, *aarch64-fail-save-1*, is not among them, because the lab did not write down then whether it had killed anything. In the three bad ones a log of CRIU ends inside a program. In the other three nothing was lost, and their logs were not kept, so where CRIU was there is not known.
+
+**Likely, by reading the kernel and not proven:** a program that writes to a connection in repair mode gets an error and closes it without a word to the other side.
+
 ## A power cut right after `prepare`
 
 Seven runs of the final series were lost because a power cut had taken the tool from the disk ([RESULTS.md](RESULTS.md#runs-that-were-not-good)). To see why, the same was done again on 1 January 2027, beside the series: remove the tool, install it, run `prepare`, wait 8 s, kill the virtual machine, start it again. The tool is the measured version. The scripts are on the branch [probe-prepare](https://github.com/abd-ulbasit/kernel-swap/tree/probe-prepare/lab/k3s), the raw texts [here](../results/raw/prepare-cut).
@@ -173,6 +195,8 @@ Seven runs of the final series were lost because a power cut had taken the tool 
 Why it is rarer soon after a boot, and so rare in the fifth probe, is not known. A guess: programs that start then make the whole file system safe more often. Where the script also looked at the lab's copy of the program in `/usr/local/bin`, 17 times, it was gone in the same 5 cuts. The tool's own copy below `/usr/local/libexec` was there all 18 times it was looked for. `prepare` makes the content of each file safe, but not its final name, nor the links that `systemctl enable` makes. The program in `/usr/local/bin` is copied by the lab, without a `sync`. All counts come from [count.py](../results/raw/prepare-cut/count.py).
 
 **A half-installed tool did not lock the machine.** Six such states were made by hand, each followed by a cut: the program missing, the program empty, only one unit enabled, both units empty, the addition for k3s empty, and all of them empty. Each time SSH answered 9 s after the start of the kernel, k3s started, and all nine pods were ready as new ones after 38 to 45 s ([raw](../results/raw/prepare-cut/half-installed.txt), [run 53113698115](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53113698115)).
+
+**Repaired since.** `prepare` now makes everything it wrote safe before it says that it ended well. In the same kind of test the repaired version lost nothing in 120 cuts, and the old one its units in 48 of 48 ([RESULTS.md](RESULTS.md#a-power-cut-right-after-prepare-old-against-repaired)). The guess above fits: there every machine had been up for two minutes before each cut.
 
 **QEMU did not start:** in the [second](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53111249191) and [fourth probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53112941541) this happened after the first cut on all 8 machines, and after two later cuts. The script had started it about 20 ms after the kill. It happened where the tool was not touched too, and the next start always worked. In the [third probe](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53112028025), which waits until the old process is gone, it never happened. So that is the lab.
 

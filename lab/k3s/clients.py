@@ -5,13 +5,14 @@
 import base64, hashlib, hmac, json, os, re, socket, struct, sys, threading, time
 WEB = os.environ.get("WEB", "192.168.127.3:80")                       # the node's second address, see node.sh
 PORTS = dict(memory=31300, podinfo=31198, valkey=31379, postgres=31432); T0 = time.time(); now = lambda: round(time.time() - T0, 3)
+PATIENCE = float(os.environ.get("PATIENCE", 150))        # s without an answer, then a held connection counts as lost. See dead.sh for the reason to change it
 def connect(host, port, wait):
     s = socket.create_connection((host, port), timeout=min(wait / 2, 10))       # so a new connection of hello() gets 1 s, then the next one tries
     s.settimeout(wait); s.setsockopt(6, 1, 1); return s, s.makefile("rb")
 def need(b):
     if not b: raise EOFError("connection closed")
     return b
-def http(host, wait=150):
+def http(host, wait=PATIENCE):
     s, f = connect(host, PORTS["podinfo"], wait)
     def ask():
         s.sendall(b"GET /metrics HTTP/1.1\r\nHost: x\r\n\r\n"); need(f.readline()); size, chunked = 0, False
@@ -25,13 +26,13 @@ def http(host, wait=150):
         else: body = f.read(size)
         return int(float(re.search(rb'promhttp_metric_handler_requests_total\{code="200"\} (\S+)', body)[1])), "-"
     return ask
-def valkey(host, wait=150):
+def valkey(host, wait=PATIENCE):
     s, f = connect(host, PORTS["valkey"], wait)
     def ask():
         s.sendall(b"INCR lab\r\nINFO server\r\n"); n = int(need(f.readline())[1:]); info = f.read(int(need(f.readline())[1:]) + 2)
         return n, re.search(rb"run_id:(\w+)", info)[1].decode()
     return ask
-def postgres(host, wait=150, bare=False):
+def postgres(host, wait=PATIENCE, bare=False):
     s, f = connect(host, PORTS["postgres"], wait)
     def msg(): t = need(f.read(1)); return t, f.read(struct.unpack(">i", f.read(4))[0] - 4)
     def send(t, d): s.sendall(t + struct.pack(">i", len(d) + 4) + d)
@@ -56,13 +57,13 @@ def postgres(host, wait=150, bare=False):
     q("begin"); q("create temp table lab(i int)")                  # an open transaction: it exists only in this one server process
     def ask(): q("insert into lab values (1)"); n, i = q("select count(*)||' '||pg_backend_pid()||'@'||pg_postmaster_start_time()::text from lab")[0].split(" ", 1); return int(n), i
     return ask
-def memory(host, wait=150):
+def memory(host, wait=PATIENCE):
     s, f = connect(host, PORTS["memory"], wait)
     def line(m): s.sendall(m); return need(f.readline()).decode().split()
     def ask(): r = line(b"x\n"); return int(r[0]), r[1] + "@" + r[2]
     ask.check = lambda: line(b"crc\n")[5]                         # reads all of the pod's memory and compares its checksum
     return ask
-def push(_, wait=150):
+def push(_, wait=PATIENCE):
     host, port = WEB.split(":"); s, f = connect(host, int(port), wait); s.sendall(b"GET /push HTTP/1.1\r\nHost: x\r\n\r\n"); status = need(f.readline())
     if b" 200 " not in status: raise RuntimeError(status.decode(errors="replace").strip())
     while need(f.readline()) != b"\r\n": pass

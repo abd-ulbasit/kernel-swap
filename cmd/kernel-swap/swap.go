@@ -92,7 +92,7 @@ func disarm(m machine) func(context.Context) error {
 		begin(m, "undo-load")
 		unload := safely(func() error { return m.UnloadKernel(ctx) })
 		begin(m, "undo-plan")
-		discard := safely(m.DiscardPlan)
+		discard := safely(func() error { return m.DiscardPlan(unload != nil) })
 		if unload != nil && discard != nil {
 			return fmt.Errorf("%w: %w", errStuck, errors.Join(unload, discard))
 		}
@@ -144,12 +144,12 @@ func saveSteps(m machine, first node.Node, p *plan.Plan, out io.Writer) []step {
 		{name: "save",
 			do:   func(ctx context.Context) error { return m.Save(ctx, p.Node) },
 			undo: m.Resume},
-		{name: "seal", do: without(func() error {
-			if err := m.Seal(p); err != nil {
+		{name: "seal", do: func(ctx context.Context) error {
+			if err := m.Seal(ctx, p); err != nil {
 				return err
 			}
-			return m.Room(p.Node) // as late as it can be: other programs still write to the disks
-		})},
+			return m.Room(ctx, p.Node) // as late as it can be: other programs still write to the disks
+		}},
 	}
 }
 

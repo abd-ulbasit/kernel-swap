@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,14 +12,17 @@ import (
 
 // Seal sums and syncs every file below dir, then writes plan.json. The rename is the moment the
 // plan starts to exist. It sets p.Version and p.Files. If it returns an error there is no plan.
-func Seal(dir string, p *Plan) error {
-	if err := seal(dir, p); err != nil {
+//
+// It may wait long for a disk. beat is called whenever it got further. After a cancel it begins nothing
+// new and makes no plan: the pods may run again by then, and their old memory must not come back.
+func Seal(ctx context.Context, dir string, p *Plan, beat func()) error {
+	if err := seal(ctx, dir, p, beat); err != nil {
 		return fmt.Errorf("seal the plan in %s: %w", dir, err)
 	}
 	return nil
 }
 
-func seal(dir string, p *Plan) error {
+func seal(ctx context.Context, dir string, p *Plan, beat func()) error {
 	if !validID(p.ID) {
 		return fmt.Errorf("ID %q is not 32 hex characters", p.ID)
 	}
@@ -32,8 +36,11 @@ func seal(dir string, p *Plan) error {
 			return err
 		}
 	}
-	files, err := sumAndSync(dir)
+	files, err := sumAndSync(ctx, dir, beat)
 	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	p.Version, p.Files = version, files
@@ -41,7 +48,7 @@ func seal(dir string, p *Plan) error {
 	if err != nil {
 		return err
 	}
-	return publish(dir, withChecksum(data))
+	return publish(ctx, dir, withChecksum(data))
 }
 
 func absent(path string) error {
@@ -57,25 +64,32 @@ func absent(path string) error {
 
 // sumAndSync also syncs the folders, because a synced file whose name is lost is lost.
 // The order of these syncs does not matter: plan.json is written only after all of them.
-func sumAndSync(dir string) (map[string]File, error) {
+func sumAndSync(ctx context.Context, dir string, beat func()) (map[string]File, error) {
+	sync := func(path string) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		defer beat()
+		return disk.sync(path)
+	}
 	files := map[string]File{}
 	var folders []string
 	err := walk(dir, func(name, path string) error {
 		if !validName(name) {
 			return fmt.Errorf("file name %q cannot be stored in the plan", name)
 		}
-		f, err := sum(path)
+		f, err := sum(path, beat)
 		if err != nil {
 			return err
 		}
 		files[name] = f
-		return disk.sync(path)
+		return sync(path)
 	}, func(path string) { folders = append(folders, path) })
 	if err != nil {
 		return nil, err
 	}
 	for _, folder := range folders {
-		if err := disk.sync(folder); err != nil {
+		if err := sync(folder); err != nil {
 			return nil, err
 		}
 	}
@@ -83,12 +97,18 @@ func sumAndSync(dir string) (map[string]File, error) {
 }
 
 // publish puts plan.json in place in one step: all of it or nothing.
-func publish(dir string, data []byte) error {
+func publish(ctx context.Context, dir string, data []byte) error {
 	tmp, final := filepath.Join(dir, tmpName), filepath.Join(dir, planName)
 	if err := disk.write(tmp, data, false); err != nil {
 		return err
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := disk.sync(tmp); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil { // the last moment: from the rename on it is a plan
 		return err
 	}
 	if err := disk.rename(tmp, final); err != nil {

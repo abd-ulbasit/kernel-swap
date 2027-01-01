@@ -1,0 +1,68 @@
+no answer from the disk of the log for 10s, and this goes on without it: 261.14 failed at seal: seal the plan: no answer from the disk for 2m0s
+the swap failed and was taken back: seal: seal the plan: no answer from the disk for 2m0s
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+133.59 step check
+134.18 step note
+134.19 step weights
+134.62 step images
+134.64 step load
+134.91 step begin-work
+134.92 step stop-k3s
+137.52 step hold
+137.54 step reread
+138.03 step facts
+138.32 step save
+139.95 step seal
+261.14 failed at seal: seal the plan: no answer from the disk for 2m0s
+281.44 step discard
+271.15 step undo-load
+271.16 step undo-plan
+281.16 step undo-save
+281.37 step undo-hold
+281.38 step undo-stop-k3s
+318.37 step undo-begin-work
+318.40 step undo-images
+318.53 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+318.55 step record
+== check
+kube-system/local-path-provisioner-664f797bc8-jslbs: will survive
+kube-system/metrics-server-fdd869fcd-k4jgd: will survive
+kube-system/svclb-traefik-b8c937ab-2gg77: will survive
+kube-system/traefik-64f5b59bf6-hfhjw: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  321.420748] lab k3s[13798]: time="2027-01-01T13:14:31Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  321.420748] lab k3s[13798]: time="2027-01-01T13:14:31Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  321.423052] lab k3s[13798]: time="2027-01-01T13:14:31Z" level=info msg="Handling backend connection request [lab]"
+[  321.423186] lab k3s[13798]: time="2027-01-01T13:14:31Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  321.423186] lab k3s[13798]: time="2027-01-01T13:14:31Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  321.601598] lab k3s[13798]: I0101 13:14:31.646169   13798 shared_informer.go:531] "Caches are synced"
+[  321.605159] lab k3s[13798]: I0101 13:14:31.649733   13798 shared_informer.go:531] "Caches are synced"
+[  321.605159] lab k3s[13798]: I0101 13:14:31.649766   13798 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  321.605159] lab k3s[13798]: I0101 13:14:31.649777   13798 garbagecollector.go:169] "Proceeding to collect garbage"
+[  321.605271] lab k3s[13798]: I0101 13:14:31.649768   13798 shared_informer.go:531] "Caches are synced"
+[  321.649996] lab k3s[13798]: I0101 13:14:31.694570   13798 shared_informer.go:531] "Caches are synced"
+[  323.656221] lab k3s[13798]: time="2027-01-01T13:14:33Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  325.074688] lab k3s[13798]: I0101 13:14:35.119245   13798 server.go:177] "Pod update broadcasted" podUID="338e1c58-f3dd-41af-80b3-d26b4cd01d4f" type="MODIFIED"
+[  325.099197] lab k3s[13798]: I0101 13:14:35.143751   13798 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  325.102131] lab k3s[13798]: I0101 13:14:35.146430   13798 controller.go:667] quota admission added evaluator for: endpoints
+[  325.102131] lab k3s[13798]: I0101 13:14:35.146486   13798 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  325.109070] lab k3s[13798]: W0101 13:14:35.153601   13798 handler_proxy.go:100] no RequestInfo found in the context
+[  325.109125] lab k3s[13798]: E0101 13:14:35.153731   13798 controller.go:157] "Unhandled Error" err=<
+[  325.109125] lab k3s[13798]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  325.109125] lab k3s[13798]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  325.109125] lab k3s[13798]:  > logger="UnhandledError"
+[  325.109253] lab k3s[13798]: E0101 13:14:35.153804   13798 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  325.109253] lab k3s[13798]: I0101 13:14:35.153863   13798 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  325.609837] lab k3s[13798]: E0101 13:14:35.654395   13798 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  326.610317] lab k3s[13798]: E0101 13:14:36.654866   13798 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  328.610852] lab k3s[13798]: E0101 13:14:38.655415   13798 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  332.612055] lab k3s[13798]: E0101 13:14:42.656426   13798 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  340.612718] lab k3s[13798]: E0101 13:14:50.657265   13798 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  349.080933] lab k3s[13798]: I0101 13:14:59.125497   13798 server.go:177] "Pod update broadcasted" podUID="338e1c58-f3dd-41af-80b3-d26b4cd01d4f" type="MODIFIED"
+[  349.113272] lab k3s[13798]: I0101 13:14:59.157843   13798 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- helm-install-traefik-7s4cd helm
+unable to retrieve container logs for containerd://6f9b1609118029ceff9e7c32086a9dc8deb10fd383b993c79d15d520167f3348

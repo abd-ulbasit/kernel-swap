@@ -10,9 +10,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/boot"
 	"github.com/abd-ulbasit/kernel-swap/internal/restore"
+	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
 
 const (
@@ -60,14 +62,21 @@ func (m *real) prepare(ctx context.Context, binary string) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	// Nothing to do, so no reload either: one can put a pod's CPU weight back to 100, see internal/units.
-	if len(m.notPrepared(ctx, binary)) == 0 {
-		return nil
-	}
 	files, err := toInstall(binary)
 	if err != nil {
 		return err
 	}
+	// Nothing to do, so no reload either: one can put a pod's CPU weight back to 100, see internal/units.
+	if len(m.notPrepared(ctx, binary)) > 0 {
+		if err := m.putInPlace(ctx, files); err != nil {
+			return err
+		}
+	}
+	// Also when all was there: an earlier prepare may have been stopped before this line.
+	return m.makeSafe(ctx, files)
+}
+
+func (m *real) putInPlace(ctx context.Context, files []installed) error {
 	for _, f := range files {
 		if err := install(m.l.Path(f.path), f.data, f.mode); err != nil {
 			return err
@@ -79,7 +88,24 @@ func (m *real) prepare(ctx context.Context, binary string) error {
 	return m.command(ctx, "systemctl", append([]string{"enable"}, services()...)...)
 }
 
-// install puts a whole file in place, safe on the disk. The program may be running while it is replaced.
+// syncLimit: nothing stands still while prepare waits for a busy disk, so it may take its time.
+const syncLimit = 10 * time.Minute
+
+// makeSafe writes out the file systems that prepare wrote to. Until then a power cut can take back a
+// name, a new folder, or a link that systemd made, although each file was written. One call for a whole
+// file system cannot forget one of them, as a sync of each folder could: which links there are is
+// systemd's business. "sync -f" also says when a disk did not take it, a plain "sync" does not.
+func (m *real) makeSafe(ctx context.Context, files []installed) error {
+	var folders []string // the links are below the one of the units
+	for _, f := range files {
+		folders = append(folders, filepath.Dir(m.l.Path(f.path)))
+	}
+	slices.Sort(folders)
+	return m.command(run.WithLimit(ctx, syncLimit), "sync", append([]string{"-f"}, slices.Compact(folders)...)...)
+}
+
+// install puts a whole file in place. The program may be running while it is replaced. Its own sync is
+// for a cut in the middle: without it the new name could lead to an empty file.
 func install(path string, data []byte, mode os.FileMode) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err

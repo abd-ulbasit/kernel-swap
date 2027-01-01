@@ -65,7 +65,7 @@ func TestRoomForTheWayBack(t *testing.T) {
 	put(t, filepath.Join(dir, "images/c1/ghost-file-1.img"), strings.Repeat("x", 3<<20))
 	put(t, filepath.Join(dir, "images/c2/ghost-file-9.img"), strings.Repeat("x", 2<<20))
 	put(t, filepath.Join(dir, "images/c2/pages-1.img"), strings.Repeat("x", 9<<20)) // this goes back into memory
-	const need = 256<<20 + 5<<20
+	const deleted, need = 5 << 20, 256<<20 + 5<<20
 	var asked []string
 	free := map[string]uint64{}
 	old := freeBytes
@@ -87,10 +87,17 @@ func TestRoomForTheWayBack(t *testing.T) {
 	if !slices.Equal(asked, want) {
 		t.Errorf("asked about %q", asked)
 	}
-	for _, path := range want {
-		free = map[string]uint64{path: need - 1}
-		if err := Room(l, n, dir); err == nil || !strings.Contains(err.Error(), "the disk of /"+strings.TrimPrefix(strings.TrimPrefix(path, root), "/")+" has") || !strings.Contains(err.Error(), "260 MB free") || !strings.Contains(err.Error(), "261 MB") {
-			t.Errorf("%s: %v", path, err)
+	for i, path := range want {
+		least, words := uint64(need), []string{"260 MB free", "261 MB"}
+		if i >= 4 { // only pods write there
+			least, words = deleted, []string{"4 MB free", "5 MB"}
+		}
+		free = map[string]uint64{path: least - 1}
+		err := Room(l, n, dir)
+		for _, want := range append(words, "the disk of /"+strings.TrimPrefix(strings.TrimPrefix(path, root), "/")+" has") {
+			if err == nil || !strings.Contains(err.Error(), want) {
+				t.Errorf("%s: %v lacks %q", path, err, want)
+			}
 		}
 	}
 	boom := errors.New("boom")

@@ -1,0 +1,79 @@
+[  152.104814] lab k3s[13725]: I0101 14:28:31.313607   13725 kubelet_node_status.go:78] "Successfully registered node" node="lab"
+[  152.104833] lab k3s[13725]: I0101 14:28:31.313635   13725 kuberuntime_manager.go:2315] "Updating runtime config through cri with podcidr" CIDR="10.42.0.0/24"
+[  152.105331] lab k3s[13725]: I0101 14:28:31.314130   13725 kubelet_network.go:48] "Updating Pod CIDR" originalPodCIDR="" newPodCIDR="10.42.0.0/24"
+[  152.105606] lab k3s[13725]: I0101 14:28:31.314203   13725 shared_informer.go:531] "Caches are synced"
+[  152.105606] lab k3s[13725]: I0101 14:28:31.314405   13725 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  152.105606] lab k3s[13725]: I0101 14:28:31.314411   13725 garbagecollector.go:169] "Proceeding to collect garbage"
+[  152.106881] lab k3s[13725]: I0101 14:28:31.315643   13725 shared_informer.go:531] "Caches are synced"
+[  152.131117] lab k3s[13725]: time="2027-01-01T14:28:31Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=ApplyingManifest type=Normal
+[  152.139675] lab k3s[13725]: time="2027-01-01T14:28:31Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[  152.143354] lab k3s[13725]: time="2027-01-01T14:28:31Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[  152.248663] lab k3s[13725]: time="2027-01-01T14:28:31Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[  152.824406] lab k3s[13725]: time="2027-01-01T14:28:32Z" level=info msg="Tunnel authorizer set Kubelet Port 0.0.0.0:10250"
+[  152.878822] lab k3s[13725]: I0101 14:28:32.087574   13725 apiserver.go:51] "Watching apiserver"
+[  152.884950] lab k3s[13725]: I0101 14:28:32.093716   13725 server.go:177] "Pod update broadcasted" podUID="c3cb74d9-68ae-4768-b7f1-16b69f099b88" type="ADDED"
+[  152.887101] lab k3s[13725]: I0101 14:28:32.094147   13725 server.go:177] "Pod update broadcasted" podUID="99e56dff-aece-47a9-a3a0-2a7f98876035" type="ADDED"
+[  152.887101] lab k3s[13725]: I0101 14:28:32.094481   13725 server.go:177] "Pod update broadcasted" podUID="edc85f40-f6d6-47a8-bded-ef8a484109f3" type="ADDED"
+[  152.887101] lab k3s[13725]: I0101 14:28:32.094546   13725 server.go:177] "Pod update broadcasted" podUID="a4ef1fe9-0ec3-4456-8e44-e00148fb386c" type="ADDED"
+[  152.887101] lab k3s[13725]: I0101 14:28:32.095495   13725 server.go:177] "Pod update broadcasted" podUID="050d9cff-c360-4065-9033-73c7a324c681" type="ADDED"
+[  152.887101] lab k3s[13725]: I0101 14:28:32.095649   13725 server.go:177] "Pod update broadcasted" podUID="60eb0921-34b0-4b29-828b-d6159e626987" type="ADDED"
+[  152.887261] lab k3s[13725]: I0101 14:28:32.095949   13725 server.go:177] "Pod update broadcasted" podUID="a2741407-a59e-4dd4-85ee-1b67cbffc44d" type="ADDED"
+[  152.887442] lab k3s[13725]: I0101 14:28:32.096192   13725 server.go:177] "Pod update broadcasted" podUID="367b004e-0b50-4125-91b1-32209d7436c9" type="ADDED"
+[  152.887886] lab k3s[13725]: I0101 14:28:32.096674   13725 server.go:177] "Pod update broadcasted" podUID="9a4118bc-6e8d-45b4-913f-e53eea3c6040" type="ADDED"
+[  152.888276] lab k3s[13725]: I0101 14:28:32.096973   13725 server.go:177] "Pod update broadcasted" podUID="08ee87da-e8ac-4b9a-bc45-d24b35078a78" type="ADDED"
+[  152.888517] lab k3s[13725]: I0101 14:28:32.097292   13725 server.go:177] "Pod update broadcasted" podUID="da9b2ca0-4160-48c2-a106-0a4746f86c5d" type="ADDED"
+[  152.890450] lab k3s[13725]: I0101 14:28:32.097981   13725 server.go:177] "Pod update broadcasted" podUID="fef5c24d-cb61-4043-8689-99fbda9080a3" type="ADDED"
+[  152.890450] lab k3s[13725]: I0101 14:28:32.098400   13725 server.go:177] "Pod update broadcasted" podUID="83e09bd6-5f6d-4202-b876-875650dbcba6" type="ADDED"
+[  152.890450] lab k3s[13725]: I0101 14:28:32.098745   13725 server.go:177] "Pod update broadcasted" podUID="c0a1c2ee-b468-4fdf-bb50-34a429f3336b" type="ADDED"
+[  152.890450] lab k3s[13725]: I0101 14:28:32.099053   13725 server.go:177] "Pod update broadcasted" podUID="fb8e3840-943e-47f4-9bda-90d3a553ad5e" type="ADDED"
+[  152.899371] lab k3s[13725]: I0101 14:28:32.108163   13725 desired_state_of_world_populator.go:154] "Finished populating initial desired state of world"
+[  152.902764] lab k3s[13725]: I0101 14:28:32.111540   13725 server.go:190] "Pod removed broadcasted" podUID="08ee87da-e8ac-4b9a-bc45-d24b35078a78"
+[  152.902868] lab k3s[13725]: I0101 14:28:32.111660   13725 server.go:190] "Pod removed broadcasted" podUID="c3cb74d9-68ae-4768-b7f1-16b69f099b88"
+[  152.902971] lab k3s[13725]: I0101 14:28:32.111766   13725 server.go:190] "Pod removed broadcasted" podUID="60eb0921-34b0-4b29-828b-d6159e626987"
+[  152.903110] lab k3s[13725]: I0101 14:28:32.111903   13725 server.go:190] "Pod removed broadcasted" podUID="367b004e-0b50-4125-91b1-32209d7436c9"
+[  152.903292] lab k3s[13725]: I0101 14:28:32.112082   13725 server.go:190] "Pod removed broadcasted" podUID="a2741407-a59e-4dd4-85ee-1b67cbffc44d"
+[  152.903410] lab k3s[13725]: I0101 14:28:32.112205   13725 server.go:190] "Pod removed broadcasted" podUID="9a4118bc-6e8d-45b4-913f-e53eea3c6040"
+[  152.909077] lab k3s[13725]: I0101 14:28:32.115704   13725 reconciler_common.go:251] "operationExecutor.VerifyControllerAttachedVolume started for volume \"pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b\" (UniqueName: \"kubernetes.io/local-volume/pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b\") pod \"postgres-0\" (UID: \"fef5c24d-cb61-4043-8689-99fbda9080a3\") " pod="default/postgres-0"
+[  152.968779] lab k3s[13725]: I0101 14:28:32.177555   13725 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[  153.007990] lab k3s[13725]: I0101 14:28:32.216701   13725 operation_generator.go:560] "MountVolume.MountDevice succeeded for volume \"pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b\" (UniqueName: \"kubernetes.io/local-volume/pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b\") pod \"postgres-0\" (UID: \"fef5c24d-cb61-4043-8689-99fbda9080a3\") device mount path \"/var/lib/rancher/k3s/storage/pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b_default_postgres-data-postgres-0\"" pod="default/postgres-0"
+[  153.019813] lab k3s[13725]: I0101 14:28:32.228547   13725 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[  153.019813] lab k3s[13725]: time="2027-01-01T14:28:32Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[  153.019813] lab k3s[13725]: I0101 14:28:32.228590   13725 npc_iptables.go:44] Starting network policy controller
+[  153.053854] lab k3s[13725]: I0101 14:28:32.262612   13725 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[  158.007789] lab k3s[13725]: I0101 14:28:37.216553   13725 server.go:177] "Pod update broadcasted" podUID="050d9cff-c360-4065-9033-73c7a324c681" type="MODIFIED"
+[  158.028054] lab k3s[13725]: I0101 14:28:37.236753   13725 controller.go:667] quota admission added evaluator for: endpoints
+[  158.029069] lab k3s[13725]: I0101 14:28:37.237856   13725 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  158.029069] lab k3s[13725]: I0101 14:28:37.237865   13725 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  158.036427] lab k3s[13725]: W0101 14:28:37.245186   13725 handler_proxy.go:100] no RequestInfo found in the context
+[  158.036580] lab k3s[13725]: E0101 14:28:37.245267   13725 controller.go:157] "Unhandled Error" err=<
+[  158.036580] lab k3s[13725]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  158.036580] lab k3s[13725]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  158.036580] lab k3s[13725]:  > logger="UnhandledError"
+[  158.036580] lab k3s[13725]: E0101 14:28:37.245315   13725 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  158.036580] lab k3s[13725]: I0101 14:28:37.245375   13725 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  158.536979] lab k3s[13725]: E0101 14:28:37.745738   13725 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  159.537852] lab k3s[13725]: E0101 14:28:38.746585   13725 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  161.538232] lab k3s[13725]: E0101 14:28:40.746883   13725 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  165.538712] lab k3s[13725]: E0101 14:28:44.747475   13725 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  173.538943] lab k3s[13725]: E0101 14:28:52.747686   13725 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  174.013081] lab k3s[13725]: I0101 14:28:53.221807   13725 server.go:177] "Pod update broadcasted" podUID="050d9cff-c360-4065-9033-73c7a324c681" type="MODIFIED"
+[  174.038580] lab k3s[13725]: I0101 14:28:53.247359   13725 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+135.60 step check
+136.10 step note
+136.11 step weights
+136.49 step images
+136.49 step load
+136.81 step begin-work
+136.81 step stop-k3s
+139.44 step hold
+139.46 step reread
+139.90 step facts
+140.17 step save
+144.81 a swap was killed before the jump
+144.82 step undo-load
+144.84 step undo-plan
+144.84 step undo-save
+145.02 step undo-hold
+145.03 step discard
+145.03 step delete
+[  141.409126] kill9: kernel-swap killed at step save

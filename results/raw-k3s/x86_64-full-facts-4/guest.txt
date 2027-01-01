@@ -1,0 +1,146 @@
+Journal file /var/log/journal/cbb23d52e4d248be9d0a28d061314fe3/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+[  585.547996] lab k3s[38844]: I0101 14:35:44.756763   38844 pod_container_deletor.go:83] "Container not found in pod's containers" containerID="60b0b5740b61c25862541ee53461f2ddc58b854200a36cdfa44ea9c41c3931fd"
+[  585.547996] lab k3s[38844]: I0101 14:35:44.756804   38844 pod_container_deletor.go:83] "Container not found in pod's containers" containerID="802de56ca4350dcc768234298d1694d41eee07a1c0022662fdc4a0d12065fb57"
+[  585.548185] lab k3s[38844]: I0101 14:35:44.756856   38844 pod_container_deletor.go:83] "Container not found in pod's containers" containerID="e0435b4abd782a2bf568c45a85c63f1380eb0428b7044a095ba82360d797f187"
+[  585.548185] lab k3s[38844]: I0101 14:35:44.756871   38844 pod_container_deletor.go:83] "Container not found in pod's containers" containerID="7a5b4682ed2d94d24be068185803a050ae196c35e39ae5c8905427c505877df3"
+[  585.548185] lab k3s[38844]: I0101 14:35:44.756881   38844 pod_container_deletor.go:83] "Container not found in pod's containers" containerID="940010abe1d024905b7144ded07e6faf629376e0ddffbd7824b67740b3dfd2bb"
+[  585.548185] lab k3s[38844]: I0101 14:35:44.756908   38844 pod_container_deletor.go:83] "Container not found in pod's containers" containerID="281c7ab1b2c67e11f011700e2e19b125a73a2e165624a642741014b1a833bd67"
+[  585.621477] lab k3s[38844]: I0101 14:35:44.830235   38844 kubelet_node_status.go:75] "Attempting to register node" node="lab"
+[  585.629685] lab k3s[38844]: I0101 14:35:44.838464   38844 kubelet_node_status.go:125] "Node was previously registered" node="lab"
+[  585.629779] lab k3s[38844]: I0101 14:35:44.838538   38844 kubelet_node_status.go:78] "Successfully registered node" node="lab"
+[  585.629779] lab k3s[38844]: I0101 14:35:44.838565   38844 kuberuntime_manager.go:2315] "Updating runtime config through cri with podcidr" CIDR="10.42.0.0/24"
+[  585.630494] lab k3s[38844]: I0101 14:35:44.839098   38844 kubelet_network.go:48] "Updating Pod CIDR" originalPodCIDR="" newPodCIDR="10.42.0.0/24"
+[  586.117566] lab k3s[38844]: time="2027-01-01T14:35:45Z" level=info msg="Tunnel authorizer set Kubelet Port 0.0.0.0:10250"
+[  586.252581] lab k3s[38844]: I0101 14:35:45.461340   38844 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[  586.304523] lab k3s[38844]: I0101 14:35:45.513288   38844 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[  586.304523] lab k3s[38844]: time="2027-01-01T14:35:45Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[  586.304705] lab k3s[38844]: I0101 14:35:45.513358   38844 npc_iptables.go:44] Starting network policy controller
+[  586.337817] lab k3s[38844]: I0101 14:35:45.546578   38844 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[  586.428721] lab k3s[38844]: I0101 14:35:45.637389   38844 apiserver.go:51] "Watching apiserver"
+[  586.434840] lab k3s[38844]: I0101 14:35:45.643460   38844 server.go:177] "Pod update broadcasted" podUID="08ee87da-e8ac-4b9a-bc45-d24b35078a78" type="ADDED"
+[  586.434840] lab k3s[38844]: I0101 14:35:45.643508   38844 server.go:177] "Pod update broadcasted" podUID="edc85f40-f6d6-47a8-bded-ef8a484109f3" type="ADDED"
+[  586.435222] lab k3s[38844]: I0101 14:35:45.644017   38844 server.go:177] "Pod update broadcasted" podUID="99e56dff-aece-47a9-a3a0-2a7f98876035" type="ADDED"
+[  586.435774] lab k3s[38844]: I0101 14:35:45.644567   38844 server.go:177] "Pod update broadcasted" podUID="9a4118bc-6e8d-45b4-913f-e53eea3c6040" type="ADDED"
+[  586.438020] lab k3s[38844]: I0101 14:35:45.645266   38844 server.go:177] "Pod update broadcasted" podUID="a4ef1fe9-0ec3-4456-8e44-e00148fb386c" type="ADDED"
+[  586.438020] lab k3s[38844]: I0101 14:35:45.646767   38844 server.go:177] "Pod update broadcasted" podUID="c0a1c2ee-b468-4fdf-bb50-34a429f3336b" type="ADDED"
+[  586.438344] lab k3s[38844]: I0101 14:35:45.647120   38844 server.go:177] "Pod update broadcasted" podUID="a2741407-a59e-4dd4-85ee-1b67cbffc44d" type="ADDED"
+[  586.438746] lab k3s[38844]: I0101 14:35:45.647544   38844 server.go:177] "Pod update broadcasted" podUID="050d9cff-c360-4065-9033-73c7a324c681" type="ADDED"
+[  586.439465] lab k3s[38844]: I0101 14:35:45.648262   38844 server.go:177] "Pod update broadcasted" podUID="da9b2ca0-4160-48c2-a106-0a4746f86c5d" type="ADDED"
+[  586.439992] lab k3s[38844]: I0101 14:35:45.648774   38844 server.go:177] "Pod update broadcasted" podUID="fef5c24d-cb61-4043-8689-99fbda9080a3" type="ADDED"
+[  586.440541] lab k3s[38844]: I0101 14:35:45.649303   38844 server.go:177] "Pod update broadcasted" podUID="83e09bd6-5f6d-4202-b876-875650dbcba6" type="ADDED"
+[  586.440868] lab k3s[38844]: I0101 14:35:45.649646   38844 server.go:177] "Pod update broadcasted" podUID="fb8e3840-943e-47f4-9bda-90d3a553ad5e" type="ADDED"
+[  586.440981] lab k3s[38844]: I0101 14:35:45.649766   38844 server.go:177] "Pod update broadcasted" podUID="60eb0921-34b0-4b29-828b-d6159e626987" type="ADDED"
+[  586.441343] lab k3s[38844]: I0101 14:35:45.650111   38844 server.go:177] "Pod update broadcasted" podUID="c3cb74d9-68ae-4768-b7f1-16b69f099b88" type="ADDED"
+[  586.441547] lab k3s[38844]: I0101 14:35:45.650325   38844 server.go:177] "Pod update broadcasted" podUID="367b004e-0b50-4125-91b1-32209d7436c9" type="ADDED"
+[  586.448112] lab k3s[38844]: I0101 14:35:45.656894   38844 server.go:190] "Pod removed broadcasted" podUID="9a4118bc-6e8d-45b4-913f-e53eea3c6040"
+[  586.448305] lab k3s[38844]: I0101 14:35:45.657094   38844 server.go:190] "Pod removed broadcasted" podUID="08ee87da-e8ac-4b9a-bc45-d24b35078a78"
+[  586.450240] lab k3s[38844]: I0101 14:35:45.659037   38844 desired_state_of_world_populator.go:154] "Finished populating initial desired state of world"
+[  586.451975] lab k3s[38844]: I0101 14:35:45.660730   38844 server.go:190] "Pod removed broadcasted" podUID="c3cb74d9-68ae-4768-b7f1-16b69f099b88"
+[  586.452070] lab k3s[38844]: I0101 14:35:45.660872   38844 server.go:190] "Pod removed broadcasted" podUID="a2741407-a59e-4dd4-85ee-1b67cbffc44d"
+[  586.452216] lab k3s[38844]: I0101 14:35:45.660989   38844 server.go:190] "Pod removed broadcasted" podUID="60eb0921-34b0-4b29-828b-d6159e626987"
+[  586.452319] lab k3s[38844]: I0101 14:35:45.661111   38844 server.go:190] "Pod removed broadcasted" podUID="367b004e-0b50-4125-91b1-32209d7436c9"
+[  586.459853] lab k3s[38844]: I0101 14:35:45.666846   38844 reconciler_common.go:251] "operationExecutor.VerifyControllerAttachedVolume started for volume \"pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b\" (UniqueName: \"kubernetes.io/local-volume/pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b\") pod \"postgres-0\" (UID: \"fef5c24d-cb61-4043-8689-99fbda9080a3\") " pod="default/postgres-0"
+[  586.559433] lab k3s[38844]: I0101 14:35:45.768197   38844 operation_generator.go:560] "MountVolume.MountDevice succeeded for volume \"pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b\" (UniqueName: \"kubernetes.io/local-volume/pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b\") pod \"postgres-0\" (UID: \"fef5c24d-cb61-4043-8689-99fbda9080a3\") device mount path \"/var/lib/rancher/k3s/storage/pvc-836f6df8-9d14-46ed-a37d-4fb47d97fa9b_default_postgres-data-postgres-0\"" pod="default/postgres-0"
+[  591.054641] lab k3s[38844]: I0101 14:35:50.263410   38844 server.go:177] "Pod update broadcasted" podUID="050d9cff-c360-4065-9033-73c7a324c681" type="MODIFIED"
+[  591.081994] lab k3s[38844]: I0101 14:35:50.290737   38844 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  591.082671] lab k3s[38844]: I0101 14:35:50.291434   38844 controller.go:667] quota admission added evaluator for: endpoints
+[  591.085914] lab k3s[38844]: I0101 14:35:50.292308   38844 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  591.091143] lab k3s[38844]: W0101 14:35:50.299905   38844 handler_proxy.go:100] no RequestInfo found in the context
+[  591.091265] lab k3s[38844]: E0101 14:35:50.299985   38844 controller.go:157] "Unhandled Error" err=<
+[  591.091265] lab k3s[38844]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  591.091265] lab k3s[38844]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  591.091265] lab k3s[38844]:  > logger="UnhandledError"
+[  591.091265] lab k3s[38844]: E0101 14:35:50.300059   38844 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  591.091365] lab k3s[38844]: I0101 14:35:50.300087   38844 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  591.591697] lab k3s[38844]: E0101 14:35:50.800452   38844 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  592.592124] lab k3s[38844]: E0101 14:35:51.800628   38844 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  594.592586] lab k3s[38844]: E0101 14:35:53.801345   38844 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  598.593529] lab k3s[38844]: E0101 14:35:57.802283   38844 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  606.594475] lab k3s[38844]: E0101 14:36:05.803236   38844 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  609.059970] lab k3s[38844]: I0101 14:36:08.268732   38844 server.go:177] "Pod update broadcasted" podUID="050d9cff-c360-4065-9033-73c7a324c681" type="MODIFIED"
+[  609.090164] lab k3s[38844]: I0101 14:36:08.298939   38844 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+135.60 step check
+136.10 step note
+136.11 step weights
+136.49 step images
+136.49 step load
+136.81 step begin-work
+136.81 step stop-k3s
+139.44 step hold
+139.46 step reread
+139.90 step facts
+140.17 step save
+144.81 a swap was killed before the jump
+144.82 step undo-load
+144.84 step undo-plan
+144.84 step undo-save
+145.02 step undo-hold
+145.03 step discard
+145.03 step delete
+284.54 step check
+285.00 step note
+285.13 step weights
+285.49 step images
+285.60 step load
+285.92 step begin-work
+285.92 step stop-k3s
+288.51 step hold
+290.23 a swap was killed before the jump
+290.24 step undo-load
+290.25 step undo-plan
+290.25 step undo-save
+290.35 step undo-hold
+290.36 step discard
+290.37 step delete
+429.63 step check
+430.11 step note
+430.12 step weights
+430.50 step images
+430.55 step load
+430.73 step begin-work
+430.74 step stop-k3s
+433.75 step hold
+433.77 step reread
+434.21 step facts
+434.45 step save
+434.97 failed at save: save the pods into /var/lib/kernel-swap: save pod default/memory-79bb7fc547-kpw4p, container "neighbor" 3b4e16ec76d2bf6f1301dd2eb64895f3233f08830dcd6131f6840e259c02bc8b: no Error line in /var/lib/kernel-swap/work/3b4e16ec76d2bf6f1301dd2eb64895f3233f08830dcd6131f6840e259c02bc8b/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-79bb7fc547-kpw4p-3b4e16ec76d2.log | save pod default/memory-79bb7fc547-kpw4p, container "holder" 1e139a626c0bcdbc931104cba324c87afbb4dd173eceda88ccc9d9e14896b645: no Error line in /var/lib/kernel-swap/work/1e139a626c0bcdbc931104cba324c87afbb4dd173eceda88ccc9d9e14896b645/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-79bb7fc547-kpw4p-1e139a626c0b.log | save pod default/memory-79bb7fc547-kpw4p, container "" b2d7fe7b660b92640e465028372d3470e61fd35e18c0f72e6f72cbf024b98ddd: no Error line in /var/lib/kernel-swap/work/b2d7fe7b660b92640e465028372d3470e61fd35e18c0f72e6f72cbf024b98ddd/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-79bb7fc547-kpw4p-b2d7fe7b660b.log | save pod default/podinfo-67ffbb5f6b-s9s8t, container "" f70a736edfe632105f62922084ea1e93fc951467e634f22101e01e1313c94b22: no Error line in /var/lib/kernel-swap/work/f70a736edfe632105f62922084ea1e93fc951467e634f22101e01e1313c94b22/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_podinfo-67ffbb5f6b-s9s8t-f70a736edfe6.log
+434.99 step undo-load
+435.00 step undo-plan
+435.03 step undo-save
+435.10 step undo-hold
+435.11 step undo-stop-k3s
+435.17 step discard
+440.85 step undo-begin-work
+440.92 step undo-images
+440.92 step record
+571.19 step check
+571.69 step note
+571.70 step weights
+572.08 step images
+572.09 step load
+572.29 step begin-work
+572.29 step stop-k3s
+575.10 step hold
+575.11 step reread
+575.55 step facts
+576.19 step save
+577.72 failed at save: save the pods into /var/lib/kernel-swap: save pod default/podinfo-67ffbb5f6b-s9s8t, container "podinfo" 4e7054d7c88e108a531c0c3fe13c7e5e47f5eddf186404b90367b9dac260bd2c: (00.274749) Error (criu/page-xfer.c:752): page-xfer: Unable to splice data: No space left on device; the whole log is /var/lib/kernel-swap-log/criu-default_podinfo-67ffbb5f6b-s9s8t-4e7054d7c88e.log | save pod default/memory-79bb7fc547-kpw4p, container "holder" 1e139a626c0bcdbc931104cba324c87afbb4dd173eceda88ccc9d9e14896b645: (00.882040) Error (criu/cr-dump.c:2005): Dumping FAILED.; the whole log is /var/lib/kernel-swap-log/criu-default_memory-79bb7fc547-kpw4p-1e139a626c0b.log | save pod default/postgres-0, container "postgres" e2681c6d665a05268f5e3c9cc4fccb7a11adb27e88c4109cb01a0b93eb8d1cfa: (00.603879) Error (criu/page-xfer.c:752): page-xfer: Unable to splice data: No space left on device; its log could not be kept: write /var/lib/kernel-swap-log/criu-default_postgres-0-e2681c6d665a.log: no space left on device
+577.81 step undo-load
+577.88 step undo-plan
+577.88 step undo-save
+577.96 step undo-hold
+577.97 step undo-stop-k3s
+578.02 step discard
+582.11 step undo-begin-work
+582.14 step undo-images
+582.15 step record
+[  141.409126] kill9: kernel-swap killed at step save
+[  288.539480] kill9: kernel-swap paused at step hold
+[  288.561183] kill9: kernel-swap killed at step hold
+[  288.562594] kill9: kernel-swap paused for 0 s at step hold
+[  434.479749] kill9: kernel-swap paused at step save
+[  434.502979] kill9: kernel-swap paused for 0 s at step save
+[  434.679561] kill9: criu killed at step save
+[  575.577377] kill9: kernel-swap paused at step facts
+[  575.940497] kill9: disk full at step facts
+[  575.941998] kill9: kernel-swap paused for 0 s at step facts

@@ -5,7 +5,7 @@ The contract between the packages of [PLAN.md](PLAN.md). Change it here first, t
 ```go
 // internal/run: run a command with a time limit. An error names the command, its exit code and the last lines it wrote.
 type Runner interface { Run(ctx context.Context, stdin []byte, name string, args ...string) (stdout []byte, err error) }
-type Real struct{ Limit time.Duration }      // zero Limit: one minute. Kills the whole process group when time is up.
+type Real struct{ Limit time.Duration }      // zero Limit: one minute. Kills the whole process group when time is up. A command that cannot be killed, because it waits for a dead disk, is left behind 30 s later
 func WithLimit(ctx context.Context, limit time.Duration) context.Context // another limit for the commands run with this context
 type Fake struct { ... }                     // records calls in order; can answer by a prefix of the command line; can fail the Nth call
 
@@ -43,12 +43,18 @@ type Plan struct { Version int; ID, From, To string; Created time.Time; Node nod
 type File struct { Size int64; CRC uint32 }  // CRC-32C: finds damage, and is fast enough to run during the pause. Not a defence against an attacker with root.
 func NewID() string                          // 32 hex characters from crypto/rand
 func Create(dir string) error                // the images folder, mode 0700, with the marker ".kernel-swap"; takes over an empty folder
-func Seal(dir string, p *Plan) error         // needs the marker of Create; sums and syncs every file, then plan.json.tmp, sync, rename, sync folder
+func Seal(ctx context.Context, dir string, p *Plan, beat func()) error // needs the marker of Create; sums and syncs every file, then plan.json.tmp, sync, rename, sync folder. Calls beat when it got further. After a cancel it stops at the next file and makes no plan
 func Open(dir, cmdline, kernel string) (*Plan, error) // errors: ErrNone, ErrNoID, ErrWrongID, ErrWrongKernel, ErrUsed, ErrDamaged
 func MarkUsed(dir string) error              // synced before it returns; fails if already used
 func MarkDone(dir string) error
 func Real(dir string) string                 // why dir cannot be the images folder: it is a link or a file
 func Destroy(dir string) error               // plan.json first, so a half-deleted folder can never be restored
+
+// internal/patient: work that waits for a disk. Nobody can stop a process that waits for a dead one, so the work runs beside and is left behind if it has to be.
+// Dead is not a matter of seconds: time counts only while the disk completes no request (/sys/class/block/<disk>/stat) and the work itself gets no further.
+func Ask(ctx, l, folder, what string, silence time.Duration, do func(ctx context.Context, beat func()) error) error // ErrNoAnswer after that silence. After a cancel it waits Grace, 10 s, for do to end
+func Disk(l node.Layout, folder string) (moved func() uint64, err error) // what the disks below a folder completed. Not known for ZFS, for a network disk, or if the counting is switched off: then the silence may be five times as long
+func DiskOf(l, source string)                     // the same for a device such as /dev/vda2. AllDisks(l): for all together
 
 // internal/hold: one nftables table that lets only loopback, SSH, DHCP and neighbour discovery through.
 func Rules(sshPort int, podLinks []string) string // drops all through the pod bridges (k3s: "cni0") before the exceptions; panics on a name On would reject
@@ -65,8 +71,8 @@ const Program                                     // where prepare copies the pr
 func Units() map[string]string                    // file name -> text: kernel-swap-hold.service, kernel-swap-boot.service
 
 // internal/quiet: everything written has to be on the disks, and no disk request may be on its way at the jump. Freezes all other programs through their cgroups.
-func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back. A disk that did not take a write, or did not answer for two minutes, is such an error
-func Unwritten(root string) string                // what an earlier Make could not write. The kernel tells each error once, so it is kept until the machine restarts
+func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back. A disk that did not take a write, or did not answer, is such an error. A disk that completes nothing for two minutes counts as dead, and then the way back has 10 s, and at least a second for each command, so that a healthy disk beside it is not called dead. One that goes on answering has seven minutes for everything together, and the way back two more. Without a count each command on the way there has two minutes from the moment somebody waits for it
+func Unwritten(root string) string                // what an earlier Make could not write, or that it was killed while it wrote. The kernel tells each error once, so it is kept until the machine restarts
 
 // internal/units: limits set through systemd. A value written into the cgroup file is lost at the next "systemctl daemon-reload".
 func Set(ctx context.Context, r run.Runner, unit string, files map[string]string) error // "systemctl set-property --runtime"
@@ -80,7 +86,8 @@ func WaitPublished(ctx context.Context, r run.Runner, limit, pause time.Duration
 type Options struct{ Parallel int; LogDir string } // 0: number of CPUs; LogDir keeps CRIU's log of a failed container
 func Save(ctx, r, l, n, dir, o Options) error     // containers stay paused on nil; on error they run again and dir holds only the marker
 func Resume(ctx, r, l, dir) error                 // wakes every container that runc calls paused, also if the pods cannot be listed; goes on after errors. First it waits for a runc or CRIU that still saves
-func Room(l, n, dir) error                        // after everything is saved: have the disks room for the way back
+func Room(l, n, dir) error                        // after everything is saved: have the disks room for the way back? 256 MB where the tool itself writes, and the size of the deleted files wherever a pod can write
+func RoomAtAll(l, n, dir) error                   // what of that is known before the pods are paused
 func SharedIPC(dir, id string) bool               // what the containers of a pod share is in the images of one of them, and that one is restored first
 // Also exported for restore: Net, PodNet, Link, Bind, the file names, ResolveDest, FixDestinations, ReadJSON, WriteJSON, Replace, Each.
 // Besides the images Save writes net.json (the node's own addresses, and the firewall rules of the host and of each pod network,
@@ -117,6 +124,8 @@ func Abort(ctx, r, l, p, dir) error                                             
 func StepNames() []string
 
 // cmd/kernel-swap
+// prepare ends only when its files, their names and the links of systemd are on the disk: one "sync -f" over all folders it wrote to, also if all was in place already.
+// patience.go has what asks the disk of the images and of the log while pods stand still, log.go the log. The first line of a log on a dead disk waits 10 s, the next ones not at all.
 // The way back of swap (and the end of --dry-run): unload the kernel, discard the plan, only then resume.
 // One of the two is enough; if both fail the pods stay paused.
 // discard: the same two, then delete the images if no other kernel-swap holds the lock. Always exit 0.

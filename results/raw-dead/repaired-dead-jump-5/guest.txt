@@ -1,0 +1,97 @@
+no answer from the disk of the log for 10s, and this goes on without it: 603.49 failed at jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: another command had no answer from its disk for 2m0s | remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already | write everything to the disks: still no answer from the disk | remount /mnt/ksdead with nodiscard: still no answer from the disk | remount /mnt/ksdead with discard=async: still no answer from the disk | open /sys/fs/cgroup/user.slice/user-0.slice/session-55.scope/cgroup.procs: no such file or directory
+the swap failed and was taken back: jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: another command had no answer from its disk for 2m0s
+remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already
+write everything to the disks: still no answer from the disk
+remount /mnt/ksdead with nodiscard: still no answer from the disk
+remount /mnt/ksdead with discard=async: still no answer from the disk
+open /sys/fs/cgroup/user.slice/user-0.slice/session-55.scope/cgroup.procs: no such file or directory
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+135.22 step check
+135.70 step note
+135.71 step weights
+136.02 step images
+136.03 step load
+136.38 step begin-work
+136.39 step stop-k3s
+138.95 step hold
+138.97 step reread
+139.36 step facts
+139.58 step save
+140.92 step seal
+263.69 failed at seal: seal the plan: no answer from the disk for 2m0s
+283.94 step discard
+273.70 step undo-load
+273.71 step undo-plan
+283.71 step undo-save
+283.88 step undo-hold
+283.89 step undo-stop-k3s
+319.01 step undo-begin-work
+319.16 step undo-images
+319.23 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+319.26 step record
+454.80 step check
+455.30 step note
+455.30 step weights
+455.64 step images
+455.79 step load
+456.37 step begin-work
+456.64 step stop-k3s
+459.47 step hold
+459.56 step reread
+460.04 step facts
+460.29 step save
+461.87 step seal
+472.42 step jump
+603.49 failed at jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: another command had no answer from its disk for 2m0s | remount /mnt/ksdead with discard=async: no answer from the disk, and another command waits for one already | write everything to the disks: still no answer from the disk | remount /mnt/ksdead with nodiscard: still no answer from the disk | remount /mnt/ksdead with discard=async: still no answer from the disk | open /sys/fs/cgroup/user.slice/user-0.slice/session-55.scope/cgroup.procs: no such file or directory
+623.76 step discard
+613.51 step undo-load
+613.52 step undo-plan
+623.52 step undo-save
+623.69 step undo-hold
+623.71 step undo-stop-k3s
+660.26 step undo-begin-work
+660.31 step undo-images
+660.37 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+660.43 step record
+== check
+kube-system/metrics-server-fdd869fcd-khlh7: will survive
+kube-system/svclb-traefik-2dacdfb6-ft25l: will survive
+kube-system/traefik-64f5b59bf6-27bgk: will survive
+no swap on this machine, because an earlier swap met a disk that failed or did not answer, and the programs that wrote to it may not know yet: remount /mnt/ksdead with discard=async: still no answer from the disk. Only a normal reboot is safe now
+the new kernel was not looked at: name it with --to
+== k3s
+[  666.293527] lab k3s[22762]: I0101 14:37:14.375233   22762 server.go:190] "Pod removed broadcasted" podUID="29edb9ee-ca2d-42b2-86a5-cb7749e40b4a"
+[  666.293636] lab k3s[22762]: I0101 14:37:14.375333   22762 server.go:190] "Pod removed broadcasted" podUID="d7313348-3b7f-4e63-bc00-26286071d2d7"
+[  666.293739] lab k3s[22762]: I0101 14:37:14.375448   22762 server.go:190] "Pod removed broadcasted" podUID="5ac6a45a-3625-4c28-a0e0-b0aa24dd2bc7"
+[  666.293850] lab k3s[22762]: I0101 14:37:14.375556   22762 server.go:190] "Pod removed broadcasted" podUID="93e30d93-b8dc-484b-887c-a65b61a14cdc"
+[  666.293944] lab k3s[22762]: I0101 14:37:14.375657   22762 server.go:190] "Pod removed broadcasted" podUID="cf700573-ae8b-4e86-b8eb-4c60083c5d21"
+[  666.294072] lab k3s[22762]: I0101 14:37:14.375777   22762 server.go:190] "Pod removed broadcasted" podUID="248fbc80-057a-47a3-a4b6-030fce653a85"
+[  666.297336] lab k3s[22762]: I0101 14:37:14.379001   22762 reconciler_common.go:251] "operationExecutor.VerifyControllerAttachedVolume started for volume \"pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\" (UniqueName: \"kubernetes.io/local-volume/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\") pod \"postgres-0\" (UID: \"4a4fda54-a05f-4dae-b3ac-4583069391bb\") " pod="default/postgres-0"
+[  666.398151] lab k3s[22762]: I0101 14:37:14.479827   22762 operation_generator.go:560] "MountVolume.MountDevice succeeded for volume \"pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\" (UniqueName: \"kubernetes.io/local-volume/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\") pod \"postgres-0\" (UID: \"4a4fda54-a05f-4dae-b3ac-4583069391bb\") device mount path \"/var/lib/rancher/k3s/storage/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e_default_postgres-data-postgres-0\"" pod="default/postgres-0"
+[  666.417868] lab k3s[22762]: I0101 14:37:14.499566   22762 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[  666.464440] lab k3s[22762]: I0101 14:37:14.546120   22762 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[  666.464440] lab k3s[22762]: time="2027-01-01T14:37:14Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[  666.464544] lab k3s[22762]: I0101 14:37:14.546195   22762 npc_iptables.go:44] Starting network policy controller
+[  666.496632] lab k3s[22762]: I0101 14:37:14.578307   22762 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[  672.328664] lab k3s[22762]: I0101 14:37:20.410302   22762 server.go:177] "Pod update broadcasted" podUID="d12bb6ac-54b9-4282-bb38-4a5da36f2ecb" type="MODIFIED"
+[  672.354940] lab k3s[22762]: I0101 14:37:20.436601   22762 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  672.356048] lab k3s[22762]: I0101 14:37:20.437677   22762 controller.go:667] quota admission added evaluator for: endpoints
+[  672.356432] lab k3s[22762]: I0101 14:37:20.438135   22762 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  672.361951] lab k3s[22762]: W0101 14:37:20.443629   22762 handler_proxy.go:100] no RequestInfo found in the context
+[  672.362057] lab k3s[22762]: E0101 14:37:20.443758   22762 controller.go:157] "Unhandled Error" err=<
+[  672.362057] lab k3s[22762]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  672.362057] lab k3s[22762]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  672.362057] lab k3s[22762]:  > logger="UnhandledError"
+[  672.362177] lab k3s[22762]: E0101 14:37:20.443803   22762 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  672.362177] lab k3s[22762]: I0101 14:37:20.443846   22762 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  672.863185] lab k3s[22762]: E0101 14:37:20.944602   22762 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  673.864112] lab k3s[22762]: E0101 14:37:21.945790   22762 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  675.865156] lab k3s[22762]: E0101 14:37:23.946837   22762 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  679.865878] lab k3s[22762]: E0101 14:37:27.947555   22762 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  682.333291] lab k3s[22762]: I0101 14:37:30.414937   22762 server.go:177] "Pod update broadcasted" podUID="d12bb6ac-54b9-4282-bb38-4a5da36f2ecb" type="MODIFIED"
+[  682.357162] lab k3s[22762]: I0101 14:37:30.438842   22762 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- helm-install-traefik-rmw8x helm
+unable to retrieve container logs for containerd://21e0e6278eabd53a9b324362b5c6130227a1f2db1dc7d83d3ecf76f4c086f3ba

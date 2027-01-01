@@ -14,7 +14,10 @@ command -v conntrack >/dev/null || dnf -y -q install conntrack-tools jq
 curl -sSfL --retry 5 -o install.sh "https://raw.githubusercontent.com/k3s-io/k3s/${V/+/%2B}/install.sh"
 printf 'node-ip: %s\nwrite-kubeconfig-mode: "644"\n' "$(ip -4 route get 1.1.1.1 | grep -o 'src [0-9.]*' | cut -d' ' -f2)" > /etc/rancher/k3s/config.yaml
 chart() { printf 'apiVersion: helm.cattle.io/v1\nkind: HelmChart\nmetadata: { name: %s, namespace: kube-system }\nspec:\n  repo: %s\n  chart: %s\n  version: "%s"\n  targetNamespace: default\n  valuesContent: |\n%s\n---\n' "$1" "$2" "$1" "$3" "$(sed 's/^/    /')"; }
-{ chart podinfo https://stefanprodan.github.io/podinfo 7.1.0 <<< 'service: { type: NodePort, nodePort: 31198 }'
+# PATIENCE: where the pods have to stand still for minutes, podinfo and the neighbor must not give up by themselves. podinfo closes a silent connection after twice this time.
+slow_podinfo= slow_neighbor=
+if [ -n "${PATIENCE:-}" ]; then slow_podinfo=$'\n'"extraArgs: [ --http-server-timeout=${PATIENCE}s ]"; slow_neighbor=' env: [ { name: PATIENCE, value: "'$PATIENCE'" } ],'; fi
+{ chart podinfo https://stefanprodan.github.io/podinfo 7.1.0 <<< "service: { type: NodePort, nodePort: 31198 }$slow_podinfo"
   chart valkey https://valkey.io/valkey-helm/ 1.1.1 <<< 'service: { type: NodePort, nodePort: 31379 }'
   chart postgres https://groundhog2k.github.io/helm-charts/ 1.6.10 <<< 'service: { type: NodePort, nodePort: 31432 }
 settings: { superuserPassword: { value: x } }
@@ -49,7 +52,7 @@ spec:
     spec:
       volumes: [ { name: code, configMap: { name: memory } } ]
       containers:              # the one that waits for the other comes first, so the first container is not the one with the shared memory
-      - { name: neighbor, image: "docker.io/library/python:3.14-alpine", command: [ python3, -u, /code/neighbor.py, "7300", more ],
+      - { name: neighbor, image: "docker.io/library/python:3.14-alpine", command: [ python3, -u, /code/neighbor.py, "7300", more ],$slow_neighbor
           livenessProbe: { exec: { command: [ "true" ] }, periodSeconds: 1, failureThreshold: 10 },   # one health check a second: it is likely that one runs while the tool looks at the pod
           volumeMounts: [ { name: code, mountPath: /code } ] }
       - { name: holder, image: "docker.io/library/python:3.14-alpine", command: [ python3, -u, /code/holder.py, "7300", "${MIB:-500}", private, more ], ports: [ { containerPort: 7300 } ],

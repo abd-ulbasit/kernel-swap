@@ -12,24 +12,32 @@ jobs:
   node:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
-    strategy: { fail-fast: false, matrix: { series: "${{ fromJSON(inputs.series) }}" } }
+    strategy: { fail-fast: false, max-parallel: 12, matrix: { series: "${{ fromJSON(inputs.series) }}" } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: { path: vm, key: "x86-disk-${{ hashFiles('lab/provision.sh', 'lab/prepare.sh') }}", fail-on-cache-miss: true }
       - run: lab/runner.sh
       - name: Start the machine and set up k3s with three Helm charts
-        env: { MIB: "${{ inputs.mib }}" }
+        env: { MIB: "${{ inputs.mib }}", SERIES: "${{ matrix.series }}" }
         run: |
+          P=; case $SERIES in dead:* | slow:*) P=900;; esac      # see dead.sh
           [[ $MIB =~ ^[0-9]+$ ]] || exit 1
-          lab/vm.sh start x86_64 4 8192 && lab/vm.sh waitup "" "$BOOTWAIT" && lab/vm.sh put lab/k3s/node.sh lab/k3s/facts.sh lab/k3s/left.sh lab/guest/holder.py lab/guest/neighbor.py lab/guest/busy.sh lab/guest/use.sh lab/guest/kill9.sh lab/guest/pause.py lab/guest/odd.sh lab/guest/odd.py lab/guest/odd.yaml
-          lab/vm.sh ssh 'systemd-run -q --unit=node --collect sh -c "MIB='"$MIB"' bash /root/node.sh > /root/node.log 2>&1; echo EXIT \$? >> /root/node.log"'
+          lab/vm.sh start x86_64 4 8192 && lab/vm.sh waitup "" "$BOOTWAIT" && lab/vm.sh put lab/k3s/node.sh lab/k3s/facts.sh lab/k3s/left.sh lab/k3s/timeouts.sh lab/guest/holder.py lab/guest/neighbor.py lab/guest/busy.sh lab/guest/use.sh lab/guest/kill9.sh lab/guest/pause.py lab/guest/prepcut.sh lab/guest/dead.sh lab/guest/odd.sh lab/guest/odd.py lab/guest/odd.yaml
+          lab/vm.sh ssh 'systemd-run -q --unit=node --collect sh -c "MIB='"$MIB"' PATIENCE='"$P"' bash /root/node.sh > /root/node.log 2>&1; echo EXIT \$? >> /root/node.log"'
           for i in $(seq 1 180); do lab/vm.sh ssh 'grep -q "^EXIT " /root/node.log' && break; sleep 5; done
           mkdir -p out && lab/vm.sh get /root/node.log out/node.log; tail -30 out/node.log; grep -q '^EXIT 0$' out/node.log
       - name: Build the tool, put it on the node and prepare it
+        env: { SERIES: "${{ matrix.series }}" }
         run: |
-          CGO_ENABLED=0 go build -trimpath -o out/kernel-swap ./cmd/kernel-swap && lab/vm.sh put out/kernel-swap && rm out/kernel-swap
-          lab/vm.sh ssh 'install -m 755 /root/kernel-swap /usr/local/bin/ && kernel-swap prepare && kernel-swap check' | tee out/check.txt
+          # "prepcut", "dead" and "slow" name a version, which may be an older one. One machine has one version. "prepcut" installs the tool itself, on a machine that never had it.
+          src=$PWD; v=this; [[ $SERIES =~ ^(prepcut|dead|slow):([a-z0-9-]+):[a-z]+( |$) ]] && v=${BASH_REMATCH[2]}
+          if [ "$v" != this ]; then git fetch -q --depth 1 origin "$v" && git worktree add -q --detach "$RUNNER_TEMP/old" FETCH_HEAD; src=$RUNNER_TEMP/old; fi
+          git -C "$src" log -1 --format="the tool is built from %H" | tee out/version.txt
+          (cd "$src" && CGO_ENABLED=0 go build -trimpath -o "$GITHUB_WORKSPACE/out/kernel-swap" ./cmd/kernel-swap) && sha256sum out/kernel-swap | tee -a out/version.txt && lab/vm.sh put out/kernel-swap && rm out/kernel-swap
+          case $SERIES in prepcut:*) exit 0;; esac
+          # The sync is for the lab's own copy of the program. Without it a power cut took that copy away, and it looked like a fault of "prepare".
+          lab/vm.sh ssh 'install -m 755 /root/kernel-swap /usr/local/bin/ && sync && kernel-swap prepare && kernel-swap check' | tee out/check.txt
       - name: Measure
         env: { SERIES: "${{ matrix.series }}", ARGS: x86_64 4 8192 }
         run: |

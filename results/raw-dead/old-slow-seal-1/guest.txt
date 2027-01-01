@@ -1,0 +1,123 @@
+== log
+49.71 step check
+50.34 step note
+50.34 step weights
+50.78 step images
+50.79 step load
+51.06 step begin-work
+51.07 step stop-k3s
+53.70 step hold
+53.72 step reread
+54.20 step facts
+54.48 step save
+56.14 step seal
+330.57 step jump
+331.72 a swap was killed before the jump
+331.73 step undo-load
+331.74 step undo-plan
+331.75 step undo-save
+331.97 step undo-hold
+331.99 step discard
+332.00 step delete
+332.04 delete failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== check
+kube-system/local-path-provisioner-664f797bc8-tx77r: will survive
+kube-system/metrics-server-fdd869fcd-rdrfs: will survive
+kube-system/svclb-traefik-e35e9f22-4z4n6: will survive
+kube-system/traefik-64f5b59bf6-sn8hz: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  340.995735] lab k3s[19817]: time="2027-01-01T15:14:04Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=ApplyingManifest type=Normal
+[  341.035076] lab k3s[19817]: I0101 15:14:04.098651   19817 shared_informer.go:531] "Caches are synced"
+[  341.035076] lab k3s[19817]: I0101 15:14:04.098786   19817 shared_informer.go:531] "Caches are synced"
+[  341.087657] lab k3s[19817]: I0101 15:14:04.151314   19817 shared_informer.go:531] "Caches are synced"
+[  341.087657] lab k3s[19817]: I0101 15:14:04.151337   19817 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  341.087657] lab k3s[19817]: I0101 15:14:04.151342   19817 garbagecollector.go:169] "Proceeding to collect garbage"
+[  341.107141] lab k3s[19817]: time="2027-01-01T15:14:04Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=AppliedManifest type=Normal
+[  341.114734] lab k3s[19817]: time="2027-01-01T15:14:04Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=ApplyingManifest type=Normal
+[  341.122312] lab k3s[19817]: time="2027-01-01T15:14:04Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[  341.126183] lab k3s[19817]: time="2027-01-01T15:14:04Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[  341.130197] lab k3s[19817]: time="2027-01-01T15:14:04Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[  343.377838] lab k3s[19817]: time="2027-01-01T15:14:06Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  343.870649] lab k3s[19817]: I0101 15:14:06.934296   19817 server.go:177] "Pod update broadcasted" podUID="6bf82d40-2cc9-4cb4-8264-fe998a195643" type="MODIFIED"
+[  343.902042] lab k3s[19817]: I0101 15:14:06.965617   19817 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  343.903118] lab k3s[19817]: I0101 15:14:06.966789   19817 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  343.904355] lab k3s[19817]: I0101 15:14:06.967980   19817 controller.go:667] quota admission added evaluator for: endpoints
+[  343.911536] lab k3s[19817]: W0101 15:14:06.975230   19817 handler_proxy.go:100] no RequestInfo found in the context
+[  343.911845] lab k3s[19817]: E0101 15:14:06.975483   19817 controller.go:157] "Unhandled Error" err=<
+[  343.911845] lab k3s[19817]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  343.911845] lab k3s[19817]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  343.911845] lab k3s[19817]:  > logger="UnhandledError"
+[  343.911984] lab k3s[19817]: E0101 15:14:06.975574   19817 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  343.911984] lab k3s[19817]: I0101 15:14:06.975609   19817 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  344.412075] lab k3s[19817]: E0101 15:14:07.475713   19817 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  345.413167] lab k3s[19817]: E0101 15:14:08.476827   19817 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  347.413989] lab k3s[19817]: E0101 15:14:10.477651   19817 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  351.415171] lab k3s[19817]: E0101 15:14:14.478816   19817 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  359.416296] lab k3s[19817]: E0101 15:14:22.479943   19817 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  365.877347] lab k3s[19817]: I0101 15:14:28.940972   19817 server.go:177] "Pod update broadcasted" podUID="6bf82d40-2cc9-4cb4-8264-fe998a195643" type="MODIFIED"
+[  365.906600] lab k3s[19817]: I0101 15:14:28.970258   19817 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- memory-f59d5d4f5-qszqc holder
+ready
+-- memory-f59d5d4f5-qszqc neighbor
+line 409
+line 410
+line 411
+line 412
+line 413
+-- podinfo-554975f6b5-4g8q2 podinfo
+{"level":"info","ts":"2027-01-01T14:55:14.445Z","caller":"app/app.go:170","msg":"loaded the JWT signing key","mode":"hmac","algorithm":"HS256","demo":true}
+{"level":"info","ts":"2027-01-01T14:55:14.450Z","caller":"grpc/server.go:205","msg":"Starting gRPC Server","addr":"[::]:9999","tls":false,"spiffe":false}
+{"level":"info","ts":"2027-01-01T14:55:14.462Z","caller":"http/artifact.go:111","msg":"Artifact loaded","path":"./kustomize","digest":"sha256:10c0e5495daf610b9eb2ca4a18a119dccf4d42fa928f6fc96c441bbdc3f98e4e","size":1115}
+{"level":"info","ts":"2027-01-01T14:55:14.466Z","caller":"http/server.go:337","msg":"Starting HTTP Server.","addr":":9898"}
+{"level":"info","ts":"2027-01-01T15:08:12.373Z","caller":"signals/shutdown.go:62","msg":"Shutting down servers","drain":3,"timeout":5}
+-- postgres-0 postgres
+2027-01-01 15:08:12.424 UTC [1] LOG:  background worker "logical replication launcher" (PID 21) exited with exit code 1
+2027-01-01 15:08:12.424 UTC [16] LOG:  shutting down
+2027-01-01 15:08:12.440 UTC [16] LOG:  checkpoint starting: shutdown fast
+2027-01-01 15:08:12.625 UTC [16] LOG:  checkpoint complete: shutdown fast: wrote 136 buffers (0.8%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.026 s, sync=0.141 s, total=0.201 s; sync files=34, longest=0.011 s, average=0.005 s; distance=3441 kB, estimate=3698 kB; lsn=0/026E8DB8, redo lsn=0/026E8DB8
+2027-01-01 15:08:12.664 UTC [1] LOG:  database system is shut down
+-- valkey-6b9bb94d47-ks4bk valkey
+1:M 01 Jan 2027 15:08:12.410 * User requested shutdown...
+1:M 01 Jan 2027 15:08:12.410 * Saving the final RDB snapshot before exiting.
+1:M 01 Jan 2027 15:08:12.416 * DB saved on disk
+1:M 01 Jan 2027 15:08:12.416 * Module lua unloaded
+1:M 01 Jan 2027 15:08:12.416 # Valkey is now ready to exit, bye bye...
+-- coredns-7bdb69d5b6-nttc5 coredns
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[INFO] SIGTERM: Shutting down servers then terminating
+-- helm-install-traefik-v8nqg helm
+unable to retrieve container logs for containerd://daf076acb7736179e23da3461cfbc055d3bb537789c97e3cb4814aed0d85a904-- local-path-provisioner-664f797bc8-tx77r local-path-provisioner
+E0101 15:05:01.594371       1 reflector.go:200] "Failed to watch" err="failed to list *v1.PersistentVolume: apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:898" type="*v1.PersistentVolume"
+E0101 15:05:01.972007       1 reflector.go:200] "Failed to watch" err="failed to list *v1.PersistentVolumeClaim: apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:895" type="*v1.PersistentVolumeClaim"
+E0101 15:05:02.042420       1 reflector.go:200] "Failed to watch" err="failed to list *v1.StorageClass: apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:901" type="*v1.StorageClass"
+I0101 15:08:12.354778       1 main.go:75] Receive terminated to exit
+time="2027-01-01T15:08:12Z" level=info msg="stop watching config file"
+-- metrics-server-fdd869fcd-rdrfs metrics-server
+I0101 15:08:12.333932       1 tlsconfig.go:258] "Shutting down DynamicServingCertificateController"
+I0101 15:08:12.334228       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::requestheader-client-ca-file"
+I0101 15:08:12.334485       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::client-ca-file"
+I0101 15:08:12.334512       1 requestheader_controller.go:194] Shutting down RequestHeaderAuthRequestController
+I0101 15:08:12.334698       1 dynamic_serving_content.go:149] "Shutting down controller" name="serving-cert::/tmp/apiserver.crt::/tmp/apiserver.key"
+-- svclb-traefik-e35e9f22-4z4n6 lb-tcp-443
++ iptables -t nat -I POSTROUTING -d 10.43.250.229/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+/usr/bin/entry: line 90: can't open /pause: Interrupted system call
++ exit
+-- svclb-traefik-e35e9f22-4z4n6 lb-tcp-80
++ iptables -t nat -I POSTROUTING -d 10.43.250.229/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+/usr/bin/entry: line 90: can't open /pause: Interrupted system call
++ exit
+-- traefik-64f5b59bf6-sn8hz traefik
+[90m2027-01-01T15:05:14Z[0m [33mWRN[0m [1mA new release of Traefik has been found: 3.8.3. Please consider updating.[0m
+[90m2027-01-01T15:08:12Z[0m [32mINF[0m [1mI have to go...[0m
+[90m2027-01-01T15:08:12Z[0m [32mINF[0m [1mStopping server gracefully[0m
+[90m2027-01-01T15:08:12Z[0m [32mINF[0m [1mWaiting 5s for incoming requests to cease[0m [36mentryPointName=[0mwebsecure
+[90m2027-01-01T15:08:12Z[0m [32mINF[0m [1mWaiting 5s for incoming requests to cease[0m [36mentryPointName=[0mweb

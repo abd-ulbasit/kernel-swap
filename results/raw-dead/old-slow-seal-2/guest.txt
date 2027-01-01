@@ -1,0 +1,123 @@
+== log
+47.63 step check
+48.00 step note
+48.00 step weights
+48.28 step images
+48.29 step load
+48.49 step begin-work
+48.49 step stop-k3s
+51.11 step hold
+51.12 step reread
+51.41 step facts
+51.56 step save
+52.44 step seal
+325.43 step jump
+326.76 a swap was killed before the jump
+326.77 step undo-load
+326.78 step undo-plan
+326.78 step undo-save
+326.91 step undo-hold
+326.92 step discard
+326.93 step delete
+326.95 delete failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== check
+kube-system/local-path-provisioner-664f797bc8-6jtx8: will survive
+kube-system/metrics-server-fdd869fcd-r8749: will survive
+kube-system/svclb-traefik-b4a245e7-7bscv: will survive
+kube-system/traefik-64f5b59bf6-psm6b: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  333.291283] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Started tunnel to 192.168.127.2:6443"
+[  333.291283] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Stopped tunnel to 127.0.0.1:6443"
+[  333.291283] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Connecting to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  333.291283] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  333.291478] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  333.293526] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Handling backend connection request [lab]"
+[  333.293635] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  333.293635] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  333.296493] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=AppliedManifest type=Normal
+[  333.300714] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=ApplyingManifest type=Normal
+[  333.307283] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[  333.310814] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[  333.314213] lab k3s[20546]: time="2027-01-01T15:13:03Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[  337.190814] lab k3s[20546]: I0101 15:13:07.240168   20546 server.go:177] "Pod update broadcasted" podUID="230f9983-df3f-4d24-9ff0-7b2c6116393f" type="MODIFIED"
+[  337.212280] lab k3s[20546]: I0101 15:13:07.261620   20546 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  337.214992] lab k3s[20546]: I0101 15:13:07.263056   20546 controller.go:667] quota admission added evaluator for: endpoints
+[  337.214992] lab k3s[20546]: I0101 15:13:07.263504   20546 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  337.219748] lab k3s[20546]: W0101 15:13:07.269092   20546 handler_proxy.go:100] no RequestInfo found in the context
+[  337.219823] lab k3s[20546]: E0101 15:13:07.269169   20546 controller.go:157] "Unhandled Error" err=<
+[  337.219823] lab k3s[20546]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  337.219823] lab k3s[20546]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  337.219823] lab k3s[20546]:  > logger="UnhandledError"
+[  337.219922] lab k3s[20546]: E0101 15:13:07.269231   20546 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  337.219922] lab k3s[20546]: I0101 15:13:07.269269   20546 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  337.720165] lab k3s[20546]: E0101 15:13:07.769518   20546 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  338.720672] lab k3s[20546]: E0101 15:13:08.770021   20546 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  340.721083] lab k3s[20546]: E0101 15:13:10.770394   20546 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  344.721483] lab k3s[20546]: E0101 15:13:14.770800   20546 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  347.195829] lab k3s[20546]: I0101 15:13:17.245181   20546 server.go:177] "Pod update broadcasted" podUID="230f9983-df3f-4d24-9ff0-7b2c6116393f" type="MODIFIED"
+[  347.218332] lab k3s[20546]: I0101 15:13:17.267702   20546 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- memory-f59d5d4f5-cqlrc holder
+ready
+-- memory-f59d5d4f5-cqlrc neighbor
+line 401
+line 402
+line 403
+line 404
+line 405
+-- podinfo-554975f6b5-qhn8h podinfo
+{"level":"info","ts":"2027-01-01T14:54:31.615Z","caller":"app/app.go:170","msg":"loaded the JWT signing key","mode":"hmac","algorithm":"HS256","demo":true}
+{"level":"info","ts":"2027-01-01T14:54:31.615Z","caller":"grpc/server.go:205","msg":"Starting gRPC Server","addr":"[::]:9999","tls":false,"spiffe":false}
+{"level":"info","ts":"2027-01-01T14:54:31.618Z","caller":"http/artifact.go:111","msg":"Artifact loaded","path":"./kustomize","digest":"sha256:10c0e5495daf610b9eb2ca4a18a119dccf4d42fa928f6fc96c441bbdc3f98e4e","size":1115}
+{"level":"info","ts":"2027-01-01T14:54:31.620Z","caller":"http/server.go:337","msg":"Starting HTTP Server.","addr":":9898"}
+{"level":"info","ts":"2027-01-01T15:07:19.219Z","caller":"signals/shutdown.go:62","msg":"Shutting down servers","drain":3,"timeout":5}
+-- postgres-0 postgres
+2027-01-01 15:07:19.162 UTC [1] LOG:  background worker "logical replication launcher" (PID 21) exited with exit code 1
+2027-01-01 15:07:19.223 UTC [16] LOG:  shutting down
+2027-01-01 15:07:19.256 UTC [16] LOG:  checkpoint starting: shutdown fast
+2027-01-01 15:07:19.346 UTC [16] LOG:  checkpoint complete: shutdown fast: wrote 138 buffers (0.8%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 0 recycled; write=0.010 s, sync=0.071 s, total=0.093 s; sync files=34, longest=0.005 s, average=0.003 s; distance=3423 kB, estimate=3740 kB; lsn=0/026BB1A0, redo lsn=0/026BB1A0
+2027-01-01 15:07:19.353 UTC [1] LOG:  database system is shut down
+-- valkey-6b9bb94d47-jkglf valkey
+1:M 01 Jan 2027 15:07:19.149 * User requested shutdown...
+1:M 01 Jan 2027 15:07:19.149 * Saving the final RDB snapshot before exiting.
+1:M 01 Jan 2027 15:07:19.160 * DB saved on disk
+1:M 01 Jan 2027 15:07:19.161 * Module lua unloaded
+1:M 01 Jan 2027 15:07:19.161 # Valkey is now ready to exit, bye bye...
+-- coredns-7bdb69d5b6-gzldp coredns
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[INFO] SIGTERM: Shutting down servers then terminating
+-- helm-install-traefik-hwzqg helm
+unable to retrieve container logs for containerd://bcc511c668a4a8bcc1e5b0d8e25418ff7c8528760b02fbbcc5a411eb9dafc82d-- local-path-provisioner-664f797bc8-6jtx8 local-path-provisioner
+E0101 15:04:10.790569       1 reflector.go:200] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:901" type="*v1.StorageClass"
+E0101 15:04:10.790579       1 reflector.go:200] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:898" type="*v1.PersistentVolume"
+E0101 15:04:10.790701       1 reflector.go:200] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:895" type="*v1.PersistentVolumeClaim"
+I0101 15:07:19.107356       1 main.go:75] Receive terminated to exit
+time="2027-01-01T15:07:19Z" level=info msg="stop watching config file"
+-- metrics-server-fdd869fcd-r8749 metrics-server
+I0101 15:07:19.093586       1 tlsconfig.go:258] "Shutting down DynamicServingCertificateController"
+I0101 15:07:19.093614       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::requestheader-client-ca-file"
+I0101 15:07:19.093639       1 configmap_cafile_content.go:226] "Shutting down controller" name="client-ca::kube-system::extension-apiserver-authentication::client-ca-file"
+I0101 15:07:19.093653       1 requestheader_controller.go:194] Shutting down RequestHeaderAuthRequestController
+I0101 15:07:19.093726       1 dynamic_serving_content.go:149] "Shutting down controller" name="serving-cert::/tmp/apiserver.crt::/tmp/apiserver.key"
+-- svclb-traefik-b4a245e7-7bscv lb-tcp-443
++ iptables -t nat -I POSTROUTING -d 10.43.191.165/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+/usr/bin/entry: line 90: can't open /pause: Interrupted system call
++ exit
+-- svclb-traefik-b4a245e7-7bscv lb-tcp-80
++ iptables -t nat -I POSTROUTING -d 10.43.191.165/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+/usr/bin/entry: line 90: can't open /pause: Interrupted system call
++ exit
+-- traefik-64f5b59bf6-psm6b traefik
+[90m2027-01-01T15:04:31Z[0m [33mWRN[0m [1mError checking new version[0m [36merror=[0m[31m[1m"GET https://api.github.com/repos/traefik/traefik/releases: 403 API rate limit exceeded for 3.42.157.176. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation for more details.) [rate reset in 43m52s]"[0m[0m
+[90m2027-01-01T15:07:19Z[0m [32mINF[0m [1mI have to go...[0m
+[90m2027-01-01T15:07:19Z[0m [32mINF[0m [1mStopping server gracefully[0m
+[90m2027-01-01T15:07:19Z[0m [32mINF[0m [1mWaiting 5s for incoming requests to cease[0m [36mentryPointName=[0mwebsecure
+[90m2027-01-01T15:07:19Z[0m [32mINF[0m [1mWaiting 5s for incoming requests to cease[0m [36mentryPointName=[0mweb
