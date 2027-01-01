@@ -1,0 +1,68 @@
+no answer from the disk of the log for 10s, and this goes on without it: 231.05 failed at seal: seal the plan: no answer from the disk for 2m0s
+the swap failed and was taken back: seal: seal the plan: no answer from the disk for 2m0s
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+104.11 step check
+104.46 step note
+104.47 step weights
+104.74 step images
+104.75 step load
+104.97 step begin-work
+104.98 step stop-k3s
+107.54 step hold
+107.56 step reread
+107.86 step facts
+108.02 step save
+108.99 step seal
+231.05 failed at seal: seal the plan: no answer from the disk for 2m0s
+251.24 step discard
+241.06 step undo-load
+241.06 step undo-plan
+251.06 step undo-save
+251.19 step undo-hold
+251.20 step undo-stop-k3s
+286.38 step undo-begin-work
+286.40 step undo-images
+286.43 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+286.46 step record
+== check
+kube-system/local-path-provisioner-664f797bc8-cmhzq: will survive
+kube-system/metrics-server-fdd869fcd-bj4nm: will survive
+kube-system/svclb-traefik-6c6c0d3a-4n2bg: will survive
+kube-system/traefik-64f5b59bf6-t275m: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  289.420124] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Stopped tunnel to 127.0.0.1:6443"
+[  289.420124] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Connecting to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  289.420268] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  289.420268] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  289.422117] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Handling backend connection request [lab]"
+[  289.422236] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  289.422236] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  289.489584] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/rolebindings.yaml\"" object=kube-system/rolebindings reason=AppliedManifest type=Normal
+[  289.493463] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=ApplyingManifest type=Normal
+[  289.499530] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/runtimes.yaml\"" object=kube-system/runtimes reason=AppliedManifest type=Normal
+[  289.503971] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applying manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=ApplyingManifest type=Normal
+[  289.508294] lab k3s[12674]: time="2027-01-01T13:55:41Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[  293.822860] lab k3s[12674]: I0101 13:55:45.930011   12674 server.go:177] "Pod update broadcasted" podUID="c4d5d965-55fd-4909-8260-705f4040caf0" type="MODIFIED"
+[  293.841746] lab k3s[12674]: I0101 13:55:45.948839   12674 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  293.841746] lab k3s[12674]: I0101 13:55:45.948940   12674 controller.go:667] quota admission added evaluator for: endpoints
+[  293.844060] lab k3s[12674]: I0101 13:55:45.950379   12674 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  293.848652] lab k3s[12674]: W0101 13:55:45.955675   12674 handler_proxy.go:100] no RequestInfo found in the context
+[  293.848652] lab k3s[12674]: E0101 13:55:45.955736   12674 controller.go:157] "Unhandled Error" err=<
+[  293.848652] lab k3s[12674]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  293.848652] lab k3s[12674]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  293.848652] lab k3s[12674]:  > logger="UnhandledError"
+[  293.848652] lab k3s[12674]: E0101 13:55:45.955803   12674 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  293.848652] lab k3s[12674]: I0101 13:55:45.955831   12674 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  294.349913] lab k3s[12674]: E0101 13:55:46.456954   12674 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  295.350959] lab k3s[12674]: E0101 13:55:47.458100   12674 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  297.352229] lab k3s[12674]: E0101 13:55:49.459284   12674 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  301.353239] lab k3s[12674]: E0101 13:55:53.460371   12674 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  309.354078] lab k3s[12674]: E0101 13:56:01.461082   12674 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  313.827098] lab k3s[12674]: I0101 13:56:05.934227   12674 server.go:177] "Pod update broadcasted" podUID="c4d5d965-55fd-4909-8260-705f4040caf0" type="MODIFIED"
+[  313.847758] lab k3s[12674]: I0101 13:56:05.954930   12674 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- helm-install-traefik-glk4n helm
+unable to retrieve container logs for containerd://5758cde7bfd78e372c30ac7e984beafcb560577e151f2005cf0c68385349e35c

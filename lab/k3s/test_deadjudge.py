@@ -23,7 +23,7 @@ class Dead(unittest.TestCase):
                 with open(f"{t}/{k}" + (".txt" if isinstance(v, str) else ".json"), "w") as h: h.write(v) if isinstance(v, str) else json.dump(v, h)
             return deadjudge.judge(t, "new")
     def bad(self, word, **k): r = self.go(**k); self.assertIn(word, r["result"]); return r
-    def test_good(self): self.assertEqual(self.go(), dict(version="new", step="seal", what="dead", result="ok", stood_s=143.0, dead_s=180.0, k3s_meanwhile="activating", next_swap="free", gave_up=""))
+    def test_good(self): self.assertEqual(self.go(), dict(version="new", step="seal", what="dead", result="ok", stood_s=143.0, dead_s=180.0, k3s_meanwhile="activating", next_swap="free", gave_up="", lost=""))
     def test_the_pods_waited_for_the_disk(self):
         def late(c): c["new"]["podinfo"]["changes"][-1][0] = 190.5
         self.assertEqual(self.bad("until the disk came back, 180.5 s", clients=late)["stood_s"], 180.5)
@@ -53,6 +53,12 @@ class Dead(unittest.TestCase):
         late = "no answer from the disk of the log for 10s, and this goes on without it: 7.1 step jump\n"       # a line of the log that comes later is no reason to give up
         self.assertEqual(self.go(**self.slow(guest=lambda g: late + g))["result"], "ok"); self.bad("taken for a dead one", **self.slow(guest=lambda g: late + "seal the plan: no answer from the disk for 2m0s\n" + g))
         self.assertEqual(self.go(**self.slow(stood=180))["result"], "ok"); self.bad("shows nothing", **self.slow(stood=179.9))
+    def test_a_slow_disk_may_cost_connections(self):
+        "The bar for a slow disk asks whether the tool waits. The old version loses connections in such a pause too. So they are shown and not judged, but only there."
+        s = self.slow(); base = s["clients"]; cut = lambda c: (base(c), c["held"]["postgres"].update(error="ConnectionResetError", last_at=8)) and None
+        r = self.go(**{**s, "clients": cut}); self.assertEqual((r["result"], r["lost"]), ("ok", "postgres"))
+        r = self.bad("postgres: the held connection", clients=lambda c: c["held"]["postgres"].update(error="ConnectionResetError", last_at=8)); self.assertEqual(r["lost"], "postgres")
+        self.bad("not the same containers", **{**s, "clients": cut}, after=lambda a: a["pods"][0]["containers"][0].__setitem__(0, "containerd://new"))
     def test_the_pods_are_the_same(self):
         self.bad("another boot", after=lambda a: a.update(boot="b2")); self.bad("other firewall rules", after=lambda a: a["rules"].pop() and None); self.bad("not the expected pods", before=lambda b: b["pods"].pop() and None); self.bad("not the expected pods", before=lambda b: b["pods"][0].update(ready=False))
         self.bad("not the same containers", after=lambda a: a["pods"][0]["containers"][0].__setitem__(0, "containerd://new")); self.bad("coredns says", after=lambda a: a.update(dns="timeout"))

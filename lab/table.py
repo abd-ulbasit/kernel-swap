@@ -7,7 +7,7 @@
 import collections, csv, functools, json, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 VERSION = "9f3f9d8"
-REPAIRED = "repair-1"      # its commit is in docs/REPAIR-1.md
+REPAIRED = "790d4f6"
 MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
 WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", **{"busy-reboot": "reboot while eight programs write to the disk", "busy-kexec": "`kexec` while eight programs write to the disk"}, **{"busy-after": "**swap** while eight programs write to the disk, right after a change without load", "busy": "**swap** while eight programs write to the disk, others: first on the machine, or after a run under load"}, kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed", full="one pod cannot be saved: the disk is full")
 def rows(name):
@@ -111,10 +111,10 @@ def prepare_cut():
     for (v, k), rs in grouped(rs, lambda r: (who(r), r["kind"])): out.append(f"| {v} | {when[k]} | {lost([r for r in rs if r['n'] == '1'])} | {lost([r for r in rs if r['n'] != '1'])} |")
     return "\n".join(out)
 def dead():
-    out = header(["Version", "The disk", "Good runs", "The pods stood still for (s)", "The disk was away for (s)", "Connections that Go ended after 150 s"], False); what = dict(dead="stops answering at", slow="answers every 90 s, at")
+    out = header(["Version", "The disk", "Good runs", "The pods stood still for (s)", "The disk was away for (s)", "Connections that Go ended after 150 s", "Other connections lost"], False); what = dict(dead="stops answering at", slow="answers every 90 s, at")
     for (v, w, s), rs in grouped(sorted(rows("dead.csv"), key=lambda r: who(r) != "old"), lambda r: (who(r), r["what"], r["step"])):
-        n, runs = sum(len(r["gave_up"].split()) for r in rs), sum(bool(r["gave_up"]) for r in rs)
-        out.append(f"| {v} | {f'{what[w]} `{s}`' if w else 'never began'} | {len(good(rs))} of {len(rs)} | {span(rs, 'stood_s')} | {span(rs, 'dead_s')} | {n}{f' in {runs} run' + 's' * (runs > 1) if n else ''} |")
+        def many(k): n, runs = sum(len(r[k].split()) for r in rs), sum(bool(r[k]) for r in rs); return f"{n} in {runs} run{'s' * (runs > 1)}" if n else "0"
+        out.append(f"| {v} | {f'{what[w]} `{s}`' if w else 'never began'} | {len(good(rs))} of {len(rs)} | {span(rs, 'stood_s')} | {span(rs, 'dead_s')} | {many('gave_up')} | {many('lost')} |")
     return "\n".join(out)
 def fill(old):
     new, n = re.subn(r"(?s)(<!-- (table|k3s|k3s_earlier|k3s_repaired|short|rule|bad|cuts|cuts_earlier|cuts_repaired|prepare_cut|dead) -->\n).*?(<!-- end -->)", lambda m: m[1] + globals()[m[2]]() + "\n" + m[3], old)

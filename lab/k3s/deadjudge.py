@@ -12,7 +12,7 @@ LIMIT = 180      # s. In the code: 120 s until a disk counts as dead, then 10 s 
 # Go asks after 15 s of silence and then every 15 s. The ninth question goes out after 135 s or a little later. If the network is still closed then, nobody can save the connection.
 OWN_LIMIT, NINTH = dict(podinfo="podinfo", push="traefik"), 135
 STRONG = 180     # s a slow disk must have held up the tool, or the run shows nothing
-COLS = "run version step what result stood_s dead_s k3s_meanwhile next_swap gave_up".split()
+COLS = "run version step what result stood_s dead_s k3s_meanwhile next_swap gave_up lost".split()
 def again(changes, at):
     "When did new connections work again after that moment? None: never. They did not stop: that moment."
     last = [c for c in changes if c[0] <= at]
@@ -58,16 +58,19 @@ def look(folder, version):
     if ids(a) != ids(b): why.append("not the same containers")
     if a["rules"] != b["rules"]: why.append("other firewall rules inside the pods")
     opened = None if None in when else min(when); own = [x for x in HELD if gave_up(x, c["held"].get(x) or {}, d["timeouts"], opened)]
+    lost = []
     for x in HELD:
         h = c["held"].get(x) or {}
         if x in own: continue
-        if h.get("error") or h.get("holes") or h.get("ids") != 1 or h.get("last_at", 0) < max(back, 0) + 30: why.append(f"{x}: the held connection did not go on: {h.get('error') or 'holes, another process or too short'}")
+        if h.get("error") or h.get("holes") or h.get("ids") != 1 or h.get("last_at", 0) < max(back, 0) + 30:
+            lost.append(x)
+            if not slow: why.append(f"{x}: the held connection did not go on: {h.get('error') or 'holes, another process or too short'}")      # slow: the bar asks only whether the tool waits
     if c["held"].get("memory", {}).get("crc") != ["crc-ok", "crc-ok"]: why.append("memory checksum not good before and after")
     why += left_behind(d["left"])
     if not order(log_of(said)): why.append("the log is not in order, or is not there")
     refused = "Only a normal reboot is safe now" in said.split("== check", 1)[-1]
     if m["step"] == "jump" and not refused: why.append("a disk did not answer a write, and the next swap would begin all the same")
-    return dict(version=version, step=m["step"], what=m["what"], result="; ".join(why) or "ok", stood_s=stood, dead_s=round(back - at, 1), k3s_meanwhile=m.get("k3s", ""), next_swap="refused" if refused else "free", gave_up=" ".join(own))
+    return dict(version=version, step=m["step"], what=m["what"], result="; ".join(why) or "ok", stood_s=stood, dead_s=round(back - at, 1), k3s_meanwhile=m.get("k3s", ""), next_swap="refused" if refused else "free", gave_up=" ".join(own), lost=" ".join(lost))
 if __name__ == "__main__":
     folder, version, table = sys.argv[1:4]; row = dict(run=os.path.basename(folder.rstrip("/")), **judge(folder, version)); new = not os.path.exists(table)
     with open(table, "a", newline="") as h:
