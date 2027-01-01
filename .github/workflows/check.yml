@@ -23,6 +23,7 @@ jobs:
       - run: python3 -I lab/k3s/test_hold.py
       - run: python3 -I lab/k3s/test_wrote.py
       - run: python3 -I lab/k3s/test_run.py
+      - run: python3 -I lab/k3s/test_kill9.py
       - run: python3 -I lab/k3s/import.py check
       - run: python3 -I lab/mutate_phases.py
       - run: python3 -I lab/mutate_judge.py

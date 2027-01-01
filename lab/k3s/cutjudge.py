@@ -6,7 +6,7 @@
 # usage: cutjudge.py <raw folder> <run name> <step> <delay s> <table.csv>
 import csv, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from judge import WANT, guarded, ids, kind, left_behind, machine, one_run, running
+from judge import SINCE, WANT, guarded, ids, kind, left_behind, machine, one_run, running
 COLS = "run step delay_s result kernels commits ready_s".split()
 PAUSABLE = ("nudge", "mark-done")    # the steps between "open" and "delete"
 RESTORE = "boot-hold read-plan mark-used modules settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes pod-settings containers cgroups wake compare".split()
@@ -67,8 +67,10 @@ def look(folder, step):
             with open(f"{folder}/{k}.json") as h: d[k] = json.load(h)
         except (OSError, ValueError): return dict(result=f"no {k}")
     b, a, l, m, db, confirmed = d["before"], d["after"], d["left"], d["marks"], d["db"], d["confirmed"]; why = []
+    numbers = dict(db=db, confirmed=confirmed, writer=json.loads(text(folder, "writer.json") or "{}")) if m["start"] >= SINCE else {}      # older ones carry none
+    if isinstance(confirmed, dict): confirmed = confirmed["confirmed"]
     said = re.match(r"run (\S+)\n", text(folder, "console-before.txt") or "")
-    why += one_run(m["start"], m.get("run"), before=b.get("run"), after=a.get("run"), left=l.get("run"), console=said and said[1])
+    why += one_run(m["start"], m.get("run"), before=b.get("run"), after=a.get("run"), left=l.get("run"), console=said and said[1], **{k: v.get("run") if isinstance(v, dict) else None for k, v in numbers.items()})
     if not m.get("cut"): why.append("the power was never cut")
     if a["boot"] == b["boot"]: why.append("same boot")
     cpus = m.get("cpus")
@@ -91,7 +93,7 @@ def look(folder, step):
         if steps is None: why.append("no console-before.txt")
         elif step == "after":
             this = steps[len(steps) - steps[::-1].index("jump"):] if "jump" in steps else []
-            if not {"mark-done", "close-pipes"} <= set(this) or "abort" in this: why.append("the label says after, but the swap did not end")
+            if "mark-done" not in this or this[-3:] != ["close-pipes", "discard", "delete"] or "abort" in this: why.append("the label says after, but the swap did not end")      # one step more would be the next swap
         elif not reached(folder, step, steps, label): why.append(f"the label says {label}, but the swap had reached {steps[-1] if steps else 'no step'}")
         if step.startswith("wrote-"): why += wrote(m, db["confirmed"], steps, label)
     return dict(result="; ".join(why) or "ok", kernels=f"{b['kernel'].split('-')[0]}>{a['kernel'].split('-')[0]}", commits=db.get("confirmed", ""), ready_s=round(m["ready"] - m["start"], 1))

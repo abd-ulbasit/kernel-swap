@@ -1,6 +1,7 @@
 #!/bin/bash
 # In the guest: something goes wrong when kernel-swap begins a step. What, is the last word:
-#   kernel-swap  the tool is killed with -9, as the kernel does when memory runs out. It cannot clean up after itself then. This is what happens without a last word
+#   kernel-swap  the tool is killed with -9, as the kernel does when memory runs out. It cannot clean up after itself then. This is what happens without a last word.
+#                Without a delay at the very beginning of the step, so no CRIU runs yet at "save"
 #   criu         CRIU is killed, so one pod cannot be saved or restored
 #   full         the disk is full from the moment when the step begins until the tool gives up. CRIU fails by itself then, and can still clean up
 #   pause        the tool stops for <delay> seconds and goes on, as if another pod of many GiB came back in that time
@@ -8,10 +9,12 @@
 #        kill9.sh boot <step> [delay s] [what]   does the same once in the next boot, for the steps of the restore
 set -u; step=$2; delay=${3:-0}; what=${4:-kernel-swap}; log=/var/lib/kernel-swap-log/log.txt; unit=/etc/systemd/system/kill9.service
 link=/etc/systemd/system/sysinit.target.wants/kill9.service        # "enable" makes it. While it is there, systemd never forgets the unit, and a later "now" cannot start
-tell() { echo "<3>kill9: $* at step $step" > /dev/kmsg; }
+tell() { echo "<3>kill9: $* at step $step" >> "${KMSG:-/dev/kmsg}"; }
 strike() {
-  sleep "$delay"
-  for _ in $(seq 1 1000); do pkill -9 -x "$what" && { tell "$what killed"; return 0; }; sleep .01; done        # CRIU starts a moment after the step
+  sleep "$delay"; local looked=
+  for _ in $(seq 1 1000); do        # CRIU starts a moment after the step
+    pkill -9 -x "$what" && { tell "$what killed"; echo hit; return 0; }
+    [ -n "$looked" ] || { looked=1; echo looking; }; sleep .01; done
   tell "no $what to kill"; return 1; }
 undone() { dmesg | grep -c "kernel-swap: step undo-"; }
 fill() {
@@ -22,10 +25,13 @@ fill() {
   done; tell "nobody gave up"; return 1; }
 case $1 in
 fill) fill;;
+strike) strike;;
 now|booted)
   # On a quick machine the save was over before the disk was full, when the tool did not wait for it.
   case $what in pause) exec python3 -I /root/pause.py "$step" "$delay" "$1";; full) exec timeout 300 python3 -I /root/pause.py "$step" 0 "$1" bash /root/kill9.sh fill "$step";; esac
-  # Every step is in the kernel's log too. Reading along there is quick enough for a step of a few milliseconds. -W: only what comes from now on.
+  # The tool stands still until somebody looks for the victim. One run found no CRIU in a save of 1.25 s, when the search began after the step.
+  [ "$delay" = 0 ] && exec timeout 300 python3 -I /root/pause.py "$step" 0 "$1" bash /root/kill9.sh strike "$step" 0 "$what"
+  # Every step is in the kernel's log too. -W: only what comes from now on.
   from=-W; [ "$1" = booted ] && from=-w
   timeout 300 grep -m1 -q "kernel-swap: step $step\$" < <(exec dmesg $from) || { tell "waited for nothing"; exit 1; }
   strike;;

@@ -13,7 +13,7 @@ A=$($vm ssh uname -m); i=1; name=${way//:/-}; while [ -e "$RAW/$A-$name-$i" ]; d
 export RUN_ID; RUN_ID=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n'); mark() { jq -c --arg r "$RUN_ID" '. + {run: $r}'; }      # in every file of this run, so that the judge can see a mix of two
 facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null | mark; }
 as=; row() { touch "$O/stop"; wait; uptime | grep -o 'load average.*' > "$O/host.txt"; echo "run ${GITHUB_RUN_ID:-local}" >> "$O/host.txt"; rm -f "$O/stop"
-  $vm ssh 'journalctl -b -o short-monotonic --no-pager -u k3s | tail -60; ls /var/lib/kernel-swap 2>/dev/null; cat /var/lib/kernel-swap-log/log.txt 2>/dev/null' > "$O/guest.txt" 2>&1
+  $vm ssh 'journalctl -b -o short-monotonic --no-pager -u k3s | tail -60; ls /var/lib/kernel-swap 2>/dev/null; cat /var/lib/kernel-swap-log/log.txt 2>/dev/null; journalctl -k -b -1 -o short-monotonic --no-pager 2>/dev/null | grep kill9:; dmesg | grep kill9:' > "$O/guest.txt" 2>&1      # also what broke something before the jump
   $vm ssh 'rm -rf /var/lib/kill9-full'      # a tool that jumps with a full disk leaves it full
   "$PY" -I "$R/lab/k3s/judge.py" "$O" "$(basename "$O")" "${as:-$way}" "$CSV"; code=$?
   [ $code = 0 ] || $vm ssh 'tar cz -C /var/lib/kernel-swap-log .' > "$O/tool-log.tgz"      # with the whole log of CRIU, if that is what failed

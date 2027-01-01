@@ -9,7 +9,7 @@
 set -u
 R=$(cd "$(dirname "$0")/../.." && pwd); step=$1; delay=${2:-0}; vm=$R/lab/vm.sh; H=${GUEST:?}; RAW=${RAW:-$R/results/raw-cuts}; CSV=${CSV:-$R/results/cuts.csv}; read -ra args <<< "${ARGS:?}"
 at=; case $step in wrote-nudge|wrote-mark-done) at=${step#wrote-}; [ "$delay" != 0 ] || delay=12;; wrote-*) echo "$step: only nudge or mark-done lie between open and delete" >&2; exit 2;; esac
-PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3; now() { "$PY" -c 'import time; print(time.time())'; }; run=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n'); mark() { jq -c --arg r "$run" '. + {run: $r}'; }      # in the files of this run, so that the judge can see a mix of two
+PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3; now() { "$PY" -c 'import time; print(time.time())'; }; run=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n'); export KS_RUN=$run; mark() { jq -c --arg r "$run" '. + {run: $r}'; }      # in the files of this run, so that the judge can see a mix of two
 facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null | mark; }
 A=${args[0]}; i=1; while [ -e "$RAW/$A-$step-$delay-$i" ]; do i=$((i+1)); done; O=$RAW/$A-$step-$delay-$i; mkdir -p "$O"
 # The run before may have just ended, and some pods call themselves ready only after half a minute. Not being calm after 3 minutes is for the judge to say.
@@ -35,7 +35,7 @@ old=$(jq -r .boot "$O/before.json"); ids=$(jq -c '[.pods[].containers[][0]]' "$O
 for n in $(seq 1 240); do sleep 1; facts > "$O/after.json" || continue      # an old container among them never goes away, so do not wait for that: the judge will say it
   jq -e --arg b "$old" --argjson ids "$ids" '.boot != $b and .dns == "10.43.0.1" and .web == "404" and (.rules | length > 0) and (.pods | length == 9 and all(.ready)) and ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length)' "$O/after.json" >/dev/null && break; done
 ready=$(now); more=
-count() { local n; n=$(tr -d ' \n' < "$1" 2> /dev/null); case $n in ''|*[!0-9]*) echo null;; *) echo "$n";; esac; }      # a number, or null
+count() { local n; n=$(jq -r 'if type == "object" then .confirmed else . end' "$1" 2> /dev/null); case $n in ''|*[!0-9]*) echo null;; *) echo "$n";; esac; }      # a number, or null
 [ -z "$at" ] || more=", \"wrote\": {\"paused\": $(count "$O/paused.txt"), \"at_cut\": $(count "$O/confirmed.json"), \"images\": $(count "$O/images.txt")}"
 echo "{\"cut\": ${cut:-null}, \"start\": $start, \"ready\": $ready, \"stays\": $stays, \"cpus\": \"0-$((${args[1]:?} - 1))\"$more}" | mark > "$O/marks.json"
 $vm ssh 'bash /root/left.sh' 2> "$O/left.err" | mark > "$O/left.json"; "$PY" -I "$R/lab/k3s/commits.py" check "$H" "$O/confirmed.json" "$O/db.json" > "$O/db.txt" 2>&1

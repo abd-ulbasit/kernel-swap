@@ -24,6 +24,8 @@ os.write(log, f"<3>kill9: kernel-swap paused at step {step}\n".encode())
 fault = subprocess.Popen(sys.argv[4:], stdout=subprocess.PIPE) if sys.argv[4:] else None
 if fault: fault.stdout.readline()
 time.sleep(seconds)
-for p in pids: os.kill(p, signal.SIGCONT)
+for p in pids:
+    try: os.kill(p, signal.SIGCONT)
+    except ProcessLookupError: pass                              # the command may have killed it
 os.write(log, f"<3>kill9: kernel-swap paused for {seconds:g} s at step {step}\n".encode())
 if fault: sys.exit(fault.wait())

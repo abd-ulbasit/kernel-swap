@@ -30,7 +30,7 @@ class Postgres:
                     if self.refuse: self.refuse -= 1; say(b"E", b"the database is starting\0"); continue
                     for r in self.rows: b = str(r).encode(); say(b"D", struct.pack(">hi", 1, len(b)) + b)
                 say(b"Z", b"I")
-def commits(db, *args): return subprocess.run([sys.executable, "-I", "-c", START, H, str(db.port), os.path.join(H, "commits.py"), args[0], "127.0.0.1", *args[1:]], capture_output=True, text=True, timeout=20)
+def commits(db, *args): return subprocess.run([sys.executable, "-I", "-c", START, H, str(db.port), os.path.join(H, "commits.py"), args[0], "127.0.0.1", *args[1:]], env={**os.environ, "KS_RUN": "r7"}, capture_output=True, text=True, timeout=20)
 def load(path):
     with open(path) as h: return json.load(h)
 class T(unittest.TestCase):
@@ -42,19 +42,19 @@ class T(unittest.TestCase):
             with self.subTest(name): self.assertNotEqual(judge(c, rows), "ok")
     def test_writer_ends_when_told(self):
         db = self.db(stop_at=25, flag=self.flag); before = time.time(); r = commits(db, "write", self.state, self.flag)
-        w = load(self.d + "/writer.json"); self.assertEqual((r.returncode, load(self.state), w["confirmed"], w["stopped"], db.rows), (0, 25, 25, "", R(25)))
+        w = load(self.d + "/writer.json"); self.assertEqual((r.returncode, load(self.state), w["confirmed"], w["run"], w["stopped"], db.rows), (0, dict(confirmed=25, run="r7"), 25, "r7", "", R(25)))
         self.assertTrue(before < w["last"] <= w["at"] <= time.time(), w)
     def test_writer_says_why_and_when_it_stopped(self):
         db = self.db(die_after=30); r = commits(db, "write", self.state, self.flag); w = load(self.d + "/writer.json")
-        self.assertEqual((load(self.state), w["confirmed"]), (30, 30)); self.assertIn("EOFError", w["stopped"]); self.assertIn("writer stopped at 30 EOFError", r.stdout); self.assertLessEqual(w["last"], w["at"])
+        self.assertEqual((load(self.state)["confirmed"], w["confirmed"]), (30, 30)); self.assertIn("EOFError", w["stopped"]); self.assertIn("writer stopped at 30 EOFError", r.stdout); self.assertLessEqual(w["last"], w["at"])
     def test_writer_that_never_committed(self):
         db = self.db(die_after=0); commits(db, "write", self.state, self.flag); w = load(self.d + "/writer.json"); self.assertEqual((w["confirmed"], w["last"]), (0, None)); self.assertIn("EOFError", w["stopped"])
     def check(self, rows, confirmed, **k):
-        with open(self.state, "w") as h: json.dump(confirmed, h)
+        with open(self.state, "w") as h: json.dump(dict(confirmed=confirmed, run="of the writer"), h)
         r = commits(self.db(rows=rows, **k), "check", self.state, self.d + "/db.json"); return r.returncode, load(self.d + "/db.json")
     def test_check_reads_the_database(self):
-        self.assertEqual(self.check(R(101), 100), (0, dict(confirmed=100, found=101, result="ok")))
+        self.assertEqual(self.check(R(101), 100), (0, dict(confirmed=100, found=101, result="ok", run="r7")))
         code, db = self.check(R(40), 100); self.assertEqual((code, db["confirmed"], db["found"]), (1, 100, 40)); self.assertIn("40 rows", db["result"])
         code, db = self.check(R(100) + [100], 100); self.assertEqual((code, db["found"]), (1, 101)); self.assertNotEqual(db["result"], "ok")
-    def test_check_waits_for_the_database(self): self.assertEqual(self.check(R(30), 30, refuse=1), (0, dict(confirmed=30, found=30, result="ok")))
+    def test_check_waits_for_the_database(self): self.assertEqual(self.check(R(30), 30, refuse=1), (0, dict(confirmed=30, found=30, result="ok", run="r7")))
 if __name__ == "__main__": unittest.main()

@@ -25,7 +25,8 @@ D = os.path.dirname(os.path.abspath(__file__)) + "/../.."; what, state = sys.arg
 def note(path, v):
     with open(path + ".new", "w") as h: json.dump(v, h)
     os.replace(path + ".new", path)
-def tell(n): note(state, n); note(os.path.dirname(state) + "/writer.json", dict(confirmed=n, last=time.time(), stopped="", at=time.time()))
+RUN = os.environ.get("KS_RUN")
+def tell(n): note(state, dict(confirmed=n, run=RUN)); note(os.path.dirname(state) + "/writer.json", dict(run=RUN, confirmed=n, last=time.time(), stopped="", at=time.time()))
 if what == "write":
     n = 40; tell(n)
     while not os.path.exists(D + "/vm/serial.log") or os.path.getsize(D + "/vm/serial.log") == 0: time.sleep(.02)
@@ -33,8 +34,8 @@ if what == "write":
     for _ in range(int(os.environ.get("MORE", "50"))): n += 1; tell(n); time.sleep(.005)
     while True: tell(n); time.sleep(.05)
 else:
-    with open(state) as h: n = json.load(h)
-    note(sys.argv[4], dict(confirmed=n, found=n, result="ok"))
+    with open(state) as h: n = json.load(h)["confirmed"]
+    note(sys.argv[4], dict(run=RUN, confirmed=n, found=n, result="ok"))
 '''
 CASES = dict(good=("wrote-mark-done", {}), little=("wrote-mark-done", dict(MORE="5", IMAGES="0")), ssh=("wrote-mark-done", dict(IMAGES="ssh: no route")), other=("wrote-record", {}))
 def end(p):

@@ -12,7 +12,7 @@ All on x86, on GitHub's free runners, with [this workflow](../.github/workflows/
 2. `reboot kexec swap reboot kexec swap reboot kexec swap`
 3. `reboot kexec swap reboot kexec swap use odd odd:talk odd:lock`
 4. `busy busy-reboot busy-kexec busy busy-reboot busy-kexec busy busy-reboot busy-kexec`
-5. `busy busy-reboot busy-kexec busy busy-reboot busy-kexec kill:save kill:hold fail:save full:facts full:seal`
+5. `busy busy-reboot busy-kexec busy busy-reboot busy-kexec kill:save:0.3 kill:hold fail:save full:facts full:seal`
 6. cut at `check note weights images load begin-work stop-k3s hold reread facts save seal jump early-hold boot-hold read-plan mark-used modules`
 7. cut at `settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes pod-settings containers cgroups wake compare end-work`
 8. cut at `wait-address open nudge mark-done delete record close-pipes discard after wrote-mark-done wrote-mark-done wrote-nudge killed-mounts killed-containers killed-wake killed-compare failed-containers`

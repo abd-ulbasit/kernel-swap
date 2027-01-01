@@ -56,7 +56,7 @@ class Judge(unittest.TestCase):
         self.bad("1 containers from before the cut still run", after=lambda a: a["output"].__setitem__(3, "old4 pipe pipe"))
         self.bad("1 containers from before", after=lambda a: a["pods"][2]["containers"].__setitem__(1, ["containerd://oldsecond", 0]))   # not only the first of a pod
     def test_writer_that_stopped_by_itself(self):
-        ended = "".join(f"kernel-swap: step {x}\n" for x in ("jump", "mark-done", "delete", "close-pipes"))
+        ended = "".join(f"kernel-swap: step {x}\n" for x in ("jump", "mark-done", "delete", "close-pipes", "discard", "delete"))
         dead = lambda w: w.update(stopped="EOFError: x", at=900.0, last=900.0)
         for step in ("seal", "open", "after"):
             with self.subTest(step): self.bad("the writer stopped by itself 100.0 s before the cut: EOFError", step, writer=dead, texts={"console-before.txt": "kernel-swap: step %s\n" % step if step != "after" else ended})
@@ -73,10 +73,15 @@ class Judge(unittest.TestCase):
         self.good(**old, texts=said("")); self.good(**old, texts=sealed["texts"]); self.bad("the writer stopped by itself", **old, texts=said("writer stopped at 30 EOFError\n"))
     def test_all_files_are_from_one_run(self):
         def new(**k):
-            d = dict(marks=lambda m: m.update(cut=judge.SINCE + 1., start=judge.SINCE + 2., ready=judge.SINCE + 52., run="r1"), writer=lambda w: w.update(last=judge.SINCE + .9, at=judge.SINCE + .9), **{f: lambda x: x.update(run="r1") for f in ("before", "after", "left")}); d.update(k); return d
-        lines = "1.0 [ 2.0] kernel-swap: step seal\n"; ok = {"console-before.txt": "run r1\n" + lines}; self.good("seal", texts=ok, **new())
-        for f in ("before", "after", "left"): self.bad(f"{f} is from run r2", "seal", texts=ok, **new(**{f: lambda x: x.update(run="r2")})); self.bad(f"{f} is from run None", "seal", texts=ok, **new(**{f: lambda x: None}))
-        self.bad("console is from run r2", "seal", texts={"console-before.txt": "run r2\n" + lines}, **new()); self.bad("console is from run None", "seal", texts={"console-before.txt": lines}, **new())
+            d = dict(marks=lambda m: m.update(cut=judge.SINCE + 1., start=judge.SINCE + 2., ready=judge.SINCE + 52., run="r1"), writer=lambda w: w.update(last=judge.SINCE + .9, at=judge.SINCE + .9, run="r1"), **{f: lambda x: x.update(run="r1") for f in ("before", "after", "left", "db")}); d.update(k); return d
+        lines = "1.0 [ 2.0] kernel-swap: step seal\n"; numbers = lambda run: {"confirmed.json": json.dumps(dict(confirmed=100, run=run))}; ok = {"console-before.txt": "run r1\n" + lines, **numbers("r1")}; self.good("seal", texts=ok, **new())
+        for f in ("confirmed", "db"): self.assertIn(f, GOOD)
+        self.bad("confirmed is from run r2", "seal", texts={**ok, **numbers("r2")}, **new()); self.bad("confirmed is from run None", "seal", texts={**ok, "confirmed.json": "100"}, **new())
+        self.bad("writer is from run r2", "seal", texts=ok, **new(writer=lambda w: w.update(last=judge.SINCE, at=judge.SINCE, run="r2"))); self.bad("writer is from run None", "seal", texts=ok, drop="writer", **new(writer=lambda w: None))
+        for f in ("before", "after", "left", "db"): self.bad(f"{f} is from run r2", "seal", texts=ok, **new(**{f: lambda x: x.update(run="r2")})); self.bad(f"{f} is from run None", "seal", texts=ok, **new(**{f: lambda x: None}))
+        self.bad("console is from run r2", "seal", texts={**ok, "console-before.txt": "run r2\n" + lines}, **new()); self.bad("console is from run None", "seal", texts={**ok, "console-before.txt": lines}, **new())
+    def test_runs_from_before_the_database_files_had_a_number(self):
+        f = lambda x: x.update(run="r1"); k = dict(before=f, after=f, left=f, marks=f); self.good("seal", texts={"console-before.txt": "run r1\nkernel-swap: step seal\n"}, **k); self.bad("left is from run r2", "seal", texts={"console-before.txt": "run r1\nkernel-swap: step seal\n"}, **{**k, "left": lambda x: x.update(run="r2")})
     def test_the_step_that_was_really_cut(self):
         console = lambda *steps: {"console-before.txt": "".join(f"1.0 [ 2.0] kernel-swap: step {x}\n" for x in steps)}
         swap = ("jump", "containers", "cgroups", "compare", "open", "delete", "delete")
@@ -85,8 +90,8 @@ class Judge(unittest.TestCase):
         self.bad("the swap had reached delete", "containers", texts=console(*swap))
         self.bad("the swap had reached jump", "containers", texts=console("jump"))                  # it never began
         self.bad("reached jump", "containers", texts=console("containers", "cgroups", "compare", "jump"))   # only an earlier swap came that far
-        whole = ("jump", "compare", "open", "mark-done", "delete", "record", "close-pipes"); self.good("after", texts=console(*whole))
-        for name, steps in {"another cut": ("save",), "no end": whole[:-1], "not marked as done": ("jump", "compare", "open", "delete", "close-pipes"), "only the swap before came so far": (*whole, "jump", "compare"), "given up": (*whole[:2], "abort", *whole[2:])}.items():
+        whole = ("jump", "compare", "open", "mark-done", "delete", "record", "close-pipes", "discard", "delete"); self.good("after", texts=console(*whole))
+        for name, steps in {"another cut": ("save",), "no end": whole[:-1], "cut at close-pipes": whole[:-2], "the next swap had begun": (*whole, "check"), "it was saving again": (*whole, "check", "hold", "save"), "no close-pipes": (*whole[:-3], *whole[-2:]), "not marked as done": tuple(x for x in whole if x != "mark-done"), "only the swap before came so far": (*whole, "jump", "compare"), "given up": (*whole[:2], "abort", *whole[2:]), "only the swap before was marked as done": (*whole, *(x for x in whole if x != "mark-done"))}.items():
             with self.subTest(name): self.bad("the label says after, but the swap did not end", "after", texts=console(*steps))
         self.bad("no console-before.txt", "containers")
         # a program that is killed prints nothing; what the tool does after CRIU was killed does not count
