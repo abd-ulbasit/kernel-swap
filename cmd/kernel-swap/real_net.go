@@ -77,7 +77,7 @@ func addresses(prefixes []string) ([]netip.Addr, error) {
 // sendNudge is a variable so that a test can see who is nudged.
 var sendNudge = nudge.Send
 
-// Nudge tells the clients that came in through the node's own addresses, and the pods, to try again now.
+// Nudge tells the clients that came in through the node's own addresses, and the pods that wait, to try again now.
 func (m *real) Nudge(ctx context.Context) (int, error) {
 	saved, err := m.savedNet()
 	if err != nil {
@@ -87,13 +87,13 @@ func (m *real) Nudge(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("address of the node: %w", err)
 	}
-	var pods []netip.Addr
+	var pods []nudge.Pod
 	for _, p := range saved.Pods {
 		of, err := addresses(p.Eth.Addrs)
 		if err != nil {
 			return 0, fmt.Errorf("address of the pod in %s: %w", p.NetNS, err)
 		}
-		pods = append(pods, of...)
+		pods = append(pods, nudge.Pod{NetNS: p.NetNS, Addrs: of})
 	}
 	images, err := filepath.Glob(filepath.Join(m.dir, "images", "*"))
 	if err != nil {

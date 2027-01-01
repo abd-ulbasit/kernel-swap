@@ -5,8 +5,9 @@
 // RFC 6069 gives a way out: an ICMP "host unreachable" that quotes the sender's own unanswered packet makes it take
 // one doubling back, and send at once if the shorter time is already over. Linux does this.
 //
-// If this package is wrong, nothing breaks: a sender ignores a message that does not quote its own packet exactly.
-// It then simply waits longer, so a test has to look at the waiting time, not at errors.
+// If this package is wrong, a sender ignores the message, because it does not quote its own packet, and waits longer. So a
+// test has to look at the waiting time, not at errors. One thing can go wrong: an idle connection takes the message too,
+// and keeps the error until its next answer. In a pod we see who waits, and tell only those. A client outside we cannot see.
 package nudge
 
 import (
@@ -15,8 +16,6 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
-	"regexp"
-	"slices"
 	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
@@ -32,55 +31,75 @@ type Sender struct{ From, To netip.AddrPort }
 type group struct {
 	senders []Sender
 	numbers []uint32
-	lost    []lost // for each sender
+	tried   []tried // for each sender
 }
 
-// lost is how many messages to one sender could not be sent, and why the first of them could not.
-type lost struct {
-	messages int
-	why      error
+// tried is how many messages to one sender were sent, how many could not be, and why the first of them could not.
+type tried struct {
+	sent, lost int
+	why        error
 }
 
 // rounds is how often each message is sent. Each one takes back one doubling: 12 doublings of 0.2 s are 13 minutes.
 const rounds = 12
 
+const pause = 10 * time.Millisecond
+
 // maxPackets keeps k3s from waiting for us: which number belongs to which sender is not known here,
-// so each gets all of its group, and that grows with the square. It is enough for 129 connections in each group.
+// so each gets all of its group, and that grows with the square. It is enough for 129 saved connections that all wait.
 const maxPackets = 200_000
+
+// patience is the longest that k3s waits for us.
+var patience = 5 * time.Second
 
 // openSender is a variable so that a test can see what is sent.
 var openSender = rawSender
 
-// Send nudges everybody outside who talks to one of the node's own addresses, and every pod that has a connection.
+// Send nudges every client outside that came in through one of the node's own addresses, and every end in a pod that waits.
 // images are the folders of CRIU images: they hold the numbers that are waited on. It returns how many it nudged.
-func Send(ctx context.Context, r run.Runner, own, pods []netip.Addr, images []string) (int, error) {
+// An error about some of them does not keep the others from being nudged.
+func Send(ctx context.Context, r run.Runner, own []netip.Addr, pods []Pod, images []string) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, patience)
+	defer cancel()
 	theirs, ours, err := Numbers(images)
-	if err != nil {
+	if err != nil || len(theirs) == 0 {
 		return 0, err
 	}
 	table, err := r.Run(ctx, nil, "conntrack", "-L", "-p", "tcp", "--state", "ESTABLISHED")
 	if err != nil {
 		return 0, fmt.Errorf("list connections to nudge: %w", err)
 	}
-	outside, inside := Senders(string(table), own, pods)
-	groups, err := small(group{senders: outside, numbers: theirs}, group{senders: inside, numbers: ours})
-	if len(groups) == 0 {
+	var addrs []netip.Addr
+	var waiting []Sender
+	for _, p := range pods {
+		ends, askErr := Waiting(ctx, r, p.NetNS)
+		addrs, waiting, err = append(addrs, p.Addrs...), append(waiting, ends...), errors.Join(err, askErr)
+	}
+	outside, inside := Senders(string(table), own, addrs, waiting)
+	groups, tooMany := small(group{senders: outside, numbers: theirs}, group{senders: inside, numbers: ours})
+	if err = errors.Join(err, tooMany); len(groups) == 0 {
 		return 0, err
 	}
-	send, done, openErr := openSender()
-	if openErr != nil {
-		return 0, fmt.Errorf("open a raw socket for the nudge: %w", openErr)
+	count, sendErr := sendAll(ctx, groups)
+	return count, errors.Join(err, sendErr)
+}
+
+// sendAll sends all rounds. The pause between them is for a sender that is busy with its connection: then Linux drops the message.
+func sendAll(ctx context.Context, groups []group) (count int, err error) {
+	send, done, err := openSender()
+	if err != nil {
+		return 0, fmt.Errorf("open a raw socket for the nudge: %w", err)
 	}
 	defer done()
-	for range rounds {
+	for i := 0; i < rounds && ctx.Err() == nil; i++ {
 		for _, g := range groups {
-			if err := g.send(ctx, send); err != nil {
-				return 0, err
-			}
+			g.send(ctx, send)
 		}
-		time.Sleep(10 * time.Millisecond)
+		time.Sleep(pause)
 	}
-	count := 0
+	if ctx.Err() != nil {
+		err = fmt.Errorf("stopped before all messages were sent: %w", ctx.Err())
+	}
 	for _, g := range groups {
 		n, lostErr := g.result()
 		count, err = count+n, errors.Join(err, lostErr)
@@ -94,7 +113,7 @@ func small(all ...group) (groups []group, err error) {
 		if n := len(g.senders) * len(g.numbers) * rounds; n > maxPackets {
 			err = errors.Join(err, fmt.Errorf("%d connections and %d numbers are too many to nudge: %d packets. They come back a bit later by themselves", len(g.senders), len(g.numbers), n))
 		} else if n > 0 {
-			g.lost = make([]lost, len(g.senders))
+			g.tried = make([]tried, len(g.senders))
 			groups = append(groups, g)
 		}
 	}
@@ -102,67 +121,33 @@ func small(all ...group) (groups []group, err error) {
 }
 
 // send sends each message of the group once. One that cannot be sent does not keep the others back.
-func (g group) send(ctx context.Context, send func(netip.Addr, []byte) error) error {
+func (g group) send(ctx context.Context, send func(netip.Addr, []byte) error) {
 	for i, s := range g.senders {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+		t := &g.tried[i]
 		for _, q := range g.numbers {
-			if err := send(s.From.Addr(), Packet(s, q)); err != nil {
-				if g.lost[i].messages++; g.lost[i].why == nil {
-					g.lost[i].why = err
-				}
+			if ctx.Err() != nil {
+				return
+			}
+			if err := send(s.From.Addr(), Packet(s, q)); err == nil {
+				t.sent++
+			} else if t.lost++; t.why == nil {
+				t.why = err
 			}
 		}
 	}
-	return nil
 }
 
 // result counts the senders that got at least one message, and has one error for each that missed some.
 func (g group) result() (count int, err error) {
-	all := rounds * len(g.numbers)
-	for i, l := range g.lost {
-		if l.messages < all {
+	for i, t := range g.tried {
+		if t.sent > 0 {
 			count++
 		}
-		if l.messages > 0 {
-			err = errors.Join(err, fmt.Errorf("nudge %s: %d of %d messages not sent: %w", g.senders[i].From, l.messages, all, l.why))
+		if t.lost > 0 {
+			err = errors.Join(err, fmt.Errorf("nudge %s: %d of %d messages not sent: %w", g.senders[i].From, t.lost, t.sent+t.lost, t.why))
 		}
 	}
 	return count, err
-}
-
-// entry is a line of "conntrack -L": the connection as the end that began it sees it, and as the other end sees it.
-var entry = regexp.MustCompile(`(?m)^tcp .*?ESTABLISHED` + end + end)
-
-const end = ` src=(\S+) dst=(\S+) sport=(\d+) dport=(\d+)(?: packets=\d+ bytes=\d+)?`
-
-// Senders reads "conntrack -L". outside are the IPv4 ends that talk to one of our own addresses, inside those in pods.
-func Senders(table string, own, pods []netip.Addr) (outside, inside []Sender) {
-	for _, m := range entry.FindAllStringSubmatch(table, -1) {
-		first, err1 := parse(m[1:5])
-		second, err2 := parse(m[5:9])
-		if err1 != nil || err2 != nil { // also IPv6, which would need brackets
-			continue
-		}
-		for _, e := range [][2]Sender{{first, second}, {second, first}} {
-			this, other := e[0], e[1]
-			switch {
-			case slices.Contains(pods, this.From.Addr()):
-				inside = append(inside, Sender{From: other.To, To: other.From})
-			case slices.Contains(own, this.To.Addr()) && !slices.Contains(own, this.From.Addr()):
-				outside = append(outside, this)
-			}
-		}
-	}
-	return outside, inside
-}
-
-// parse reads one half of an entry: source, destination and their ports.
-func parse(half []string) (Sender, error) {
-	from, err1 := netip.ParseAddrPort(half[0] + ":" + half[2])
-	to, err2 := netip.ParseAddrPort(half[1] + ":" + half[3])
-	return Sender{from, to}, errors.Join(err1, err2)
 }
 
 // Packet builds the ICMP message "host unreachable" that quotes the sender's own packet, without the outer IP header.
@@ -191,5 +176,3 @@ func sum(b []byte) uint16 {
 	s = s>>16 + s&0xffff
 	return ^uint16(s + s>>16)
 }
-
-// String helps in logs.

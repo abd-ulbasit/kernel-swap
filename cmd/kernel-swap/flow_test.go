@@ -300,7 +300,7 @@ func TestBootNudge(t *testing.T) {
 	f := newFake()
 	f.fail = "Nudge"
 	out := doBoot(t, f)
-	if f.results[0].Outcome != "ok" || !f.has("MarkDone") || f.has("Abort") || !strings.Contains(out, "nudge failed") {
+	if f.results[0].Outcome != "ok" || !f.results[0].Done || !f.has("MarkDone") || f.has("Abort") || !strings.Contains(out, "nudge failed") {
 		t.Errorf("%q %v", out, f.events)
 	}
 	f = newFake()

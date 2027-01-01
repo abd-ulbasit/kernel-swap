@@ -261,17 +261,17 @@ func TestEarlyHoldAndRestoreLogTheirSteps(t *testing.T) {
 }
 
 func TestNudgeGetsAddressesAndImages(t *testing.T) {
-	m, _ := newReal(t)
+	m, f := newReal(t)
 	var got string
 	t.Cleanup(func() { sendNudge = nudge.Send })
-	sendNudge = func(_ context.Context, _ run.Runner, own, pods []netip.Addr, images []string) (int, error) {
+	sendNudge = func(_ context.Context, _ run.Runner, own []netip.Addr, pods []nudge.Pod, images []string) (int, error) {
 		got = fmt.Sprintf("%v %v %d %s", own, pods, len(images), filepath.Base(images[0]))
 		return 7, nil
 	}
 	put(t, filepath.Join(m.dir, "images/c1/pages-1.img"), "x")
-	net := `{"NodeAddrs":["192.168.1.2/24"],"Pods":[{"NetNS":"cni-a","Eth":{"Addrs":["10.42.0.9/24"]}},{"Eth":{"Addrs":["10.42.0.10/24"]}}]}`
+	net := `{"NodeAddrs":["192.168.1.2/24"],"Pods":[{"NetNS":"cni-a","Eth":{"Addrs":["10.42.0.9/24","10.42.0.8/24"]}},{"NetNS":"cni-b","Eth":{"Addrs":["10.42.0.10/24"]}}]}`
 	put(t, filepath.Join(m.dir, "net.json"), net)
-	if n, err := m.Nudge(context.Background()); err != nil || n != 7 || got != "[192.168.1.2] [10.42.0.9 10.42.0.10] 1 c1" {
+	if n, err := m.Nudge(context.Background()); err != nil || n != 7 || got != "[192.168.1.2] [{cni-a [10.42.0.9 10.42.0.8]} {cni-b [10.42.0.10]}] 1 c1" {
 		t.Errorf("%d, %v, %s", n, err, got)
 	}
 	for bad, want := range map[string]string{"192.168.1.2/24": "address of the node", "10.42.0.9/24": "address of the pod in cni-a"} {
@@ -279,6 +279,16 @@ func TestNudgeGetsAddressesAndImages(t *testing.T) {
 		if _, err := m.Nudge(context.Background()); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", want, err)
 		}
+	}
+	// Now the real one, on a folder as CRIU leaves it: only the saved connections in it are read.
+	sendNudge = nudge.Send
+	put(t, filepath.Join(m.dir, "net.json"), net)
+	if n, err := m.Nudge(context.Background()); n != 0 || err != nil || len(lines(f)) > 0 {
+		t.Errorf("no saved connection: %d, %v, %q", n, err, lines(f))
+	}
+	put(t, filepath.Join(m.dir, "images/c1/tcp-stream-1.img"), "short")
+	if _, err := m.Nudge(context.Background()); err == nil {
+		t.Error("a broken saved connection: no error")
 	}
 }
 

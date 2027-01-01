@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"google.golang.org/protobuf/encoding/protowire"
 )
 
 // Numbers collects two numbers from every saved TCP connection: theirs is what the other end waits to have confirmed,
@@ -42,7 +44,7 @@ func queueNumbers(b []byte) (received, unconfirmed uint32, err error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	for id, name := range map[uint64]string{2: "inq_seq", 3: "outq_len", 4: "outq_seq"} {
+	for id, name := range map[protowire.Number]string{2: "inq_seq", 3: "outq_len", 4: "outq_seq"} {
 		if _, ok := f[id]; !ok {
 			return 0, 0, fmt.Errorf("no %s field", name)
 		}
@@ -51,7 +53,7 @@ func queueNumbers(b []byte) (received, unconfirmed uint32, err error) {
 }
 
 // fields reads the numbers of an image with one entry: two magic numbers, the length of the entry, then plain protobuf.
-func fields(b []byte) (map[uint64]uint64, error) {
+func fields(b []byte) (map[protowire.Number]uint64, error) {
 	if len(b) < 12 {
 		return nil, errors.New("file too short")
 	}
@@ -60,50 +62,21 @@ func fields(b []byte) (map[uint64]uint64, error) {
 	if uint64(n) > uint64(len(b)) {
 		return nil, errors.New("entry is cut off")
 	}
-	out := map[uint64]uint64{}
+	out := map[protowire.Number]uint64{}
 	for b = b[:n]; len(b) > 0; {
-		key, k := binary.Uvarint(b)
-		if k <= 0 {
-			return nil, errors.New("bad field key")
+		id, kind, k := protowire.ConsumeTag(b)
+		if k < 0 {
+			return nil, fmt.Errorf("field key: %w", protowire.ParseError(k))
 		}
 		b = b[k:]
-		v, size, err := value(key&7, b)
-		if err != nil {
-			return nil, err
+		size := protowire.ConsumeFieldValue(id, kind, b)
+		if size < 0 {
+			return nil, fmt.Errorf("field %d: %w", id, protowire.ParseError(size))
 		}
-		if size > uint64(len(b)) {
-			return nil, errors.New("field is cut off")
-		}
-		if key&7 != 2 {
-			out[key>>3] = v
+		if kind == protowire.VarintType {
+			out[id], _ = protowire.ConsumeVarint(b)
 		}
 		b = b[size:]
 	}
 	return out, nil
-}
-
-// value reads one field at the start of b. size is how long it says it is, which may be more than there is.
-func value(kind uint64, b []byte) (v, size uint64, err error) {
-	switch kind {
-	case 0:
-		v, k := binary.Uvarint(b)
-		if k <= 0 {
-			return 0, 0, errors.New("bad number")
-		}
-		return v, uint64(k), nil
-	case 1:
-		return 0, 8, nil
-	case 2:
-		l, k := binary.Uvarint(b)
-		if k <= 0 || l > uint64(len(b)) {
-			return 0, 0, errors.New("bad length")
-		}
-		return 0, uint64(k) + l, nil
-	case 5:
-		if len(b) >= 4 {
-			v = uint64(binary.LittleEndian.Uint32(b))
-		}
-		return v, 4, nil
-	}
-	return 0, 0, fmt.Errorf("unknown field type %d", kind)
 }

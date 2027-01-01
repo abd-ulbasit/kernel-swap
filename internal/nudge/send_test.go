@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/run"
 )
@@ -19,8 +20,11 @@ tcp      6 9 ESTABLISHED src=10.9.0.3 dst=192.168.127.2 sport=41001 dport=31198 
 
 var (
 	own  = []netip.Addr{netip.MustParseAddr("192.168.127.2")}
-	pods = []netip.Addr{netip.MustParseAddr("10.42.0.16")}
+	pods = []Pod{{NetNS: "cni-a", Addrs: []netip.Addr{netip.MustParseAddr("10.42.0.16"), netip.MustParseAddr("10.42.0.17")}}}
 )
+
+// waits is what "ss" says in the pod of "two".
+const askPod, podWaits = "nsenter --net=/run/netns/cni-a ss", "0 5 10.42.0.16:1 10.42.0.1:2 timer:(on,3sec,2)\n0 5 10.42.0.16:1 10.42.0.1:3 timer:(on,3sec,2)\n"
 
 type sent struct {
 	to     string
@@ -57,6 +61,7 @@ func TestSendSendsOnePerRoundClientAndNumber(t *testing.T) {
 	log, closed := capture(t, nil)
 	f := &run.Fake{}
 	f.Answer("conntrack -L", []byte(two), nil)
+	f.Answer(askPod, []byte(podWaits), nil)
 	n, err := Send(context.Background(), f, own, pods, saved(t, 7, 9))
 	if err != nil || n != 4 || !*closed {
 		t.Fatal(n, err, *closed)
@@ -66,7 +71,7 @@ func TestSendSendsOnePerRoundClientAndNumber(t *testing.T) {
 		count[s]++
 	}
 	var want []sent
-	outside, inside := Senders(two, own, pods)
+	outside, inside := Senders(two, own, nil, senders("10.42.0.16:1>10.42.0.1:2", "10.42.0.16:1>10.42.0.1:3"))
 	for _, g := range []group{{senders: outside, numbers: []uint32{7, 9}}, {senders: inside, numbers: []uint32{999_707, 999_709}}} {
 		for _, s := range g.senders {
 			for _, q := range g.numbers {
@@ -102,7 +107,8 @@ func TestOneGroupTooLargeLeavesTheOther(t *testing.T) {
 	table := "tcp      6 9 ESTABLISHED src=10.42.0.16 dst=10.43.0.1 sport=5 dport=443 src=192.168.127.2 dst=10.42.0.16 sport=6443 dport=5 use=1\n"
 	real, _ := f.Run(t.Context(), nil, "conntrack", "-L")
 	all := &run.Fake{}
-	all.Answer("conntrack -L", append([]byte(table), []byte(strings.ReplaceAll(string(real), "src=10.42.0.16 ", "src=10.42.0.99 "))...), nil)
+	all.Answer("conntrack -L", append([]byte(table), real...), nil)
+	all.Answer(askPod, []byte("0 9 10.42.0.16:5 10.43.0.1:443 timer:(on,3sec,2)\n"), nil)
 	n, err := Send(t.Context(), all, own, pods, dirs)
 	if n != 1 || err == nil || !strings.Contains(err.Error(), "130 connections and 130 numbers are too many") || *sends != 130*rounds {
 		t.Errorf("%d nudged, %d packets, %v", n, *sends, err)
@@ -140,6 +146,33 @@ func TestSendWithNothingToSendOpensNothing(t *testing.T) {
 	if n != 0 || err != nil || *closed || !slices.Equal(*log, nil) {
 		t.Error(n, err, *closed, *log)
 	}
+	// A pod whose ends do not wait, and that talks to the node's own address: nobody gets a message.
+	f = &run.Fake{}
+	f.Answer("conntrack -L", []byte("tcp      6 9 ESTABLISHED src=10.42.0.17 dst=192.168.127.2 sport=5 dport=10250 src=192.168.127.2 dst=10.42.0.17 sport=10250 dport=5 use=1\n"), nil)
+	f.Answer(askPod, []byte("0 0 10.42.0.17:5 192.168.127.2:10250\n"), nil)
+	if n, err := Send(context.Background(), f, own, pods, saved(t, 7)); n != 0 || err != nil || len(*log) > 0 {
+		t.Error("an idle pod:", n, err, *log)
+	}
+}
+
+// Each of these keeps somebody waiting, so the log has to say why. None of them keeps the others waiting.
+func TestSendSaysWhatWentWrong(t *testing.T) {
+	log, _ := capture(t, nil)
+	f := &run.Fake{}
+	f.Answer("conntrack -L", nil, errors.New("no conntrack"))
+	if _, err := Send(t.Context(), f, own, pods, saved(t, 7)); err == nil || !strings.Contains(err.Error(), "no conntrack") {
+		t.Error("no table:", err)
+	}
+	f = &run.Fake{}
+	f.Answer("conntrack -L", []byte(two), nil)
+	f.Answer(askPod, nil, errors.New("no ss"))
+	if n, err := Send(t.Context(), f, own, pods, saved(t, 7)); n != 2 || err == nil || !strings.Contains(err.Error(), "no ss") || len(*log) != 2*rounds {
+		t.Error("a pod that does not answer:", n, err, len(*log))
+	}
+	openSender = func() (func(netip.Addr, []byte) error, func(), error) { return nil, nil, errors.New("not root") }
+	if n, err := Send(t.Context(), f, own, nil, saved(t, 7)); n != 0 || err == nil || !strings.Contains(err.Error(), "not root") {
+		t.Error("no socket:", n, err)
+	}
 }
 
 // many gives n clients and n numbers, and counts the packets.
@@ -169,15 +202,50 @@ func TestNudgeStopsWhenCancelled(t *testing.T) {
 	if n, err := Send(ctx, f, own, nil, dirs); n != 0 || !errors.Is(err, context.Canceled) || *sends > 0 {
 		t.Errorf("%d, %v, %d packets after the cancel", n, err, *sends)
 	}
+	// Half way: the next message is not sent any more, and who got one still counts.
+	ctx, cancel = context.WithCancel(t.Context())
+	openSender = func() (func(netip.Addr, []byte) error, func(), error) {
+		return func(netip.Addr, []byte) error {
+			if *sends++; *sends == 23 {
+				cancel()
+			}
+			return nil
+		}, func() {}, nil
+	}
+	if n, err := Send(ctx, f, own, nil, dirs); n != 2 || !errors.Is(err, context.Canceled) || *sends != 23 {
+		t.Errorf("%d, %v, %d packets, want 23", n, err, *sends)
+	}
+}
+
+// k3s waits for us, so there is an end, also when each message takes long.
+func TestNudgeHasAnEnd(t *testing.T) {
+	f, dirs, sends := many(t, 20)
+	real := patience
+	t.Cleanup(func() { patience = real })
+	patience = 30 * time.Millisecond
+	openSender = func() (func(netip.Addr, []byte) error, func(), error) {
+		return func(netip.Addr, []byte) error { *sends++; time.Sleep(time.Millisecond); return nil }, func() {}, nil
+	}
+	if _, err := Send(t.Context(), f, own, nil, dirs); !errors.Is(err, context.DeadlineExceeded) || *sends > 30 {
+		t.Errorf("%v, %d packets", err, *sends)
+	}
+}
+
+// Linux drops a message while a program uses the connection, so the rounds must not come all at once.
+func TestNudgeLeavesTimeBetweenRounds(t *testing.T) {
+	f, dirs, _ := many(t, 1)
+	start := time.Now()
+	if _, err := Send(t.Context(), f, own, nil, dirs); err != nil || time.Since(start) < (rounds-1)*pause {
+		t.Error(err, time.Since(start))
+	}
 }
 
 // k3s waits for the nudge, and the packets grow with the square of the connections.
 func TestNudgeHasALimit(t *testing.T) {
 	f, dirs, sends := many(t, 129)
-	if n, err := Send(t.Context(), f, own, pods, dirs); err != nil || n != 2*129 || *sends != 2*129*129*rounds {
+	if n, err := Send(t.Context(), f, own, nil, dirs); err != nil || n != 129 || *sends != 129*129*rounds {
 		t.Errorf("129 connections: %d senders, %v, %d packets", n, err, *sends)
 	}
-	// Too many clients, and no pod that waits: nothing is sent.
 	f, dirs, sends = many(t, 130)
 	if _, err := Send(t.Context(), f, own, nil, dirs); err == nil || *sends > 0 || !strings.Contains(err.Error(), "130 connections") {
 		t.Errorf("130 connections: %v, %d packets", err, *sends)
