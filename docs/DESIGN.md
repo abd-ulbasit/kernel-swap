@@ -1,6 +1,6 @@
 # Design: new kernel, same pods
 
-31 December 2026. Working name `kernel-swap`. Draft 2, after a second agent attacked draft 1 (12 findings, answers at the end).
+31 December 2026, brought up to date on 1 January 2027. Working name `kernel-swap`. A second agent attacked draft 1 (12 findings, answers at the end). Three more reviews attacked the code.
 
 ## Goal
 
@@ -12,7 +12,8 @@ command says so before anything is frozen, and offers a normal reboot. A demonst
 SELinux in enforcing mode, saving some pods and restarting others. No claim to be safe for a production database.
 
 **Refused, with the reason, before anything is touched:** pods on the host's network, with their own user namespace, a device, a network volume or a volume of a storage driver (only k3s mounts those);
-pods with IPv6, a second interface or nftables rules of their own; containers that share a namespace with one other container (`kubectl debug --target`); a node with a NetworkPolicy (its rules use IP sets, which are not carried over);
+pods with IPv6, a second interface, a bandwidth limit or nftables rules of their own; containers that share a namespace with one other container (`kubectl debug --target`), or their processes with all (`shareProcessNamespace`); `hostPID` and `hostIPC`;
+a unix socket that leaves its container; two containers attached to System V memory; a hostPath in memory; a node with a NetworkPolicy (its rules use IP sets, which are not carried over); SELinux that enforces now or would at the next boot;
 a kernel older than 5.14; an open `kubectl exec`.
 
 **Said openly in the README:** Go programs that listen with multipath TCP cannot be saved ([CRIU issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)).
@@ -52,6 +53,7 @@ k3s stays enabled the whole time. A unit in front of it either restores or destr
 | Logs | A container prints a numbered line each second | `kubectl logs` answers, but lines are missing or none comes after the swap | Line 1 to the last one, none missing, and 60 more than before |
 | Pause | How long the machine was away, and how long a client waited | The guest clock jumps. A client's wait moves in steps, because TCP doubles its retry time | One clock outside the machine, both numbers side by side, with the computer's load |
 | All pods | Same container ID and restart count | A lost pod drops out of the list | The expected list is fixed outside the machine before the first run |
+| Killed tool, failed restore | `kill -9` of the tool, and of CRIU, in the middle of a step | The pods look fine, but some were restored and some started anew | No container from before may be among them |
 | Power cuts | Kill the machine at every step | It looks fine but ran twice | Postgres must keep every committed row and never go back in time |
 | Whole tool | Ten swaps in a row | Bad runs are quietly repeated | Every run stays in the table |
 
@@ -77,7 +79,8 @@ Loud ones: a volume mount not rebuilt, shared memory not saved, a leaked firewal
 lost NAT ports, a 4-byte TCP window. The comparison must catch each silent one, and each is planted in a test.
 
 **A pod is more than its processes.** Found by a third review and by the lab, and carried over too: address translation inside a pod's own network (k3s's load balancer pods do that), and kernel settings of the machine that an init container set.
-And its log: lines that wait for k3s in a pipe, which is memory of the old kernel.
+And its log: lines that wait for k3s in a pipe, which is memory of the old kernel. And the network settings of the pod, which start with the values of the new kernel.
+And what its containers share: System V memory comes back with one of them, and that one has to be the one that uses it ([finding](FINDINGS.md)).
 Containers of one pod come back one after the other. Until the last one is there, their loopback is closed, or the first one would be told that nobody listens.
 
 ## What the attack changed

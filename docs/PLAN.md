@@ -30,6 +30,9 @@ Each package can be built and tested without a virtual machine, except the last 
 | `internal/weights` | Put the pod slices' CPU weight right before the save | The weights a fresh node has |
 | `internal/shim` | Give each restored container back to containerd: start its shim, create the task from the image | A fake shim that speaks the same protocol |
 | `internal/boot` | Load the kernel, build its command line with the ID and `panic=10`, write the units | Golden files; odd command lines; fuzz |
+| `internal/quiet` | No disk request on its way at the jump | A small kernel in a folder that moves on when somebody waits |
+| `internal/output` | What containers printed while k3s was away | Real named pipes |
+| `internal/firewall`, `internal/netset`, `internal/units` | Rules, network settings and limits: read, write, compare | Texts from a real node; fuzz |
 | `internal/nudge` | Tell waiting clients to try again once traffic is open | Packet bytes |
 | `cmd/kernel-swap` | Flags, words, and the order of steps with the way back from each | Every step failed in turn with fakes |
 

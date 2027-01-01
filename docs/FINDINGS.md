@@ -51,6 +51,7 @@ The table therefore has two numbers: `down_s`, how long the machine was away, an
 | Real jumps on x86, 250 to 5,000 MiB | | every client went on within 0.4 s, 60 runs | [runs-1gb.csv](../results/runs-1gb.csv) |
 
 Only Linux clients were tested. A client behind something that drops ICMP waits as before.
+On the Mac the nudge changes nothing. There the machine does not talk to the client itself but to the TCP of `gvproxy`, the program that links the machine to the Mac. An open connection waited for 25.7 or 51.3 s in nine of ten ARM swaps, although a new client got an answer after 24 to 42 s ([k3s.csv](../results/k3s.csv)).
 
 ## After a plain reboot, Kubernetes forgets the CPU weight of pods
 
@@ -77,6 +78,25 @@ A second agent found this by reading the comparison and asking what it does not 
 **What the tool does now:** it looks for the pipes by the container's own ID and refuses a pod without them. It saves what waits in the pipes and puts it back before the program runs again (`internal/output`). It compares what each container prints to. The judge of the test runs reads a log of numbered lines and wants every one.
 **Not tested:** what k3s itself has in its hands in the moment it is stopped. That is the same at every restart of k3s.
 
+## Containers of one pod share System V memory, and CRIU cannot bring that back twice
+
+1 January 2027. Every Postgres keeps a small piece of System V shared memory. All containers of a pod share it, because they share the pod's IPC namespace. CRIU writes the whole namespace into the images of each container, and makes all of it at each restore. We ran into both ways to get it wrong:
+
+- With the images of both containers, the second restore ends with "Failed to create shm set: File exists". A Postgres with any helper beside it could not come back.
+- With the images of the first container only, a second one that is attached to the memory ends with "Can't find sysv shmem". CRIU knows only the pieces that are in the container's own images ([source](https://github.com/checkpoint-restore/criu/blob/v4.2.1/criu/shmem.c)).
+
+**What the tool does:** it looks which container is attached, keeps the shared part in its images only, and restores it before the others (`internal/save/ipc.go`). Semaphores and message queues go the same way. A pod with two attached containers is refused.
+The first way was found by a review, the second by a swap on a real node: all pods were started again there, as they should be after a failed restore. The test pod now has such memory, and a semaphore that both of its containers use.
+Not found in my search on 1 January 2027: somebody who wrote about this for pods.
+
+## A program that ends while k3s is away counts as failed
+
+Not our finding, and the same without a swap. When k3s is back, it no longer learns the exit code. A pod that ended by itself in those seconds is shown as `Failed` with code 255, in a [plain restart of k3s](../results/raw/ended-while-away/plain-restart.txt) as after a swap. Its last lines are lost too: the log of that plain restart ends before them. For a Job this means that Kubernetes may run it again. The tool names each program that ended this way.
+
+## A test pod that ignores "stop" made the normal reboot look bad
+
+1 January 2027. The first process of a container does not end at SIGTERM unless it asks for the signal. Our own test pod did not, so systemd waited 45 s for it at each normal reboot. The comparison was unfair by that much, in our favour. The test pod ends at once now, and the baselines were measured again: see [RESULTS.md](RESULTS.md).
+
 ## A bare "kexec -e" on a busy virtio disk can stop the machine for ever
 
 1 January 2027. The third real jump with the tool did not come back. The old kernel had shut its disk down, switched off one of four CPUs, and then waited. The memory of the machine shows where ([all waiting tasks](../results/raw/jump-hang/stacks.txt)):
@@ -90,5 +110,17 @@ On a quiet disk it did not happen in any of our 105 earlier jumps.
 
 **Earlier work:** the same wait, with another way into it, was reported on the kexec list in [December 2024](https://www.mail-archive.com/kexec@lists.infradead.org/msg34847.html). Since [this change of 2025](https://github.com/torvalds/linux/commit/8bd2fa086a04886798b505f28db4002525895203) virtio devices are cut off and reset at a shutdown. We have not tested which kernels are affected.
 
-**What the tool does:** just before the jump it freezes every other program, syncs again, stops the delayed discards of btrfs, and waits until no disk has a request on its way (`internal/quiet`). `systemctl kexec` stops and unmounts everything instead. We did not measure what that would cost here.
+**What the tool does:** it does not call `kexec -e`, which also takes the network interfaces down and leaves them so if the kernel refuses. It asks the kernel itself. Just before the jump it freezes every other program, syncs again, stops the delayed discards of btrfs, and waits until no disk has a request on its way (`internal/quiet`). `systemctl kexec` stops and unmounts everything instead. We did not measure what that would cost here.
 **What does not help:** `echo u > /proc/sysrq-trigger` did not make btrfs read-only here. And this Fedora kernel has no hung task detector, so a machine that hangs here does not restart by itself.
+
+## The order of kernel settings matters
+
+Found by a review on 1 January 2027, then shown on a real kernel ([order.txt](../results/raw/pod-settings/order.txt)).
+
+- `ip_local_port_range = 1000 65535` is refused while ports below 1024 are protected. `sysctl` goes on with the other settings and ends with an error.
+- Setting `ip_forward` sets `accept_redirects` back to its default, without an error.
+
+A tool that saves all settings of a pod and writes them back in the order of their names fails at the first and loses the second. Ours did: one such pod made the whole restore fail, and all pods were started again ([before](../results/raw/odd-pods/before-the-fix.txt)).
+runc has the same problem without a swap. It writes the settings in a pod's spec in any order, and a pod that asks for this range starts only when the order happens to be a good one. We saw 7 tries fail before one worked ([runc-order.txt](../results/raw/pod-settings/runc-order.txt)).
+
+**What the tool does:** it writes what differs, looks again, and does so up to three times. It does this before the sandbox of the pod starts, so that runc finds every setting there already, and once more after it, because runc writes the values from the spec and the pod may have changed them since.

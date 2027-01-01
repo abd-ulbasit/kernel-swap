@@ -1,48 +1,70 @@
 # kernel-swap
 
-Change the Linux kernel under running programs, and let them keep their memory and their open connections.
+Change the Linux kernel of a running single-node [k3s](https://k3s.io) machine. The pods keep their memory, their open connections and their restart count.
 
-The steps: freeze a program with [CRIU](https://criu.org), save it to disk, start the other kernel with `kexec`, and bring the same program back. The goal is one command that does this for every pod of a single-node k3s machine.
+    kernel-swap check                      # which pods will survive, and what stops a swap here
+    kernel-swap prepare                    # once: installs two boot units
+    kernel-swap swap --to 7.3.11-300.fc45.x86_64
+    kernel-swap verify                     # did it end well, and is it still so
 
-**Status: the method works in tests with one program. The command for k3s is being built.** `kernel-swap` is a working name. This repository holds the test lab, its raw results, the design and the code.
+`swap` blocks the pods' traffic, freezes every pod with [CRIU](https://criu.org), saves it to disk, and starts the other kernel with `kexec`. Before k3s starts there, it brings the same processes back, compares about everything it can see with before, and opens the traffic again.
+
+**Status: it works in the test lab, on x86 and ARM, in virtual machines.** It has never run on real hardware. It is a demonstration, not a product: do not use it on a machine you care about. `kernel-swap` is a working name.
 
 The code is written by Claude, an AI model, under the direction of the owner of this repository.
 
-## What works so far
+## Results
 
-One program that stands in for a pod: it holds random memory, a secret token that lives only in memory, a counter, and one open TCP connection to a client outside the machine. A run counts only if all of that is unchanged on the other kernel, with every CPU running and no slow answer to a small request afterwards. Reading all of the memory again is timed but not judged: on the busy test computer it took up to 12 s after a swap, against 0.8 s before.
+A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and storage pods of k3s, Postgres, Valkey, podinfo, and a pod with 500 MiB of random memory. A client outside the machine holds five connections open, to Postgres, Valkey, podinfo and the memory pod, one of them through Traefik. It also opens new ones all the time. x86, 4 CPUs, GitHub's runners:
 
-| Machine | CPUs | Memory | Good runs | Machine away |
-|---|---|---|---|---|
-| x86, GitHub runner, disk held at 1 GB/s | 4 | 1,000 MiB | 3 of 3 | 9.0 to 9.4 s |
-| x86, GitHub runner, disk held at 1 GB/s | 4 | 5,000 MiB | 3 of 3 | 17.5 to 17.8 s |
-| the same, copied ahead while the program still runs | 4 | 5,000 MiB | 3 of 3 | 12.9 to 13.0 s |
-| x86, GitHub runner, its own slow disk | 4 | 8,192 MiB | 3 of 3 | 61.0 to 61.2 s |
-| ARM, QEMU on a busy Mac | 4 | 250 MiB | 6 of 6 | 14.0 to 48.5 s |
+<!-- short -->
+| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |
+|---|---|---|---|---|---|---|---|
+| x86_64 | normal reboot | 6 of 6 | 0 of 9 | 0 of 5 | 80.6 to 83.8 |  | 45.2 to 88.6 |
+| x86_64 | `kexec`, nothing saved | 6 of 6 | 0 of 9 | 0 of 5 | 77.6 to 84.8 |  | 43.1 to 86.4 |
+| x86_64 | **swap** | 41 of 41 | 9 of 9 | 5 of 5, in 1 older run 4 of 4 | 12.0 to 20.5 | 11.6 to 22.0 | 18.3 to 32.2 |
+<!-- end -->
 
-All 105 runs, with 1, 2 and 4 CPUs and up to 8 GiB, are in [docs/RESULTS.md](docs/RESULTS.md), with the verdict on the rules that would have stopped this project. About 6 s of each x86 run is the new kernel starting.
-For comparison, an ordinary k3s node on the same runners, with eight pods: after a normal reboot all pods were ready again after 45 to 48 s, after `kexec` without saving anything after 43 to 44 s, and all of them had started anew ([results/k3s.csv](results/k3s.csv)).
+A swap is good only if every container has the same ID and no restart, the programs at the other end of the five connections are the same processes and lost no answer, the memory has the same checksum, all CPUs run, the firewall rules and logs of the pods are whole, and the tool's own `verify` agrees 2 minutes later ([the judge](lab/k3s/judge.py)).
 
-Shared memory can even stay in place, without a copy: 1 GiB was handed over in under 0.2 s. No program uses that here yet. See [docs/MEMORY.md](docs/MEMORY.md).
+Also tested: the power goes at each step, the tool is killed at several steps, and a pod that cannot be brought back. Each time the machine has to end as after a normal reboot, with every row that Postgres had confirmed. All runs, also the bad ones, are in [docs/RESULTS.md](docs/RESULTS.md).
 
-Several CPUs on ARM need a corrected QEMU. The fault is in QEMU, not in the method. See [docs/FINDINGS.md](docs/FINDINGS.md).
+**More memory takes longer.** One program with 8 GiB was away for 61 s on the runner's slow disk. A disk that does 1 GB/s would need an estimated 22 s. The numbers and the verdict on the rules that would have stopped this project are in the same document.
 
-## What does not work, or was not tested
+## If something goes wrong
 
-- Not tested yet: the finished command, real hardware, power cuts in the middle of a swap.
-- On a disk of 0.1 to 0.3 GB/s, 8 GiB of memory took 39 to 61 s. The disk decides.
-- Go programs that listen with multipath TCP cannot be saved by CRIU ([issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)).
-- A client can wait up to twice as long as the machine is away, because TCP doubles the time between its retries. For Linux clients there is a way to end that wait at once, see [docs/FINDINGS.md](docs/FINDINGS.md).
-- Do not use this on a machine you care about.
+- **A pod cannot be saved:** `check` says so with the reason, and `swap` refuses before anything is touched. Then a normal reboot is the way.
+- **Saving fails half way:** the pods wake up and go on. They lost seconds, not state.
+- **Restoring fails, or something is missing afterwards:** everything restored is stopped, and k3s starts the pods anew, as after a normal reboot.
+- **The power goes, or the tool is killed:** the images are never used a second time. The machine boots normally.
+- **The new kernel hangs without a panic:** somebody has to switch the machine off and on.
 
-## Run it
+## What it does not do
+
+- **Refused, with the reason:** pods on the host's network, with IPv6, a second interface, a bandwidth limit, a device, a network volume or a CSI volume, a terminal, their own user namespace, a shared process namespace, `hostPID` or `hostIPC`; two containers of one pod that are connected by a unix socket or that are both attached to System V memory; a hostPath in memory; a node with a NetworkPolicy, with SELinux enforcing, or with a kernel older than 5.14; an open `kubectl exec`.
+- **Go programs that listen with multipath TCP** cannot be saved by CRIU ([issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)). They need one restart with `GODEBUG=multipathtcp=0` first. [Since Go 1.24](https://go.dev/doc/go1.24#netpkgnet) this is the default, so it hits many pods, also those of k3s itself. The lab does this.
+- **Connections from pods to the Kubernetes API are cut**, because k3s itself restarts. The pods connect again.
+- **A program that ends by itself while k3s is away** is shown as failed with code 255. The same happens in a plain restart of k3s ([finding](docs/FINDINGS.md)).
+- **A waiting client** normally tries again only after up to twice the time the machine was away. The tool sends each of up to 129 clients a packet that ends this wait. It works for clients on Linux. On the Mac the other end is the TCP of a user-mode network, and there the packet changed nothing.
+- Only k3s with its own containerd and flannel, one node. Tested with k3s 1.37.4, Fedora 45, and kernels 7.2.11 and 7.3.11, both ways.
+- Not tested: real hardware, GPUs, more than 500 MiB in pods of a k3s node, other distributions.
+
+## Try it
 
 Needs a Linux machine with KVM or a Mac with Apple silicon, QEMU, `qemu-img`, Python 3 and Go. Everything dangerous happens inside a throwaway virtual machine.
+[.github/workflows/k3s.yml](.github/workflows/k3s.yml) has every step for a fresh Linux machine: it starts the machine, sets up k3s with the pods above, installs the tool and runs a series.
 
-    lab/prepare.sh x86_64 4 4096                       # once: download, install the second kernel
-    NET=gv lab/matrix.sh x86_64 4096 3 4:500:disk:private   # three swaps with 4 CPUs and 500 MiB
+When such a node runs, this shows one swap from the outside, in about two minutes:
 
-The exact steps on a fresh Linux machine are in [.github/workflows/x86-kvm.yml](.github/workflows/x86-kvm.yml).
+    python3 -I lab/k3s/demo.py 192.168.127.2
+
+Several CPUs on ARM need a corrected QEMU. The fault is in QEMU, not in the method ([finding](docs/FINDINGS.md), [patch](patches/README.md)).
+
+## Read more
+
+- [docs/DESIGN.md](docs/DESIGN.md): the steps, what happens if each one fails, and how a test could fool us.
+- [docs/FINDINGS.md](docs/FINDINGS.md): what looked right and was not. Eleven small stories, each with its raw output.
+- [docs/RESULTS.md](docs/RESULTS.md): every run. [docs/CODE.md](docs/CODE.md): the packages. [docs/MEMORY.md](docs/MEMORY.md): ways to keep memory without a copy.
 
 ## Who did this before
 

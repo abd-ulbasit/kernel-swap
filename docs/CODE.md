@@ -20,8 +20,10 @@ type Pod struct { Namespace, Name, UID, NetNS string; HostNetwork bool; Containe
 type Mount struct { Source, Target, Type, Options, Root string }                                  // Root: path inside the source, for bind mounts
 type Node struct { Pods []Pod; Overlays, Shm, Tmpfs, Binds []Mount }
 func Read(l Layout) (Node, error)
+func ReadRestored(l Layout) (Node, error)         // before k3s runs again: a program that has ended since is no error, it gets Ended
+func HasSharedMemory(l Layout, c Container) (bool, error) // is it attached to System V memory
 var HostSettings []string                         // the machine's kernel settings a pod may depend on, for example vm.max_map_count
-func ReadSetting(l Layout, name string) (value string, ok bool, err error)
+func ReadSetting(l Layout, name string) (value string, ok bool, err error) // also WriteSetting. A name with a / is a file below /sys
 
 // internal/facts: a flat list of facts, so one silent fault is one changed line.
 type Facts map[string]string                 // "pod/default/postgres-0/cgroup/<path>/cpu.weight" -> "79"
@@ -31,6 +33,7 @@ func Compare(before, after Facts) []Change   // sorted; a missing line is a chan
 func Losses(changes []Change, after Facts) []Change // those a program cannot have caused by running on; an unknown kind of fact is a loss
 // Pods run while this reads: a file that vanishes is no error, a pipe or a link in the place of a file is never opened, and a panic in one pod is an error of Take.
 // Connections that a program of the machine itself opened are left out: it ends with the old kernel.
+// A firewall has one fact per rule, so a lost rule has a name. "container/<name>/ended" marks a program that is done: what it had is no loss.
 
 // internal/plan: the plan file and its life: sealed -> used -> done. Seal writes plan.json last.
 // plan.json is that struct as JSON, then a last line "crc32c:<8 hex>" over all before it: any changed byte is ErrDamaged.
@@ -54,7 +57,7 @@ func Loopback(ctx, r, netns string, block bool) error           // inside one po
 func Cmdline(current, id string) (string, error)  // drops BOOT_IMAGE, an older kernelswap.id and panic=, adds "kernelswap.id=<id> panic=10"
 func ID(cmdline string) string                    // "" if none
 func Load(ctx context.Context, r run.Runner, root, kernel, cmdline string) error // kexec -s -l; fails if kernel or initramfs is missing; tries again if memory is full
-func Jump(ctx context.Context, r run.Runner, root string) error // quiet.Make, then kexec -e; comes back only with an error
+func Jump(ctx context.Context, r run.Runner, root string) error // quiet.Make, then the system call; comes back only with an error
 
 // internal/quiet: no disk request may be on its way at the jump. Freezes all other programs through their cgroups.
 func Make(ctx context.Context, r run.Runner, root string) (back func() error, err error) // after an error all was taken back
@@ -71,11 +74,20 @@ func WaitPublished(ctx context.Context, r run.Runner, limit, pause time.Duration
 // internal/save: pause, save, and the way back.
 type Options struct{ Parallel int; LogDir string } // 0: number of CPUs; LogDir keeps CRIU's log of a failed container
 func Save(ctx, r, l, n, dir, o Options) error     // containers stay paused on nil; on error they run again and dir holds only the marker
-func Resume(ctx, r, l, n, dir) error              // goes on after errors
+func Resume(ctx, r, l, dir) error                 // wakes every container that runc calls paused, also if the pods cannot be listed; goes on after errors
+func SharedIPC(dir, id string) bool               // what the containers of a pod share is in the images of one of them, and that one is restored first
 // Also exported for restore: Net, PodNet, Link, Bind, the file names, ResolveDest, FixDestinations, ReadJSON, WriteJSON, Replace, Each.
 // Besides the images Save writes net.json (the node's own addresses, and the firewall rules of the host and of each pod network,
 // from internal/firewall), binds.json, cgroups.json, settings.json, conntrack, conntrack.<pod network> and the tars.
+// criu.conf is CRIU's configuration for these pods: open connections, file locks, deleted files up to 2 GiB.
 func Binds(l, n) ([]Bind, error)                  // refuses a volume whose disk only k3s mounts; internal/check asks it too
+
+// internal/firewall: rules as iptables-save prints them, for the two kinds "nft" and "legacy", IPv4 and IPv6.
+func Merge(own, loaded, now Rules) Rules          // going back: the rules of the new kernel, and what other programs wrote since. Not what the restore loaded.
+
+// internal/netset: the settings below /proc/sys/net of a pod's own network.
+func Read(ctx, r, netns string) (map[string]string, error)
+func Write(ctx, r, netns string, want map[string]string) error // only those that differ and that the new kernel has
 
 // internal/output: what containers printed while k3s was away. It waits in named pipes, which end with the kernel.
 func File(id, name string) string                 // its place below the images folder
@@ -116,6 +128,6 @@ check weights images load begin-work stop-k3s hold reread facts save seal jump d
 note undo-images undo-load undo-plan undo-begin-work undo-stop-k3s undo-hold undo-save
 early-hold hold-off discard
 k3s-ran read-plan mark-used boot-hold
-modules settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes containers cgroups
+modules settings state flannel mounts tmpfs binds network forwarding iptables conntrack sandboxes pod-settings containers cgroups
 compare end-work abort restart wait-address open nudge mark-done delete record close-pipes
 ```
