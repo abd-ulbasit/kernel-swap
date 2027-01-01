@@ -41,3 +41,31 @@ A single run is good if [judge.py](../lab/k3s/judge.py) or [cutjudge.py](../lab/
 ## Not in it
 
 ARM: its numbers are of earlier versions and stay in a table of their own. Real hardware, more than one node, and a longer time than two minutes after a swap were never tested.
+
+## Added while the runs were going, before any result was read
+
+1 January 2027, 11:00 (06:00 UTC). All eight jobs of [run 53095835727](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53095835727) were still running, and only their state had been looked at. Nothing above this line was changed.
+
+**Why.** A review of the stored runs found a pattern that the list above leaves out. Of the 13 good x86 swaps under load before this series, 8 came right after a change *without* load, and all 8 were slow: an open connection waited 44 to 88 s. The other 5 were the first run on a fresh machine or came after another swap under load, and all 5 were fast: 20 to 30 s. In the list above, no swap under load follows a change without load. So the series could show the swap better than it is. The cause is not known. All 8 slow ones also started from kernel 7.3.11, so that is a second possible cause.
+
+**A second group, on the same commit.** The branch `final-9f3f9d8` points to the measured version, so the code is exactly the same. Three machines:
+
+9. `reboot kexec swap busy busy-reboot busy-kexec swap busy busy-reboot busy-kexec`
+10. `kexec busy busy-reboot busy-kexec swap swap busy busy-reboot busy-kexec`
+11. `swap busy reboot busy reboot kexec busy busy-reboot`
+
+That is 7 swaps under load right after a change without load, 3 of them from kernel 7.2.11 and 4 from 7.3.11, with 5 reboots and 4 `kexec` under load on the same machines. Also 5 swaps, 3 reboots and 3 `kexec` without load, in another order than above.
+
+All rows of both groups go into the main tables. Swaps under load get two rows there: those right after a change without load, and the others.
+
+**What the sentences may say.** The rules above left choices open. These hold for both groups together:
+
+- **Which number:** the time for which a new client was refused, the longest single one of a run. It is taken from every run, good or bad. A run that never came back counts as slower than all others.
+- **Which runs are compared:** loaded with loaded, unloaded with unloaded.
+- **"Quicker than a reboot"** only if the slowest swap is below the quickest reboot. **"Often quicker"** if more than half of the swaps are below the quickest reboot. Otherwise **"not quicker"**. The same for `kexec`.
+- **Under load** each of the two rows gets its own word. Where there is room for one sentence only, it is the word of the slower row.
+- **"The pods live on"** now counts all 32 swaps. A swap that is bad only because a client waited longer than 90 s is named apart from one that lost a pod. That limit holds for swaps only, so it can make a swap bad and never a reboot.
+- **A failed swap** is not "about as much as a reboot" in general. Its cost is given case by case, with the times: after a power cut, after a kill during the restore, after a container that could not be restored, and after an end before the jump. The clock of these runs starts at the failure, so the swap before it comes on top. After a kill before the jump the lab starts k3s again, as a person would have to.
+- **A job that ends early** because of this lab's own time limit, or because a machine hangs, counts as a bad run with its cause.
+
+**One correction.** "They end with the old kernel in all three ways" is too short. A reboot and `systemctl kexec` stop the eight programs at the start of the shutdown, as any shutdown does. A swap does not stop them, so they write until the machine is frozen. This comes from reading the scripts and systemd's manual, it was not measured.
