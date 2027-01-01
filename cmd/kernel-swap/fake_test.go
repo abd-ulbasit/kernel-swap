@@ -30,6 +30,7 @@ type fake struct {
 	work   string
 	shut   bool // the traffic can never be opened
 	stuck  bool // unload and discard always fail
+	only   bool // what DiscardPlan was told last
 	normal bool // a boot that no swap began
 	// settle: from this look at the facts on, they are as before. 0: never.
 	settle   int
@@ -159,7 +160,8 @@ func (f *fake) Resume(ctx context.Context) error {
 	}
 	return err
 }
-func (f *fake) DiscardPlan() error {
+func (f *fake) DiscardPlan(only bool) error {
+	f.only = only
 	if f.stuck {
 		return boom
 	}
@@ -172,10 +174,13 @@ func (f *fake) Restart(ctx context.Context) error {
 	f.restarted = true
 	return f.do(ctx, "Restart")
 }
-func (f *fake) K3sRan() bool                   { return f.k3sRan }
-func (f *fake) Seal(p *plan.Plan) error        { f.sealed = p; return f.do(nil, "Seal") }
-func (f *fake) Room(node.Node) error           { return f.do(nil, "Room") }
-func (f *fake) Jump(ctx context.Context) error { return f.do(ctx, "Jump") }
+func (f *fake) K3sRan() bool { return f.k3sRan }
+func (f *fake) Seal(ctx context.Context, p *plan.Plan) error {
+	f.sealed = p
+	return f.do(ctx, "Seal")
+}
+func (f *fake) Room(ctx context.Context, _ node.Node) error { return f.do(ctx, "Room") }
+func (f *fake) Jump(ctx context.Context) error              { return f.do(ctx, "Jump") }
 func (f *fake) OpenPlan() (*plan.Plan, error) {
 	if err := f.do(nil, "OpenPlan"); err != nil {
 		return nil, err

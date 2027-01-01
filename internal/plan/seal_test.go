@@ -1,6 +1,7 @@
 package plan
 
 import (
+	"context"
 	"errors"
 	"hash/crc32"
 	"net"
@@ -17,7 +18,7 @@ func TestSealThenOpen(t *testing.T) {
 	dir := images(t)
 	put(t, filepath.Join(dir, "plan.json.tmp"), "left by a crash")
 	p := newPlan()
-	if err := Seal(dir, p); err != nil {
+	if err := Seal(context.Background(), dir, p, func() {}); err != nil {
 		t.Fatal(err)
 	}
 	var names []string
@@ -46,7 +47,7 @@ func TestSealThenOpen(t *testing.T) {
 func TestSealOrder(t *testing.T) {
 	dir := images(t)
 	r := spy(t, dir, 0)
-	if err := Seal(dir, newPlan()); err != nil {
+	if err := Seal(context.Background(), dir, newPlan(), func() {}); err != nil {
 		t.Fatal(err)
 	}
 	at := func(step string) int {
@@ -83,7 +84,7 @@ func TestSealRefuses(t *testing.T) {
 	for name, spoil := range cases {
 		dir := images(t)
 		spoil(t, dir)
-		err := Seal(dir, newPlan())
+		err := Seal(context.Background(), dir, newPlan(), func() {})
 		if err == nil || !(strings.Contains(err.Error(), "link") || strings.Contains(err.Error(), "plan.json.tmp")) ||
 			!strings.Contains(err.Error(), "not a regular file") {
 			t.Errorf("%s: %v", name, err)
@@ -109,7 +110,7 @@ func TestSealRefusesSocket(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer l.Close()
-	if err := Seal(dir, newPlan()); err == nil || !strings.Contains(err.Error(), "sock is not a regular file") {
+	if err := Seal(context.Background(), dir, newPlan(), func() {}); err == nil || !strings.Contains(err.Error(), "sock is not a regular file") {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -117,17 +118,17 @@ func TestSealRefusesSocket(t *testing.T) {
 func TestSealRefusesBadIDAndSecondSeal(t *testing.T) {
 	p := newPlan()
 	p.ID = "abc"
-	if err := Seal(images(t), p); err == nil {
+	if err := Seal(context.Background(), images(t), p, func() {}); err == nil {
 		t.Error("bad ID accepted")
 	}
 	dir := sealed(t)
-	if err := Seal(dir, newPlan()); err == nil {
+	if err := Seal(context.Background(), dir, newPlan(), func() {}); err == nil {
 		t.Error("sealed twice")
 	}
 	for _, mark := range []string{"used", "done"} {
 		dir := images(t)
 		put(t, filepath.Join(dir, mark), "")
-		if err := Seal(dir, newPlan()); err == nil {
+		if err := Seal(context.Background(), dir, newPlan(), func() {}); err == nil {
 			t.Errorf("sealed a folder marked %s", mark)
 		}
 	}
@@ -138,14 +139,14 @@ func TestSealRefusesBadIDAndSecondSeal(t *testing.T) {
 func TestCrashDuringSeal(t *testing.T) {
 	full := images(t)
 	r := spy(t, full, 0)
-	if err := Seal(full, newPlan()); err != nil {
+	if err := Seal(context.Background(), full, newPlan(), func() {}); err != nil {
 		t.Fatal(err)
 	}
 	steps := slices.Clone(r.steps)
 	renamed := slices.Index(steps, "rename plan.json") + 1
 	for k := 1; k <= len(steps); k++ {
 		dir := images(t)
-		if !die(t, dir, k, func() error { return Seal(dir, newPlan()) }) {
+		if !die(t, dir, k, func() error { return Seal(context.Background(), dir, newPlan(), func() {}) }) {
 			t.Fatalf("step %d: no crash", k)
 		}
 		p, err := open(dir)
@@ -164,7 +165,7 @@ func TestSealStepFails(t *testing.T) {
 	full := images(t)
 	real := disk
 	r := spy(t, full, 0)
-	if err := Seal(full, newPlan()); err != nil {
+	if err := Seal(context.Background(), full, newPlan(), func() {}); err != nil {
 		t.Fatal(err)
 	}
 	disk = real
@@ -184,7 +185,7 @@ func TestSealStepFails(t *testing.T) {
 			rename: func(a, b string) error { return step(func() error { return real.rename(a, b) }) },
 			remove: real.remove,
 		}
-		err := Seal(dir, newPlan())
+		err := Seal(context.Background(), dir, newPlan(), func() {})
 		disk = real
 		if !errors.Is(err, boom) {
 			t.Fatalf("step %d: %v", k, err)
@@ -206,7 +207,7 @@ func TestSealNeedsMarker(t *testing.T) {
 	} {
 		dir := images(t)
 		spoil(filepath.Join(dir, ".kernel-swap"))
-		if err := Seal(dir, newPlan()); err == nil || !strings.Contains(err.Error(), ".kernel-swap") {
+		if err := Seal(context.Background(), dir, newPlan(), func() {}); err == nil || !strings.Contains(err.Error(), ".kernel-swap") {
 			t.Errorf("%s marker: %v", name, err)
 		}
 		if _, err := open(dir); !errors.Is(err, ErrNone) {

@@ -65,7 +65,7 @@ func compare(dir string, want map[string]File) error {
 		if !ok {
 			return fmt.Errorf("%s is not in the plan", name)
 		}
-		got, err := sum(path)
+		got, err := sum(path, func() {})
 		if err != nil {
 			return err
 		}

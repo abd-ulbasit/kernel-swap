@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/boot"
@@ -34,6 +35,9 @@ type real struct {
 	sshPort     int    // 0: the one of the last swap
 	patience    time.Duration
 	shims       *shim.Containerd
+
+	logLock sync.Mutex
+	waiting []*entry // lines that are not in the log file yet
 }
 
 var _ machine = (*real)(nil)
@@ -59,11 +63,8 @@ func (m *real) ReadNode() (node.Node, error)     { return node.Read(m.l) }
 func (m *real) ReadRestored() (node.Node, error) { return node.ReadRestored(m.l) }
 func (m *real) Kernel() (string, error)          { return m.readLine("/proc/sys/kernel/osrelease") }
 func (m *real) DestroyImages() error             { return plan.Destroy(m.dir) }
-func (m *real) Seal(p *plan.Plan) error          { return plan.Seal(m.dir, p) }
-func (m *real) Room(n node.Node) error           { return save.Room(m.l, n, m.dir) }
 func (m *real) MarkUsed() error                  { return plan.MarkUsed(m.dir) }
 func (m *real) MarkDone() error                  { return plan.MarkDone(m.dir) }
-func (m *real) Jump(ctx context.Context) error   { return boot.Jump(ctx, m.r, m.l.Path("/")) }
 func (m *real) Unhold(ctx context.Context) error { return hold.Off(ctx, m.r) }
 func (m *real) Held(ctx context.Context) bool    { return hold.Is(ctx, m.r) }
 func (m *real) CloseShims() error                { return m.shims.Close() }
@@ -179,7 +180,7 @@ func (m *real) Hold(ctx context.Context) error {
 	if err := os.MkdirAll(m.logDir, 0o700); err != nil {
 		return err
 	}
-	return save.Replace(file, fmt.Appendln(nil, port))
+	return m.keepPort(ctx, file, fmt.Appendln(nil, port))
 }
 
 // asRestored shows facts.Take only the connections a restore loads: TCP. A UDP entry that was
@@ -229,8 +230,6 @@ func (m *real) Restore(ctx context.Context, p *plan.Plan) error {
 func (m *real) Abort(ctx context.Context, p *plan.Plan) error {
 	return restore.Abort(ctx, m.r, m.l, p, m.dir)
 }
-
-func (m *real) DiscardPlan() error { return plan.Discard(m.dir) }
 
 // K3sRan reports whether k3s ran since this kernel started. /run is empty after a boot. If it
 // cannot be looked at, the answer is yes: restoring over a running k3s is the worse mistake.

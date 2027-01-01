@@ -13,7 +13,7 @@ import (
 func TestDiscardPlanAndK3sRan(t *testing.T) {
 	m, f := newReal(t)
 	put(t, filepath.Join(m.dir, "plan.json"), "x")
-	must(t, m.DiscardPlan())
+	must(t, m.DiscardPlan(false))
 	if _, err := os.Stat(filepath.Join(m.dir, "plan.json")); err == nil {
 		t.Error("the plan is still there")
 	}

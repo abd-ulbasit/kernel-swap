@@ -38,17 +38,28 @@ func walk(dir string, file func(name, path string) error, folder func(path strin
 	})
 }
 
-// sum reads the whole file. It is read in pieces, because images are as large as pod memory.
-func sum(path string) (File, error) {
+// sum reads the whole file. It is read in pieces, because images are as large as pod memory. beat is
+// called after each.
+func sum(path string, beat func()) (File, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return File{}, err
 	}
 	defer f.Close()
 	h := crc32.New(castagnoli)
-	n, err := io.Copy(h, f)
+	n, err := io.Copy(beating{h, beat}, f)
 	if err != nil {
 		return File{}, err
 	}
 	return File{Size: n, CRC: h.Sum32()}, nil
+}
+
+type beating struct {
+	io.Writer
+	beat func()
+}
+
+func (b beating) Write(p []byte) (int, error) {
+	defer b.beat()
+	return b.Writer.Write(p)
 }

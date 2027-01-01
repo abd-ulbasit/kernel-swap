@@ -116,6 +116,7 @@ func command(ctx context.Context, args []string, out io.Writer) int {
 	l := node.Layout{Root: "/"}
 	m := newMachine(l, run.Real{Limit: saveLimit, Env: env(l)}, out)
 	m.sshPort = a.sshPort
+	defer m.close()
 	switch a.name {
 	case "check":
 		return checkPods(ctx, m, a.to, out)
