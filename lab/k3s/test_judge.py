@@ -32,6 +32,15 @@ class T(unittest.TestCase):
             clients and clients(x)
         said = dict(When="2", Outcome="failed before the jump: save: no") if said is None else said
         return dict(r, way="failed", clients=c, marks=lambda m: m.update(said=said, said_before=before))
+    def test_killed_before_the_pods_slept(self):
+        def awake(c):
+            for h in c["held"].values(): h["slow"] = []
+            for n in c["new"].values(): n["changes"] = [[.2, True]]
+        marks = lambda n: lambda m: m.update(verify=dict(result="failed"), killed=n)
+        self.assertEqual(self.run_it(**{**self.killed(clients=awake), "marks": marks(1)})["result"], "ok"); self.bad("no gap", **self.killed(clients=awake))      # an older run has no count
+        for n in (0, 2, None):
+            with self.subTest(n): self.bad(f"{n} programs were killed", **{**self.killed(), "marks": marks(n)})
+        self.bad("0 programs were killed", **{**self.failed(), "marks": lambda m: m.update(said=dict(When="2", Outcome="failed before the jump: save: no"), said_before="1", killed=0)})
     def test_failed_save(self):
         r = self.run_it(**self.failed()); self.assertEqual((r["result"], r["pods_same"], r["held_same"], r["longest_wait_s"], r["outage_s"]), ("ok", 9, 5, "", ""))
         for said in ({}, dict(When="1", Outcome="failed before the jump: save: no"), dict(When="2", Outcome="ok"), dict(When="2", Outcome="failed before the jump: facts: no"), dict(When="2"), dict(Outcome="failed before the jump: save: no")):

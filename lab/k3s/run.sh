@@ -20,6 +20,7 @@ load="kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-lin
 who=; case $way in kill:*) who=kernel-swap;; fail:*) who=criu; as=failed;; esac
 [ -z "$who" ] || { IFS=: read -r _ step delay <<< "$way"; way=killed; $vm ssh "systemd-run -q --unit=kill9 --collect bash /root/kill9.sh now $step ${delay:-0} $who" || row; }
 if [ "$way" = busy ]; then way=swap; $vm ssh "bash /root/busy.sh start" || row; else $vm ssh "systemctl -q stop busy 2>/dev/null || :"; fi   # one is left when a busy swap was taken back
+kills() { $vm ssh "dmesg | grep -c 'kill9: .* killed at step'" || :; }; before=$(kills); killed=null      # in this boot
 report() { $vm ssh "jq -c '{When, Outcome}' /var/lib/kernel-swap-log/result.json" 2>/dev/null || echo null; }; was=$(report); said=null
 trigger=$(now); verify=null
 case $way in
@@ -35,5 +36,5 @@ for n in $(seq 1 300); do sleep 1; facts > "$O/now.json" || continue
   jq -e --arg b "$old" --argjson ids "$ids" --arg w "$way" '(.boot != $b) == ($w != "killed") and (.pods | length == 9 and all(.ready)) and ($w == "swap" or $w == "killed" or ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length))' "$O/now.json" >/dev/null && break; done
 ready=$(now); rm -f "$O/now.json"; sleep "${SETTLE:-120}"; facts > "$O/after.json"
 [ "$way" = swap ] && verify=$($vm ssh 'kernel-swap verify --json' 2>/dev/null | tail -1); jq -e . <<< "$verify" >/dev/null 2>&1 || verify='{"result": "no answer"}'
-[ "$way" = killed ] && { $vm ssh 'bash /root/left.sh' > "$O/left.json" 2>/dev/null; said=$(report); }
-jq -n --argjson t "$trigger" --argjson r "$ready" --arg to "$K" --arg c "0-$((${CPUS:-4} - 1))" --argjson v "$verify" --argjson was "$was" --argjson said "$said" '{trigger: $t, ready: $r, to: $to, cpus: $c, verify: $v, said_before: ($was.When?), said: $said}' > "$O/marks.json"; row
+[ "$way" = killed ] && { $vm ssh 'bash /root/left.sh' > "$O/left.json" 2>/dev/null; said=$(report); killed=$(($(kills) - before)); }
+jq -n --argjson t "$trigger" --argjson r "$ready" --arg to "$K" --arg c "0-$((${CPUS:-4} - 1))" --argjson v "$verify" --argjson was "$was" --argjson said "$said" --argjson k "$killed" '{trigger: $t, ready: $r, to: $to, cpus: $c, verify: $v, said_before: ($was.When?), said: $said, killed: $k}' > "$O/marks.json"; row

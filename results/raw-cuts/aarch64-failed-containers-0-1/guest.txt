@@ -1,0 +1,88 @@
+14.74 step cgroups
+14.93 step compare
+15.02 look 1, changed by itself pod/default/postgres-0/tcp/10.42.0.132:5432>10.42.0.1:48452: LAST-ACK -> (missing)
+15.02 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.122:53666>192.168.127.2:10250: (missing) -> SYN-SENT
+15.02 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.122:60012>10.43.0.1:443: (missing) -> SYN-SENT
+15.02 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.122:60014>10.43.0.1:443: (missing) -> SYN-SENT
+15.03 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.122:60036>10.43.0.1:443: (missing) -> SYN-SENT
+15.03 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.122:60044>10.43.0.1:443: (missing) -> SYN-SENT
+15.03 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.122:60048>10.43.0.1:443: (missing) -> SYN-SENT
+15.03 ok
+15.03 step end-work
+15.03 step wait-address
+15.04 step open
+15.04 step nudge
+15.18 nudged 6 clients
+15.18 step mark-done
+15.18 step delete
+15.23 step record
+15.24 step close-pipes
+15.27 step discard
+15.28 step delete
+260.80 step check
+261.03 step note
+261.04 step weights
+261.60 step images
+261.61 step load
+266.17 step begin-work
+266.18 step stop-k3s
+268.72 step hold
+269.01 step reread
+269.32 step facts
+269.42 step save
+269.65 failed at save: save the pods into /var/lib/kernel-swap: save pod default/memory-6ff56c875c-pjlmk, container "" b3ae8d105524646ca1b052cd138b2787d742ca0e5348a532e6e0cf67543c46c4: no Error line in /var/lib/kernel-swap/work/b3ae8d105524646ca1b052cd138b2787d742ca0e5348a532e6e0cf67543c46c4/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-6ff56c875c-pjlmk-b3ae8d105524.log | save pod default/memory-6ff56c875c-pjlmk, container "holder" 6115f2ed9feab189b4dc2384d4e185a194c68d0e7dd5952c00014a095df9de5c: no Error line in /var/lib/kernel-swap/work/6115f2ed9feab189b4dc2384d4e185a194c68d0e7dd5952c00014a095df9de5c/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-6ff56c875c-pjlmk-6115f2ed9fea.log | save pod default/podinfo-67ffbb5f6b-66pj5, container "" d55279878bc27bbafc33acd0b2112a2157e3790788b8b52be233d564db1dd4c2: no Error line in /var/lib/kernel-swap/work/d55279878bc27bbafc33acd0b2112a2157e3790788b8b52be233d564db1dd4c2/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_podinfo-67ffbb5f6b-66pj5-d55279878bc2.log | save pod default/memory-6ff56c875c-pjlmk, container "neighbor" 355e76eb9ace881c79187407593ca9d1b9eb776fa7926b30a7558a37f3b43cb8: no Error line in /var/lib/kernel-swap/work/355e76eb9ace881c79187407593ca9d1b9eb776fa7926b30a7558a37f3b43cb8/dump.log; the whole log is /var/lib/kernel-swap-log/criu-default_memory-6ff56c875c-pjlmk-355e76eb9ace.log
+269.65 step undo-load
+269.66 step undo-plan
+269.66 step undo-save
+269.71 step undo-hold
+269.72 step undo-stop-k3s
+269.77 step discard
+277.01 step undo-begin-work
+277.12 step undo-images
+277.23 step record
+410.84 step check
+411.05 step note
+411.05 step weights
+411.40 step images
+411.41 step load
+413.36 step begin-work
+413.37 step stop-k3s
+416.05 step hold
+416.10 step reread
+416.49 step facts
+416.63 step save
+419.01 step seal
+420.96 step jump
+6.70 step early-hold
+8.00 step read-plan
+9.37 step mark-used
+9.37 step boot-hold
+9.39 step modules
+9.48 step settings
+9.48 step state
+9.49 step flannel
+9.49 step mounts
+9.88 step tmpfs
+9.91 step binds
+9.92 step network
+10.48 step forwarding
+10.48 step iptables
+10.55 step conntrack
+10.57 step sandboxes
+10.98 step containers
+11.03 failed, the pods start again: restore, containers: pod default/memory-6ff56c875c-pjlmk, container "holder": start container 6115f2ed9feab189b4dc2384d4e185a194c68d0e7dd5952c00014a095df9de5c: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer | criu swrk failed: signal: killed | pod default/postgres-0, container "postgres": start container 6202a77734895cc01214e38d308f534883caa94b89644247d2e36813f288dcae: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer | criu swrk failed: signal: killed
+11.03 step abort
+11.56 step end-work
+11.57 step open
+11.59 step delete
+11.66 step record
+11.66 step close-pipes
+11.70 step discard
+[    6.649965] lab systemd[1]: Starting kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap...
+[    6.753962] lab systemd[1]: Finished kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap.
+[    7.991175] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[   11.036358] lab kernel-swap[885]: failed, the pods start again: restore, containers: pod default/memory-6ff56c875c-pjlmk, container "holder": start container 6115f2ed9feab189b4dc2384d4e185a194c68d0e7dd5952c00014a095df9de5c: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer
+[   11.036358] lab kernel-swap[885]: criu swrk failed: signal: killed
+[   11.036358] lab kernel-swap[885]: pod default/postgres-0, container "postgres": start container 6202a77734895cc01214e38d308f534883caa94b89644247d2e36813f288dcae: start the task: rpc error: code = Unknown desc = OCI runtime restore failed: CRIU version check failed: read criu-xprt-cln: connection reset by peer
+[   11.036358] lab kernel-swap[885]: criu swrk failed: signal: killed
+[   11.667819] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

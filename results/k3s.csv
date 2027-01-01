@@ -46,3 +46,40 @@ x86_64-swap-20,swap,ok,7.3.11>7.2.11,0-3,9,5,18.091,16.8,23.4
 x86_64-reboot-6,reboot,ok,7.2.11>7.2.11,0-3,0,0,,83.8,87.1
 x86_64-kexec-6,kexec,ok,7.2.11>7.3.11,0-3,0,0,,82.3,82.8
 x86_64-swap-21,swap,ok,7.3.11>7.2.11,0-3,9,5,18.733,16.9,23.9
+aarch64-swap-4,swap,ok,7.2.11>7.3.11,0-3,9,5,51.24,27.5,40.6
+aarch64-swap-5,swap,memory checksum not read before and after,7.3.11>7.2.11,0-3,9,5,51.237,27.1,41.1
+aarch64-swap-6,swap,push: slow 1 more times; memory checksum not read before and after,7.2.11>7.3.11,0-3,9,5,51.305,42.1,58.1
+aarch64-swap-7,swap,ok,7.3.11>7.2.11,0-3,9,5,51.242,27.5,38.2
+aarch64-fail-save-1,killed,memory: no gap at the swap; memory: slow 1 more times; podinfo: no gap at the swap; podinfo: slow 1 more times; valkey: no gap at the swap; valkey: slow 1 more times; postgres: no gap at the swap; postgres: slow 1 more times; push: no gap at the swap; push: slow 1 more times; memory: new connections []; podinfo: new connections []; valkey: new connections []; postgres: new connections [],7.2.11>7.2.11,0-3,9,5,,,15.3
+aarch64-swap-8,swap,memory: slow 1 more times; podinfo: slow 1 more times; valkey: slow 1 more times; postgres: slow 1 more times; push: slow 1 more times,7.3.11>7.2.11,0-3,9,5,25.664,24.4,32.1
+aarch64-swap-9,swap,ok,7.2.11>7.3.11,0-3,9,5,51.28,37.6,57.0
+aarch64-swap-10,swap,ok,7.3.11>7.2.11,0-3,9,5,51.248,33.4,51.3
+x86_64-swap-22,swap,ok,7.2.11>7.3.11,0-3,9,5,19.695,18.0,24.2
+x86_64-swap-23,swap,ok,7.3.11>7.2.11,0-3,9,5,19.362,16.8,24.0
+x86_64-swap-24,swap,ok,7.2.11>7.3.11,0-3,9,5,18.941,17.0,24.7
+x86_64-swap-25,swap,ok,7.3.11>7.2.11,0-3,9,5,18.684,16.8,22.9
+x86_64-swap-26,swap,ok,7.2.11>7.3.11,0-3,9,5,20.978,19.2,26.1
+x86_64-swap-27,swap,ok,7.3.11>7.2.11,0-3,9,5,18.532,16.8,24.0
+x86_64-swap-28,swap,ok,7.2.11>7.3.11,0-3,9,5,17.922,15.6,23.2
+x86_64-swap-29,swap,ok,7.3.11>7.2.11,0-3,9,5,20.513,18.0,27.2
+x86_64-swap-30,swap,ok,7.2.11>7.3.11,0-3,9,5,19.952,17.8,25.5
+x86_64-swap-31,swap,ok,7.3.11>7.2.11,0-3,9,5,20.402,19.3,26.5
+x86_64-swap-32,swap,ok,7.2.11>7.3.11,0-3,9,5,18.993,16.9,27.4
+x86_64-busy-4,swap,ok,7.3.11>7.2.11,0-3,9,5,52.695,51.7,61.5
+x86_64-busy-5,swap,ok,7.2.11>7.3.11,0-3,9,5,30.355,28.9,40.3
+x86_64-busy-6,swap,ok,7.3.11>7.2.11,0-3,9,5,28.947,27.7,39.8
+x86_64-kill-save-1,killed,ok,7.2.11>7.2.11,0-3,9,5,3.469,3.6,15.2
+x86_64-kill-save-1-2,killed,ok,7.2.11>7.2.11,0-3,9,5,3.465,3.6,15.6
+x86_64-kill-seal-2,killed,ok,7.2.11>7.2.11,0-3,9,5,6.722,4.8,16.6
+x86_64-kill-facts-2,killed,ok,7.2.11>7.2.11,0-3,9,5,3.47,2.4,14.3
+x86_64-kill-hold-1,killed,ok,7.2.11>7.2.11,0-3,9,5,3.44,2.4,14.2
+x86_64-kill-stop-k3s-1,killed,memory: no gap at the swap; podinfo: no gap at the swap; valkey: no gap at the swap; postgres: no gap at the swap; push: no gap at the swap; memory: new connections []; podinfo: new connections []; valkey: new connections []; postgres: new connections [],7.2.11>7.2.11,0-3,9,5,,,14.1
+x86_64-swap-33,swap,ok,7.2.11>7.3.11,0-3,9,5,21.996,20.5,32.2
+x86_64-swap-34,swap,ok,7.2.11>7.3.11,0-3,9,5,11.575,12.0,18.3
+x86_64-swap-35,swap,ok,7.2.11>7.3.11,0-3,9,5,15.254,13.2,18.4
+x86_64-swap-36,swap,ok,7.2.11>7.3.11,0-3,9,5,17.553,15.6,21.8
+x86_64-swap-37,swap,ok,7.2.11>7.3.11,0-3,9,5,17.479,15.6,21.3
+x86_64-swap-38,swap,ok,7.2.11>7.3.11,0-3,9,5,12.617,13.2,18.9
+x86_64-swap-39,swap,ok,7.2.11>7.3.11,0-3,9,5,15.221,13.2,18.6
+x86_64-swap-40,swap,ok,7.2.11>7.3.11,0-3,9,5,15.52,13.2,19.2
+x86_64-swap-41,swap,ok,7.2.11>7.3.11,0-3,9,5,14.794,12.0,18.4

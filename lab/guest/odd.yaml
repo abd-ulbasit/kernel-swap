@@ -1,0 +1,49 @@
+# Pods with something unusual, for lab/k3s/odd.sh. What each keeps is in odd.py.
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-memory, labels: { odd: memory } }
+spec:
+  securityContext: { sysctls: [ { name: kernel.shm_rmid_forced, value: "1" } ] }
+  volumes: [ { name: mem, emptyDir: { medium: Memory } }, { name: code, configMap: { name: odd } } ]
+  containers:
+  - { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, memory ], volumeMounts: [ { name: mem, mountPath: /mem }, { name: code, mountPath: /code } ] }
+---
+# The helpers use no semaphore. If one of them is the one that brings it back, it has to come before the other.
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-semaphore, labels: { odd: semaphore } }
+spec:
+  volumes: [ { name: code, configMap: { name: odd } } ]
+  containers:
+  - { name: helper, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, nothing ], volumeMounts: [ { name: code, mountPath: /code } ] }
+  - { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, semaphore ], volumeMounts: [ { name: code, mountPath: /code } ] }
+  - { name: helper2, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, nothing ], volumeMounts: [ { name: code, mountPath: /code } ] }
+---
+# This one may need several minutes to start: runc writes its settings in any order, and the kubelet tries again until the order is a good one.
+# The range is refused while ports below 1024 are protected. ip_forward sets accept_redirects back. runc writes 123 again when the sandbox starts, and the pod has changed it to 124 since.
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-settings, labels: { odd: settings } }
+spec:
+  securityContext: { sysctls: [ { name: net.ipv4.ip_local_port_range, value: "1000 65535" }, { name: net.ipv4.tcp_keepalive_time, value: "123" } ] }
+  volumes: [ { name: code, configMap: { name: odd } } ]
+  initContainers:
+  - name: set
+    image: "docker.io/library/python:3.14-alpine"
+    imagePullPolicy: Never
+    securityContext: { privileged: true }
+    command: [ sh, -ec, "sysctl -w net.ipv4.ip_forward=1; sysctl -w net.ipv4.tcp_keepalive_time=124; sysctl -w net.ipv4.conf.all.accept_redirects=1; sysctl -w net.ipv4.conf.eth0.rp_filter=1; sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=600" ]
+  containers:
+  - name: app
+    image: "docker.io/library/python:3.14-alpine"
+    imagePullPolicy: Never
+    volumeMounts: [ { name: code, mountPath: /code } ]
+    command: [ python3, -u, /code/odd.py, settings, /proc/sys/net/ipv4/ip_local_port_range, /proc/sys/net/ipv4/ip_forward, /proc/sys/net/ipv4/tcp_keepalive_time, /proc/sys/net/ipv4/conf/all/accept_redirects, /proc/sys/net/ipv4/conf/eth0/rp_filter, /proc/sys/net/netfilter/nf_conntrack_tcp_timeout_established ]
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-once, labels: { odd: once } }
+spec:
+  restartPolicy: Never
+  volumes: [ { name: code, configMap: { name: odd } } ]
+  containers: [ { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, once ], volumeMounts: [ { name: code, mountPath: /code } ] } ]

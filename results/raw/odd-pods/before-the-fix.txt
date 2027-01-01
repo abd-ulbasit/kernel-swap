@@ -1,0 +1,61 @@
+# Build b7f520d. Written by lab/k3s/odd.sh
+run local, 7.2.11-300.fc45.aarch64 aarch64 300cbf37aacb 
+pod/odd-memory created
+pod/odd-semaphore created
+pod/odd-settings created
+pod/odd-once created
+odd-memory	app	containerd://3931e651fc4ffa997f899e0768ad275e39590cc3c3fbb7a3a0f73584a6ef3a24	0	true
+odd-once	app	containerd://355d714afda53e297412136be415376749d6fce0d4e2c9ac25980cf3f29c0372	0	true
+odd-semaphore	app	containerd://98e300ebb06d0200a584e06ae9f5fb967c0ce35590a8bb31fbee42d279057fff	0	true
+odd-semaphore	helper	containerd://136f69d5ffc319697530796b277fc6e6b1b2e994d5d8a1750fb67a99c178b007	0	true
+odd-semaphore	helper2	containerd://720b1fc23f63d4f958adf70055010c83efaa72522156fe4de678639776b1ba89	0	true
+odd-settings	app	containerd://07d61daf9e0b9c7bde8382d6f8c20c339132bb5503532402c2a20a0918039073	0	true
+BAD  the tool says failed, the pods start again: restore, network: run nsenter --net=/run/netns/cni-a5b798c9-51a2-5659-264a-b921b79fe20d sysctl -qw net.ipv4.conf.all.forwarding=1 net.ipv4.conf.all.route_localnet=1 net.ipv4.ip_forward=1 net.ipv4.ip_local_port_range=1000 65535 net.ipv4.ip_unprivileged_port_start=0 net.ipv4.ping_group_range=0 2147483647 net.ipv4.tcp_keepalive_time=124 net.ipv4.tcp_rmem=4096 131072 23291104: exit code 1: exit status 1
+sysctl: setting key "net.ipv4.ip_local_port_range": Invalid argument
+ok   another kernel, 7.3.11-300.fc45.aarch64
+BAD  odd-memory app: now containerd://b43c421de2fe616af2080b3d0d7d50dae6ae3b9266128b37c309a225da03ef52	1	true, says 22 7.3.11-300.fc45.aarch64 ok
+BAD  odd-once: 
+BAD  odd-semaphore app: now containerd://dbcd11df7842f0a2e74429edba87bd2b4830894916aea5c1523f31f8ae584cc0	1	true, says 23 7.3.11-300.fc45.aarch64 ok
+BAD  odd-semaphore helper: now containerd://dba68f937c457c917b61a39d02dbb95625ae5202aaaf82a48322e9510b70edbc	1	true, says 23 7.3.11-300.fc45.aarch64 ok
+BAD  odd-semaphore helper2: now containerd://c26825e49ba225a246e47ad06699e1ff4805b3f085e5eed463e8e3636d63e7f5	1	true, says 22 7.3.11-300.fc45.aarch64 ok
+BAD  odd-settings app: now containerd://07d61daf9e0b9c7bde8382d6f8c20c339132bb5503532402c2a20a0918039073	0	false, says 12 7.2.11-300.fc45.aarch64 ok
+28.77 nudged 0 clients
+28.77 step mark-done
+28.78 step delete
+28.87 step record
+28.88 step close-pipes
+28.98 step discard
+28.99 step delete
+144.15 step check
+144.59 step note
+144.60 step weights
+145.11 step images
+145.24 step load
+149.77 step begin-work
+149.78 step stop-k3s
+152.80 step hold
+153.13 step reread
+153.92 step facts
+154.10 step save
+163.06 step seal
+183.72 step jump
+6.85 step early-hold
+7.11 step read-plan
+12.50 step mark-used
+12.55 step boot-hold
+12.59 step modules
+12.76 step settings
+12.77 step state
+12.81 step flannel
+12.82 step mounts
+13.26 step tmpfs
+13.36 step binds
+13.37 step network
+13.60 failed, the pods start again: restore, network: run nsenter --net=/run/netns/cni-a5b798c9-51a2-5659-264a-b921b79fe20d sysctl -qw net.ipv4.conf.all.forwarding=1 net.ipv4.conf.all.route_localnet=1 net.ipv4.ip_forward=1 net.ipv4.ip_local_port_range=1000 65535 net.ipv4.ip_unprivileged_port_start=0 net.ipv4.ping_group_range=0 2147483647 net.ipv4.tcp_keepalive_time=124 net.ipv4.tcp_rmem=4096 13107
+13.61 step abort
+13.92 step end-work
+13.92 step open
+13.93 step delete
+13.98 step record
+14.00 step close-pipes
+14.03 step discard

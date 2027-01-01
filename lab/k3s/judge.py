@@ -1,6 +1,6 @@
 # Decides if a run on the k3s node was good, and adds one row to a table. "The pod is Running" is not enough:
 # same pod, same container, no added restart, same address, same firewall rules inside the pods, and a client whose one connection went on in the same process without a hole.
-# killed: the tool was killed before the jump, so the same kernel must go on with the same pods, and nothing of the swap may be left.
+# killed: the tool was killed before the jump, so the same kernel must go on with the same pods, and nothing of the swap may be left. Killed early, it has not paused a pod yet, so the count of kills is the proof and not a gap.
 # failed: one pod could not be saved. The same as killed, but the pods may be awake again before a client notices, so the proof is the report of the tool and not a gap.
 # usage: judge.py <raw folder> <run name> <way: swap|killed|failed|reboot|kexec> <table.csv>
 import csv, json, os, sys
@@ -22,7 +22,9 @@ def judge(folder, way):
     if way == "failed":
         said = m.get("said") or {}
         if said.get("When") in (None, m.get("said_before")) or not said.get("Outcome", "").startswith("failed before the jump: save:"): why.append(f"the tool does not report a failed save: {str(said)[:200]}")
+    stayed_up = way == "failed" or stays and "killed" in m      # no client had to notice
     if stays:
+        if m.get("killed", 1) != 1: why.append(f"{m['killed']} programs were killed, not one")       # older runs did not count
         if a["boot"] != b["boot"]: why.append("another boot")
         why += left_behind(d["left"])
     elif a["boot"] == b["boot"]: why.append("same boot")
@@ -44,7 +46,7 @@ def judge(folder, way):
     held = [x for x in HELD if (h := c["held"].get(x)) and not h["error"] and not h["holes"] and h["ids"] == 1 and h["good"] > 50 and h["last_at"] > c["seconds"] - 5]; waits = []
     for x in held if keeps else ():   # the gap of the swap begins between the command and the moment all pods are ready
         gap = [s for s in c["held"][x]["slow"] if s[0] + s[1] > t and s[0] < m["ready"] - c["start"]]; other = len(c["held"][x]["slow"]) - len(gap[:1])
-        if not gap and way != "failed": why.append(f"{x}: no gap at the swap")
+        if not gap and not stayed_up: why.append(f"{x}: no gap at the swap")
         if other: why.append(f"{x}: slow {other} more times")
         waits += [s[1] for s in gap[:1]]
         if gap and gap[0][1] > LONGEST: why.append(f"{x}: waited {gap[0][1]} s")
@@ -55,7 +57,7 @@ def judge(folder, way):
     outs = []
     for x in APPS:
         every = c["new"].get(x, dict(changes=[]))["changes"]; ch = [s for s in every if s[0] > t]
-        if way == "failed" and not ch and every and every[-1][1]: continue
+        if stayed_up and not ch and every and every[-1][1]: continue
         if not ch or not ch[-1][1] or ch[0][1]: why.append(f"{x}: new connections {ch[-3:]}"); continue
         if c["new"][x].get("failed_from") == "start": outs.append(ch[-1][0] - ch[0][0])      # older clients noted the end of the first failure, up to 10 s too late: no number then
     return dict(way=way, result="; ".join(why) or "ok", kernels=f"{b['kernel'].split('-')[0]}>{a['kernel'].split('-')[0]}", cpus=a["cpus"], pods_same=same, held_same=len(held),
