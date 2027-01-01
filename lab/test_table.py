@@ -13,6 +13,11 @@ class Test(unittest.TestCase):
         lines = table.k3s().splitlines()[2:]; self.assertEqual([l.split(" | ")[1] for l in lines], [table.WAYS[w] for w in ("reboot", "swap", "kill", "busy")])
         self.assertEqual(lines[1], "| x86_64 | **swap** | 2 of 3 | 9 of 9 | 5 of 5 | 2.0 | 3.0 to 4.0 | 21.0 to 23.4 |"); self.assertIn("| 0 of 9 | 0 of 5 |  |  | 88.0 |", lines[0])
         self.assertEqual(table.cuts().splitlines()[2:], ["| `seal` | 0 | 2 of 3 | 20 to 30 | 8.0 to 9.0 |", "| none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 6 | 7.0 |"])
+    def test_four_kept_of_four_is_not_a_lost_one(self):
+        rows = lambda *n: [dict(held_same=str(i)) for i in n]
+        self.assertEqual(table.held(rows(4, 5, 5)), "5 of 5, in 1 older run 4 of 4"); self.assertEqual(table.held(rows(4, 4)), "in 2 older runs 4 of 4"); self.assertEqual(table.held(rows(0)), "0 of 5"); self.assertEqual(table.held([]), "")
+    def test_no_good_run_leaves_the_cells_empty(self):
+        self.write("k3s.csv", K3S, ["aarch64-busy-1 swap lost a>b 0-3 9 5 1 1 9"]); self.assertTrue(table.k3s().endswith("| 0 of 1 |  |  |  |  |  |"))
     def test_the_short_one_leaves_out_ways_and_not_runs(self):
         lines = table.short().splitlines()[2:]; self.assertEqual(len(lines), 2); self.assertIn("| 2 of 3 |", lines[1]); self.assertIn("normal reboot", lines[0])
     def test_bad_runs_are_named(self):

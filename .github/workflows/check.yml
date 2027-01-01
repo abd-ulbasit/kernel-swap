@@ -24,6 +24,7 @@ jobs:
       - run: for f in lab/*.sh lab/guest/*.sh lab/k3s/*.sh; do bash -n "$f" || exit 1; done
       - run: shellcheck -S error lab/*.sh lab/guest/*.sh lab/k3s/*.sh
       - run: python3 -I lab/table.py docs/RESULTS.md check
+      - run: python3 -I lab/table.py README.md check
       - name: The table says what the raw files say
         run: |
           cp results/*.csv /tmp/ && lab/rejudge.sh >/dev/null

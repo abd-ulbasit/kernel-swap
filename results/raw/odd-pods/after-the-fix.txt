@@ -1,0 +1,60 @@
+# Build of commit 7f4602d. Written by lab/k3s/odd.sh. The line BAD is a mistake of the check: k3s loses the last lines of such a program, also without a swap (results/raw/ended-while-away)
+run local, 7.2.11-300.fc45.aarch64 aarch64 0a52f97e6ccf 
+pod/odd-memory created
+pod/odd-semaphore created
+pod/odd-settings created
+pod/odd-once created
+odd-memory	app	containerd://2a12f48e6f8a76acd18619706c5c42ee8a975600ca2f1f26fbb9f8c231d7ed13	0	true
+odd-once	app	containerd://3ef377f71730435df19dcf191810d6e2c084efb875d2a434201090e873fdab84	0	true
+odd-semaphore	app	containerd://772dbe2302aa67e9434b10100ff714695faf2df1fbb0721a6081673d9d20760c	0	true
+odd-semaphore	helper	containerd://5824e1ffc2fa83b5827102ea75e1e19552f02f320b12cb952b20383f4c8af3cd	0	true
+odd-semaphore	helper2	containerd://5ecb5d78445efec4f01462e6d4a15c28cb66579f399312c139ccb177dc8d9e6c	0	true
+odd-settings	app	containerd://679eed70d4a351be440ff4316e457222fac32e123df98fd31b07ec1448e0df14	0	true
+ok   the tool says ok
+ok   another kernel, 7.3.11-300.fc45.aarch64
+ok   odd-memory app: 48 7.3.11-300.fc45.aarch64 ok
+BAD  odd-once: 
+ok   odd-semaphore app: 51 7.3.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper: 52 7.3.11-300.fc45.aarch64 ok
+ok   odd-semaphore helper2: 52 7.3.11-300.fc45.aarch64 ok
+ok   odd-settings app: 52 7.3.11-300.fc45.aarch64 ok
+16.93 look 1, changed by itself pod/kube-system/local-path-provisioner-664f797bc8-dfj2g/tcp/10.42.0.172:37860>10.43.0.1:443: (missing) -> SYN-SENT
+16.94 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:35004>10.43.0.1:443: (missing) -> SYN-SENT
+16.94 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:35008>10.43.0.1:443: (missing) -> SYN-SENT
+16.95 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:35016>10.43.0.1:443: (missing) -> SYN-SENT
+16.95 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:35020>10.43.0.1:443: (missing) -> SYN-SENT
+16.95 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:35024>10.43.0.1:443: (missing) -> SYN-SENT
+16.95 look 1, changed by itself pod/kube-system/metrics-server-fdd869fcd-zkz6x/tcp/10.42.0.170:54090>192.168.127.2:10250: (missing) -> SYN-SENT
+16.95 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45520>10.43.0.1:443: (missing) -> SYN-SENT
+16.96 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45522>10.43.0.1:443: (missing) -> SYN-SENT
+16.97 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45532>10.43.0.1:443: (missing) -> SYN-SENT
+16.98 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45548>10.43.0.1:443: (missing) -> SYN-SENT
+16.98 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45562>10.43.0.1:443: (missing) -> SYN-SENT
+16.99 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45570>10.43.0.1:443: (missing) -> SYN-SENT
+16.99 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45582>10.43.0.1:443: (missing) -> SYN-SENT
+17.00 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45584>10.43.0.1:443: (missing) -> SYN-SENT
+17.00 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45588>10.43.0.1:443: (missing) -> SYN-SENT
+17.00 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45592>10.43.0.1:443: (missing) -> SYN-SENT
+17.01 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45600>10.43.0.1:443: (missing) -> SYN-SENT
+17.01 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45604>10.43.0.1:443: (missing) -> SYN-SENT
+17.01 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45614>10.43.0.1:443: (missing) -> SYN-SENT
+17.02 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45620>10.43.0.1:443: (missing) -> SYN-SENT
+17.02 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45622>10.43.0.1:443: (missing) -> SYN-SENT
+17.02 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45626>10.43.0.1:443: (missing) -> SYN-SENT
+17.03 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45636>10.43.0.1:443: (missing) -> SYN-SENT
+17.03 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45652>10.43.0.1:443: (missing) -> SYN-SENT
+17.04 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45658>10.43.0.1:443: (missing) -> SYN-SENT
+17.04 look 1, changed by itself pod/kube-system/traefik-64f5b59bf6-22cck/tcp/10.42.0.174:45668>10.43.0.1:443: (missing) -> SYN-SENT
+17.04 pod/default/odd-once/container/app ended by itself after it was restored
+17.05 ok
+17.05 step end-work
+17.05 step wait-address
+17.06 step open
+17.07 step nudge
+17.08 nudged 0 clients
+17.09 step mark-done
+17.09 step delete
+17.23 step record
+17.25 step close-pipes
+17.33 step discard
+17.34 step delete

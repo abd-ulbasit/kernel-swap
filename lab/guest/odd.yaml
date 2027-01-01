@@ -19,26 +19,35 @@ spec:
   - { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, semaphore ], volumeMounts: [ { name: code, mountPath: /code } ] }
   - { name: helper2, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, nothing ], volumeMounts: [ { name: code, mountPath: /code } ] }
 ---
-# This one may need several minutes to start: runc writes its settings in any order, and the kubelet tries again until the order is a good one.
 # The range is refused while ports below 1024 are protected. ip_forward sets accept_redirects back. runc writes 123 again when the sandbox starts, and the pod has changed it to 124 since.
 apiVersion: v1
 kind: Pod
 metadata: { name: odd-settings, labels: { odd: settings } }
 spec:
-  securityContext: { sysctls: [ { name: net.ipv4.ip_local_port_range, value: "1000 65535" }, { name: net.ipv4.tcp_keepalive_time, value: "123" } ] }
+  securityContext: { sysctls: [ { name: net.ipv4.tcp_keepalive_time, value: "123" } ] }
   volumes: [ { name: code, configMap: { name: odd } } ]
   initContainers:
   - name: set
     image: "docker.io/library/python:3.14-alpine"
     imagePullPolicy: Never
     securityContext: { privileged: true }
-    command: [ sh, -ec, "sysctl -w net.ipv4.ip_forward=1; sysctl -w net.ipv4.tcp_keepalive_time=124; sysctl -w net.ipv4.conf.all.accept_redirects=1; sysctl -w net.ipv4.conf.eth0.rp_filter=1; sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=600" ]
+    command: [ sh, -ec, "sysctl -w net.ipv4.ip_forward=1; sysctl -w net.ipv4.ip_local_port_range='1000 65535'; sysctl -w net.ipv4.tcp_keepalive_time=124; sysctl -w net.ipv4.conf.all.accept_redirects=1; sysctl -w net.ipv4.conf.eth0.rp_filter=1; sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=600" ]
   containers:
   - name: app
     image: "docker.io/library/python:3.14-alpine"
     imagePullPolicy: Never
     volumeMounts: [ { name: code, mountPath: /code } ]
     command: [ python3, -u, /code/odd.py, settings, /proc/sys/net/ipv4/ip_local_port_range, /proc/sys/net/ipv4/ip_forward, /proc/sys/net/ipv4/tcp_keepalive_time, /proc/sys/net/ipv4/conf/all/accept_redirects, /proc/sys/net/ipv4/conf/eth0/rp_filter, /proc/sys/net/netfilter/nf_conntrack_tcp_timeout_established ]
+---
+# Only on request (odd.sh range). This pod asks for the range itself. runc writes the settings in any order and stops when the kernel refuses one,
+# so the kubelet has to try again until the order is a good one. That can take minutes, also without a swap (results/raw/pod-settings/runc-order.txt).
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-range, labels: { odd: range } }
+spec:
+  securityContext: { sysctls: [ { name: net.ipv4.ip_local_port_range, value: "1000 65535" } ] }
+  volumes: [ { name: code, configMap: { name: odd } } ]
+  containers: [ { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, settings, /proc/sys/net/ipv4/ip_local_port_range ], volumeMounts: [ { name: code, mountPath: /code } ] } ]
 ---
 apiVersion: v1
 kind: Pod

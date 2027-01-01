@@ -6,3 +6,8 @@ Running {"terminated":{"containerID":"containerd://220d40862d19b1604fc868b58eebb
 
 The same pod, waiting for another kernel in place of the file, and a swap from 7.3.11 to 7.2.11 in place of the restart:
 Failed {"terminated":{"containerID":"containerd://7e3584e5af72ca10b60c6f60c55b623700e80e461125502610b170ed4fd9d440","exitCode":255,"finishedAt":"2026-12-31T23:24:14Z","reason":"Unknown","startedAt":"2026-12-31T23:22:46Z"}}
+
+Later the same day, kernel 7.2.11, again without a swap: the pod prints "started", waits for the file, prints "my last words" and ends.
+k3s kubectl logs short, 15 s after k3s was started again, and the log file of the container:
+started
+2027-01-01T00:30:38.701569157Z stdout F started

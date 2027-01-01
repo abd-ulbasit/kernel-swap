@@ -25,12 +25,16 @@ def table():
     return "\n".join(out)
 def way(r): return r["run"].split("-")[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
 def short(): return k3s("x86_64", ("reboot", "kexec", "swap"))
+def held(ok):
+    "a good run that should keep connections kept all it had. That was four in the first runs, and five since"
+    n = collections.Counter(int(r["held_same"]) for r in ok)
+    return ", ".join(f"{k} of 5" if k in (0, 5) else f"in {v} older run{'s' * (v > 1)} {k} of {k}" for k, v in sorted(n.items(), reverse=True))
 def k3s(archs="x86_64 aarch64", ways=WAYS):
     out = ["| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |", "|---|---|---|---|---|---|---|---|"]
     rs = [r for r in rows("k3s.csv") if r["run"].split("-")[0] in archs.split() and way(r) in ways]; rs.sort(key=lambda r: (r["run"].split("-")[0] != "x86_64", list(WAYS).index(way(r))))
     for (arch, w), rs in grouped(rs, lambda r: (r["run"].split("-")[0], way(r))):
-        ok = good(rs); pods = {r["pods_same"] for r in ok}; held = {r["held_same"] for r in ok}
-        out.append(f"| {arch} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(sorted(pods))} of 9 | {' or '.join(sorted(held))} of 5 | {span(ok, 'outage_s')} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
+        ok = good(rs); pods = sorted({r["pods_same"] for r in ok})
+        out.append(f"| {arch} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(pods) + ' of 9' if ok else ''} | {held(ok)} | {span(ok, 'outage_s')} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def bad():
     out = ["| Run | What the judge said |", "|---|---|"]
