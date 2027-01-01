@@ -105,3 +105,13 @@ func TestNotPrepared(t *testing.T) {
 	f.FailNth(len(f.Calls())+1, boom)
 	want("not enabled", "is not enabled")
 }
+
+// A node that an older version prepared is refused until "prepare" ran again. So that must work.
+func TestPrepareReplacesWhatAnOlderVersionWrote(t *testing.T) {
+	m, _ := newReal(t)
+	put(t, m.l.Path(criuConfPath), "tcp-established\nfile-locks\n")
+	must(t, m.prepare(context.Background(), someProgram(t, "version 2")))
+	if got := get(m.l.Path(criuConfPath)); got != criuConf {
+		t.Errorf("runc.conf: %q", got)
+	}
+}

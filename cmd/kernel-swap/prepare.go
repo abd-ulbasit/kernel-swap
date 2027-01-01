@@ -20,6 +20,8 @@ const (
 	// criuConf makes runc pass these to CRIU also when the shim, not us, asks for the restore.
 	criuConfPath = "/etc/criu/runc.conf"
 	criuConf     = "tcp-established\nfile-locks\naction-script " + restore.ScriptPath + "\n"
+	// olderConf is what an older version of this program wrote there.
+	olderConf = "tcp-established\nfile-locks\n"
 )
 
 // installed is one file that prepare writes.
@@ -52,7 +54,7 @@ func toInstall(binary string) ([]installed, error) {
 // config that someone else wrote.
 func (m *real) prepare(ctx context.Context, binary string) error {
 	old, err := os.ReadFile(m.l.Path(criuConfPath))
-	if err == nil && string(old) != criuConf {
+	if err == nil && string(old) != criuConf && string(old) != olderConf {
 		return fmt.Errorf("%s is there with other content and is not overwritten: it must hold exactly %q", criuConfPath, criuConf)
 	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
