@@ -1,12 +1,15 @@
 package quiet
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/abd-ulbasit/kernel-swap/internal/node"
@@ -32,15 +35,28 @@ func Unwritten(root string) string {
 	return strings.TrimSpace(string(data))
 }
 
+// writeMost begins the first write, and waits only a little for it.
 func (m *maker) writeMost() error {
-	done := make(chan error, 1)
-	go func() { done <- m.write() }()
+	m.first = make(chan struct{})
+	go func() {
+		m.firstErr = m.write()
+		close(m.first)
+	}()
+	// Also after another error: whoever ends before it has ended never hears what it says.
+	m.undo = append(m.undo, func() error { <-m.first; return nil })
 	select {
-	case err := <-done:
-		return err
+	case <-m.first:
+		return m.firstErr
 	case <-time.After(headStart):
 		return nil // once all others are frozen, it comes to an end
 	}
+}
+
+// endMost waits for the first write. What it says counts: the kernel tells an error only once, so the
+// second write would know nothing of it.
+func (m *maker) endMost() error {
+	<-m.first
+	return m.firstErr
 }
 
 // write writes out every file system on a disk, one by one. "sync" without a name does all of them at
@@ -51,20 +67,76 @@ func (m *maker) write() error {
 		return err
 	}
 	done := map[string]bool{} // many mounts share one file system
+	lost := map[string]error{}
 	for _, mount := range mounts {
 		if done[mount.Device] || !onDisk(mount) {
 			continue
 		}
+		if err := m.leadsTo(mount); err != nil {
+			lost[mount.Device] = err
+			continue
+		}
 		done[mount.Device] = true
-		if _, err := m.r.Run(m.ctx, nil, "sync", "-f", mount.Target); err != nil {
+		// A cancel waits for it: a sync that is killed may take the only word of an error with it.
+		if _, err := m.r.Run(context.WithoutCancel(m.ctx), nil, "sync", "-f", mount.Target); err != nil {
 			err = fmt.Errorf("write everything on %s to the disk: %w", mount.Target, err)
-			if m.ctx.Err() == nil {
-				err = errors.Join(err, m.remember(err))
-			}
+			return errors.Join(err, m.remember(err))
+		}
+	}
+	for device, err := range lost {
+		if !done[device] {
 			return err
 		}
 	}
 	return nil
+}
+
+// leadsTo says whether the folder of a mount still leads to its file system. If another one was mounted
+// over it, "sync -f" would write out that one, and nobody would know.
+func (m *maker) leadsTo(mount node.Mount) error {
+	device, err := deviceAt(m.root, mount.Target)
+	if err == nil && device != mount.Device {
+		err = fmt.Errorf("file system %s is hidden below %s", mount.Device, device)
+	}
+	if err != nil {
+		return fmt.Errorf("write everything on %s to the disk: %w", mount.Target, err)
+	}
+	return nil
+}
+
+// deviceAt gives the number of the file system at a folder, as in mountinfo. The one that stat gives is
+// another one on btrfs. Tests replace it.
+var deviceAt = func(root, folder string) (string, error) {
+	f, err := os.OpenFile(filepath.Join(root, folder), os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	info, err := os.ReadFile(filepath.Join(root, "/proc/self/fdinfo", strconv.Itoa(int(f.Fd()))))
+	if err != nil {
+		return "", err
+	}
+	mounts, err := os.ReadFile(filepath.Join(root, "/proc/self/mountinfo"))
+	if err != nil {
+		return "", err
+	}
+	return deviceOf(string(info), string(mounts))
+}
+
+// deviceOf finds the mount of an open file, and the file system of that mount.
+func deviceOf(fdinfo, mountinfo string) (string, error) {
+	for line := range strings.Lines(fdinfo) {
+		id, ok := strings.CutPrefix(line, "mnt_id:")
+		if !ok {
+			continue
+		}
+		for mount := range strings.Lines(mountinfo) {
+			if f := strings.Fields(mount); len(f) > 2 && f[0] == strings.TrimSpace(id) {
+				return f[2], nil
+			}
+		}
+	}
+	return "", fmt.Errorf("no mount for an open file that says %q", fdinfo)
 }
 
 func (m *maker) remember(err error) error {

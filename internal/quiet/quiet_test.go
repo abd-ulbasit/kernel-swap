@@ -68,15 +68,32 @@ func newWorld(t *testing.T) *world {
 	w.put("sys/fs/cgroup/user.slice/a.scope/cgroup.procs", "")
 	w.put("sys/fs/cgroup/kernel-swap/cgroup.freeze", "0") // left by a run that was killed
 	w.put("sys/fs/cgroup/kernel-swap/cgroup.events", "populated 0\nfrozen 0\n")
+	for _, folder := range []string{"data", "quiet", "boot"} {
+		w.put(folder+"/file", "")
+	}
 	w.put("proc/self/cgroup", "0::/user.slice/a.scope\n")
 	w.put("proc/self/oom_score_adj", "0")
 	w.put("proc/self/mountinfo", mounts)
 	w.put("sys/block/vda/inflight", "       0       47\n")
 	w.put("sys/block/loop0/inflight", "       0        0\n")
-	old := wait
-	wait = w.step
-	t.Cleanup(func() { wait = old })
+	oldWait, oldDevice := wait, deviceAt
+	wait, deviceAt = w.step, w.deviceAt
+	t.Cleanup(func() { wait, deviceAt = oldWait, oldDevice })
 	return w
+}
+
+// deviceAt: the last one that was mounted at a folder is the one that is seen there.
+func (w *world) deviceAt(_, folder string) (string, error) {
+	if _, err := os.Stat(w.file(folder)); err != nil {
+		return "", err
+	}
+	device := ""
+	for line := range strings.Lines(w.get("proc/self/mountinfo")) {
+		if f := strings.Fields(line); f[4] == folder {
+			device = f[2]
+		}
+	}
+	return device, nil
 }
 
 func (w *world) step(time.Duration) {
@@ -115,6 +132,9 @@ func (w *world) Run(ctx context.Context, _ []byte, name string, args ...string) 
 	line := strings.Join(append([]string{name}, args...), " ")
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("%s: %w", line, err)
+	}
+	if name == "sync" && w.get("sys/fs/cgroup/kernel-swap/cgroup.procs") != strconv.Itoa(os.Getpid()) {
+		w.t.Errorf("%s runs in a group that will be frozen, and then it would never end", line)
 	}
 	if w.allFrozen() {
 		line += " (all frozen)"

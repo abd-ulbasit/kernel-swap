@@ -3,6 +3,7 @@ package boot
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -116,9 +117,13 @@ func TestLoadError(t *testing.T) {
 func machine(t *testing.T) (root, freeze string) {
 	root = t.TempDir()
 	freeze = filepath.Join(root, "sys/fs/cgroup/system.slice/cgroup.freeze")
-	for name, text := range map[string]string{
+	files := map[string]string{
 		"sys/fs/cgroup/system.slice/cgroup.freeze": "0", "sys/fs/cgroup/system.slice/cgroup.events": "frozen 1\n",
-		"proc/self/cgroup": "0::/system.slice\n", "proc/self/oom_score_adj": "0", "proc/self/mountinfo": "1 0 8:1 / / rw - ext4 /dev/vda1 rw\n", "sys/block/vda/inflight": "0 0\n"} {
+		"proc/self/cgroup": "0::/system.slice\n", "proc/self/oom_score_adj": "0", "proc/self/mountinfo": "1 0 8:1 / / rw - ext4 /dev/vda1 rw\n", "sys/block/vda/inflight": "0 0\n"}
+	for fd := range 100 { // whichever number an open file gets, it is on the one disk
+		files[fmt.Sprintf("proc/self/fdinfo/%d", fd)] = "mnt_id:\t1\n"
+	}
+	for name, text := range files {
 		file := filepath.Join(root, name)
 		if err := errors.Join(os.MkdirAll(filepath.Dir(file), 0o755), os.WriteFile(file, []byte(text), 0o644)); err != nil {
 			t.Fatal(err)

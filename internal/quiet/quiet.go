@@ -46,6 +46,9 @@ type maker struct {
 	r    run.Runner
 	root string
 	undo []func() error // in the order done
+	// first is closed when the first write has ended, and then firstErr holds what it says.
+	first    chan struct{}
+	firstErr error
 }
 
 // Make freezes every other program, writes everything out and waits until no disk has a request.
@@ -61,8 +64,12 @@ func Make(ctx context.Context, r run.Runner, root string) (back func() error, er
 		}
 	}()
 	// Most is written while everybody runs, so that the machine does not stand still for long.
-	for _, do := range []func() error{m.writeMost, m.keepOOMAway, m.stopDiscards, m.leaveGroup, m.freeze, m.write, m.sync, m.drain} {
-		if err := do(); err != nil {
+	for _, do := range []func() error{m.keepOOMAway, m.leaveGroup, m.writeMost, m.stopDiscards, m.freeze, m.endMost, m.write, m.sync, m.drain} {
+		err := ctx.Err()
+		if err == nil {
+			err = do()
+		}
+		if err != nil {
 			return nil, fmt.Errorf("make the disks quiet: %w", err)
 		}
 	}
@@ -134,7 +141,8 @@ func (m *maker) remount(ctx context.Context, mount node.Mount, option string) er
 	return err
 }
 
-// leaveGroup moves this process into a group of its own, so that the freeze does not stop it.
+// leaveGroup moves this process into a group of its own, so that the freeze does not stop it, nor any
+// program that it starts from now on.
 func (m *maker) leaveGroup() error {
 	data, err := os.ReadFile(m.path("/proc/self/cgroup"))
 	if err != nil {

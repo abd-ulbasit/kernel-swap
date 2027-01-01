@@ -3,6 +3,8 @@ package quiet
 import (
 	"context"
 	"errors"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -29,21 +31,24 @@ func TestAWriteErrorIsRememberedUntilTheNextBoot(t *testing.T) {
 	w = newWorld(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := Make(ctx, w, w.root); !errors.Is(err, context.Canceled) || Unwritten(w.root) != "" {
-		t.Errorf("%v, %q", err, Unwritten(w.root))
+	if _, err := Make(ctx, w, w.root); !errors.Is(err, context.Canceled) || Unwritten(w.root) != "" || len(w.events) != 0 {
+		t.Errorf("%v, %q, after %q", err, Unwritten(w.root), w.events)
 	}
 }
 
-// slowDisk never gets everything written while others go on writing.
+// slowDisk never gets everything written while others go on writing. Then it says late.
 type slowDisk struct {
 	*world
-	frozen chan struct{}
+	late error
 }
 
 func (s slowDisk) Run(ctx context.Context, in []byte, name string, args ...string) ([]byte, error) {
 	if name == "sync" && !s.allFrozen() {
-		<-s.frozen
-		return nil, nil
+		for !s.allFrozen() {
+			time.Sleep(time.Millisecond)
+		}
+		time.Sleep(50 * time.Millisecond)
+		return nil, s.late
 	}
 	return s.world.Run(ctx, in, name, args...)
 }
@@ -55,8 +60,7 @@ func TestTheFirstWriteIsNotWaitedForWithoutEnd(t *testing.T) {
 	headStart = 20 * time.Millisecond
 	defer func() { headStart = old }()
 	w := newWorld(t)
-	s := slowDisk{w, make(chan struct{})}
-	defer close(s.frozen)
+	s := slowDisk{w, nil}
 	ended := make(chan error, 1)
 	go func() {
 		_, err := Make(t.Context(), s, w.root)
@@ -69,5 +73,95 @@ func TestTheFirstWriteIsNotWaitedForWithoutEnd(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("it still waits for the first write")
+	}
+}
+
+// The first write hears of the error when everything goes on already, and the second one does not: the
+// kernel tells it only once.
+func TestAWriteErrorThatComesLateStopsTheJump(t *testing.T) {
+	old := headStart
+	headStart = 20 * time.Millisecond
+	defer func() { headStart = old }()
+	w := newWorld(t)
+	if _, err := Make(t.Context(), slowDisk{w, boom}, w.root); !errors.Is(err, boom) || !strings.Contains(Unwritten(w.root), "boom") {
+		t.Errorf("%v, remembered %q", err, Unwritten(w.root))
+	}
+	w.asBefore("after the late error")
+	// Something else failed first. If the tool ended now, nobody would ever hear of the error.
+	w = newWorld(t)
+	w.fail = "mount -o remount,rw,nosuid"
+	if _, err := Make(t.Context(), lateDisk{w}, w.root); err == nil || !strings.Contains(Unwritten(w.root), "write everything on") {
+		t.Errorf("%v, remembered %q", err, Unwritten(w.root))
+	}
+}
+
+// lateDisk says that a write failed when the tool is two steps further.
+type lateDisk struct{ *world }
+
+func (l lateDisk) Run(ctx context.Context, in []byte, name string, args ...string) ([]byte, error) {
+	if name == "sync" {
+		time.Sleep(100 * time.Millisecond)
+		return nil, boom
+	}
+	return l.world.Run(ctx, in, name, args...)
+}
+
+// A sync that is killed may take the only word of an error with it.
+func TestACancelWaitsForTheWrite(t *testing.T) {
+	w := newWorld(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	if _, err := Make(ctx, cancelled{w, cancel}, w.root); !errors.Is(err, boom) || !strings.Contains(Unwritten(w.root), "boom") {
+		t.Errorf("%v, remembered %q", err, Unwritten(w.root))
+	}
+}
+
+// cancelled: the cancel comes in the middle of a write, and a moment later the disk says no.
+type cancelled struct {
+	*world
+	cancel context.CancelFunc
+}
+
+func (c cancelled) Run(ctx context.Context, in []byte, name string, args ...string) ([]byte, error) {
+	if name != "sync" {
+		return c.world.Run(ctx, in, name, args...)
+	}
+	c.cancel()
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	return nil, boom
+}
+
+// A mount that is gone, or hidden by another one, is no broken disk.
+func TestAMountThatCannotBeReached(t *testing.T) {
+	w := newWorld(t)
+	if err := os.RemoveAll(w.file("data")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Make(t.Context(), w, w.root); err == nil || !strings.Contains(err.Error(), "/data") || Unwritten(w.root) != "" {
+		t.Errorf("%v, remembered %q", err, Unwritten(w.root))
+	}
+	w = newWorld(t)
+	w.put("proc/self/mountinfo", "9 1 0:2 / /gone rw - btrfs /dev/vdb rw\n"+mounts)
+	if _, err := Make(t.Context(), w, w.root); err != nil || !slices.Contains(w.events, "sync -f /data") {
+		t.Errorf("the same disk is mounted at a second place: %v, %q", err, w.events)
+	}
+	// "sync -f /data" would write out the one on top.
+	w = newWorld(t)
+	w.put("proc/self/mountinfo", mounts+"10 3 8:9 / /data rw - ext4 /dev/vde rw\n")
+	if _, err := Make(t.Context(), w, w.root); err == nil || !strings.Contains(err.Error(), "0:2 is hidden below 8:9") || Unwritten(w.root) != "" {
+		t.Errorf("%v, remembered %q", err, Unwritten(w.root))
+	}
+}
+
+func TestDeviceOf(t *testing.T) {
+	const fdinfo = "pos:\t0\nflags:\t0104000\nmnt_id:\t3\nino:\t256\n"
+	if got, err := deviceOf(fdinfo, "33 1 0:9 / /x rw - a b rw\n"+mounts); err != nil || got != "0:2" {
+		t.Errorf("%q %v", got, err)
+	}
+	for _, wrong := range []string{"", "pos:\t0\n", "mnt_id:\t99\n", "mnt_id:\n"} {
+		if got, err := deviceOf(wrong, mounts); err == nil {
+			t.Errorf("%q: %q", wrong, got)
+		}
 	}
 }
