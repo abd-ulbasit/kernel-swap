@@ -392,6 +392,7 @@ One fault of the older build could not be shown this way. It brought the semapho
 | [aarch64-swap-23](../results/raw-k3s/aarch64-swap-23) | memory checksum not good before and after; held connections [] |
 | [aarch64-swap-24](../results/raw-k3s/aarch64-swap-24) | no clients |
 | [x86_64-fail-save-3](../results/raw-k3s/x86_64-fail-save-3) | the tool does not report a failed save: {'When': '2027-01-01T04:43:58.298700252Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; the client watched only 66.4 s after the pods were ready |
+| [x86_64-fail-save-6](../results/raw-k3s/x86_64-fail-save-6) | log lines [first, last, how many] [1, 365, 365, 0] became [1, 116, 116, 0]; pods unchanged 8 of 9, now 9; memory checksum not read before and after; held connections ['podinfo', 'valkey', 'postgres', 'push']; memory: new connections stopped 2 times |
 | [x86_64-containers-2-1](../results/raw-cuts/x86_64-containers-2-1) | the label says containers, but the swap had reached delete |
 | [x86_64-iptables-0-2](../results/raw-cuts/x86_64-iptables-0-2) | after: coredns says 10.43.0.1, traefik 000 |
 | [x86_64-containers-2-2](../results/raw-cuts/x86_64-containers-2-2) | the label says containers, but the swap had reached nudge |
@@ -404,6 +405,11 @@ One fault of the older build could not be shown this way. It brought the semapho
 | [x86_64-begin-work-0-1](../results/raw-cuts/x86_64-begin-work-0-1) | the power was never cut; same boot; 11 containers from before the cut; 11 containers from before the cut still run; the label says begin-work, but the swap had reached discard |
 | [x86_64-stop-k3s-0-1](../results/raw-cuts/x86_64-stop-k3s-0-1) | the power was never cut; same boot; 11 containers from before the cut; 11 containers from before the cut still run; the label says stop-k3s, but the swap had reached discard |
 | [x86_64-hold-0-1](../results/raw-cuts/x86_64-hold-0-1) | no left |
+| [x86_64-mark-used-0-4](../results/raw-cuts/x86_64-mark-used-0-4) | no after |
+| [x86_64-modules-0-4](../results/raw-cuts/x86_64-modules-0-4) | no before |
+| [x86_64-settings-0-4](../results/raw-cuts/x86_64-settings-0-4) | no before |
+| [x86_64-state-0-4](../results/raw-cuts/x86_64-state-0-4) | no before |
+| [x86_64-flannel-0-4](../results/raw-cuts/x86_64-flannel-0-4) | no before |
 <!-- end -->
 
 What was behind them. These were faults of the tool, and they are corrected:
@@ -427,6 +433,8 @@ The others were the lab, or are not explained:
 - *aarch64-swap-13*: one connection was slow once more. Two pods waited for each other, each with its doubled retry time. This is why the tool now tells pods too that the way is open again ([finding](FINDINGS.md#the-client-waits-longer-than-the-machine-is-away)).
 - *aarch64-kill-save-2*: two connections were slow once more. Not explained.
 - *x86_64-fail-save-1* and *aarch64-fail-save-3*: the lab killed CRIU with `kill -9` while its code was inside a program, and that program died. k3s started its container again. The other eight pods went on. The README names this case.
+- *x86_64-fail-save-6* (repaired version): the same kill. Here the program inside which CRIU was killed lived on, but its open connection to the client broke. The second container of its pod ended and was started again ([finding](FINDINGS.md#criu-killed-by-hand-leaves-connections-behind-in-a-special-mode)).
+- *x86_64-mark-used-0-4*, *modules-0-4*, *settings-0-4*, *state-0-4* and *flannel-0-4* (repaired version): after the cut at `mark-used` the lab could not start QEMU again, so the machine stayed off and the next ones cut nothing ([what happened](REPAIR-1.md#thirteen-cuts-of-part-2-that-have-to-be-made-or-made-again)).
 - *aarch64-fail-save-2*, *aarch64-full-save-1*, *x86_64-kill-hold-2*: faults of the lab. A leftover unit, a wrong count, and a kill that came too late.
 - *x86_64-reboot-10* was in this list until the judge was changed on 1 January 2027. It was an ordinary reboot, and every service was back 55.3 s after the command at most. At 124.6 s one attempt to reach Valkey failed, and the next one 1.2 s later worked. Not explained. A second short failure counts as a fault only where the pods should live on, and the longest single outage is now the number in the table.
 - *x86_64-iptables-0-2*: every pod was new and ready and no write was lost, but Traefik did not answer when the lab took its last look. That look came as soon as the pods were ready. The lab waits for Traefik since.
@@ -439,7 +447,7 @@ The others were the lab, or are not explained:
 
 ## The repaired version
 
-After the measurements above, seven [known faults](KNOWN-FAULTS.md) were repaired on the branch `repair-1`. What follows belongs to that version only. Plans and bars were written before the runs: [REPAIR-1.md](REPAIR-1.md).
+After the measurements above, seven [known faults](KNOWN-FAULTS.md) were repaired on the branch `repair-1`. What follows belongs to that version, `790d4f6`, and to an older commit of the same branch where it says so. Plans and bars were written before the runs: [REPAIR-1.md](REPAIR-1.md).
 
 ### A power cut right after `prepare`, old against repaired
 
@@ -461,6 +469,112 @@ Each machine was fresh, had never had the tool, and lost its power 12 times. A c
 In the [tests before](FINDINGS.md#a-power-cut-right-after-prepare) the old version lost only 7 of 29 later cuts. There the cut came soon after a boot. Here every machine had been up for two minutes first. So a low number in such a test can be luck.
 
 `prepare` needs as long as before: 0.04 to 0.95 s, and 0.03 to 0.87 s in the old version. [Raw](../results/raw/prepare-cut-repaired), one text for each machine, from [run 53135190495](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53135190495), version `fbc37bb`. Killing QEMU loses what the kernel had not yet given to the disk, and not what a real disk holds in its own memory.
+
+### Swaps, reboots and ends before the jump
+
+The small series of version `790d4f6`, 1 January 2027, [run 53151505263](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53151505263). These numbers stand alone and are not added to those of `9f3f9d8`.
+
+<!-- k3s_repaired -->
+| Processor | Way | Good runs | Pods untouched | Open connections kept | A new client was refused for (s) | An open one waited (s) | All pods ready after (s) |
+|---|---|---|---|---|---|---|---|
+| x86_64 | normal reboot | 4 of 4 | 0 of 9 | 0 of 5 | 39.3 to 44.7 |  | 44.1 to 46.9 |
+| x86_64 | **swap** | 8 of 8 | 9 of 9 | 5 of 5 | 15.6 to 16.8 | 18.1 to 18.8 | 22.3 to 24.3 |
+| x86_64 | reboot while eight programs write to the disk | 3 of 3 | 0 of 9 | 0 of 5 | 40.2 to 42.9 |  | 42.6 to 44.4 |
+| x86_64 | **swap** while eight programs write to the disk, right after a change without load | 4 of 4 | 9 of 9 | 5 of 5 | 24.0 to 75.7 | 26.7 to 76.9 | 32.6 to 84.7 |
+| x86_64 | **swap** while eight programs write to the disk, others: first on the machine, or after a run under load | 3 of 3 | 9 of 9 | 5 of 5 | 24.0 to 31.2 | 26.5 to 32.7 | 32.7 to 38.4 |
+| x86_64 | tool killed with `kill -9` before the jump | 2 of 2 | 9 of 9 | 5 of 5 | 2.4 to 6.0 | 3.4 to 6.8 | 11.9 to 15.5 |
+| x86_64 | one pod cannot be saved: CRIU is killed | 0 of 1 |  |  | bad: 2.8 |  |  |
+| x86_64 | one pod cannot be saved: the disk is full | 2 of 2 | 9 of 9 | 5 of 5 | 3.6 to 6.0 | 3.5 to 6.7 | 10.5 to 12.2 |
+<!-- end -->
+
+**The bar for swaps is met:** all 15 kept every pod and every connection.
+
+**The bar for ends before the jump is not fully met: 4 of 5 are good.** In the bad one, *x86_64-fail-save-6*, the lab killed CRIU with `kill -9` while it worked inside a program, as in two older runs. This time the program lived on, but one of its open connections broke, and the second container of that pod was started again ([finding](FINDINGS.md#criu-killed-by-hand-leaves-connections-behind-in-a-special-mode)). Nothing in its files points to the repairs: they did not change how connections are saved or given back.
+
+**Times beside those of `9f3f9d8`:**
+
+- *Without load not slower:* 15.6 to 16.8 s, before 16.8 to 24.0 s.
+- *Under load slower, by the rule in the plan:* the slowest swap took 75.7 s, before 74.5 s. It waited 58.5 s for the disk in the step `seal`. It was the first swap under load on its machine and began in kernel 7.3.11. All nine earlier swaps of that kind waited long there too ([finding](FINDINGS.md#a-swap-under-load-can-wait-a-minute-for-the-disk)). So this wait is not new, and it is not repaired either.
+- *The quickest under load* took 24.0 s, before 16.8 s. Why is not known. With 7 runs against 12 it can be chance.
+
+### The power goes at each step
+
+<!-- cuts_repaired -->
+| Processor | The power goes at step | Delay (s) | Good runs | Confirmed writes, all kept | All pods ready after (s) |
+|---|---|---|---|---|---|
+| x86_64 | `check` | 0 | 1 of 1 | 291 | 39.6 |
+| x86_64 | `note` | 0 | 1 of 1 | 307 | 38.0 |
+| x86_64 | `weights` | 0 | 1 of 1 | 332 | 38.1 |
+| x86_64 | `images` | 0 | 1 of 1 | 319 | 36.9 |
+| x86_64 | `load` | 0 | 1 of 1 | 318 | 35.1 |
+| x86_64 | `begin-work` | 0 | 1 of 1 | 327 | 39.1 |
+| x86_64 | `stop-k3s` | 0 | 1 of 1 | 325 | 39.6 |
+| x86_64 | `hold` | 0 | 1 of 1 | 449 | 39.8 |
+| x86_64 | `reread` | 0 | 1 of 1 | 444 | 40.5 |
+| x86_64 | `facts` | 0 | 1 of 1 | 448 | 43.5 |
+| x86_64 | `save` | 0 | 1 of 1 | 443 | 40.4 |
+| x86_64 | `seal` | 0 | 1 of 1 | 445 | 40.0 |
+| x86_64 | `jump` | 0 | 1 of 1 | 444 | 40.9 |
+| x86_64 | `early-hold` | 0 | 1 of 1 | 452 | 39.4 |
+| x86_64 | `boot-hold` | 0 | 1 of 1 | 447 | 39.7 |
+| x86_64 | `read-plan` | 0 | 1 of 1 | 328 | 46.6 |
+| x86_64 | `mark-used` | 0 | 1 of 2 | 385 | 42.5 |
+| x86_64 | `modules` | 0 | 1 of 2 | 362 | 39.5 |
+| x86_64 | `settings` | 0 | 1 of 2 | 429 | 40.5 |
+| x86_64 | `state` | 0 | 1 of 2 | 428 | 42.4 |
+| x86_64 | `flannel` | 0 | 1 of 2 | 391 | 41.5 |
+| x86_64 | `pod-settings` | 0 | 1 of 1 | 439 | 38.4 |
+| x86_64 | `containers` | 0 | 1 of 1 | 442 | 42.1 |
+| x86_64 | `cgroups` | 0 | 1 of 1 | 442 | 38.2 |
+| x86_64 | `wake` | 0 | 1 of 1 | 439 | 40.6 |
+| x86_64 | `compare` | 0 | 1 of 1 | 439 | 40.1 |
+| x86_64 | `end-work` | 0 | 1 of 1 | 435 | 42.9 |
+| x86_64 | `wait-address` | 0 | 1 of 1 | 442 | 39.0 |
+| x86_64 | `open` | 0 | 1 of 1 | 437 | 39.8 |
+| x86_64 | `nudge` | 0 | 1 of 1 | 436 | 39.8 |
+| x86_64 | `mark-done` | 0 | 1 of 1 | 445 | 39.6 |
+| x86_64 | `delete` | 0 | 1 of 1 | 449 | 42.7 |
+| x86_64 | `record` | 0 | 1 of 1 | 449 | 40.2 |
+| x86_64 | `close-pipes` | 0 | 1 of 1 | 468 | 38.9 |
+| x86_64 | `discard` | 0 | 1 of 1 | 446 | 38.3 |
+| x86_64 | `mounts` | 0 | 1 of 1 | 417 | 42.7 |
+| x86_64 | `tmpfs` | 0 | 1 of 1 | 414 | 40.4 |
+| x86_64 | `binds` | 0 | 1 of 1 | 426 | 38.2 |
+| x86_64 | `network` | 0 | 1 of 1 | 409 | 39.7 |
+| x86_64 | `forwarding` | 0 | 1 of 1 | 411 | 43.3 |
+| x86_64 | `iptables` | 0 | 1 of 1 | 417 | 38.7 |
+| x86_64 | `conntrack` | 0 | 1 of 1 | 433 | 43.8 |
+| x86_64 | `sandboxes` | 0 | 1 of 1 | 418 | 41.7 |
+<!-- end -->
+
+**The bar is not met by this series: 30 of its 43 cuts are good, and 13 have no good run.** At `mark-used` the power went, and then the lab could not start QEMU again, so nobody knows whether the machine would have come back. It stayed off, and at the 12 steps after it no power was cut. Four of these have a bad row, the other eight were not even begun when GitHub's time was over. In the 30 good ones every confirmed row was there. Why it is a fault of the lab and not of the tool, and what was done about it: [REPAIR-1.md](REPAIR-1.md#thirteen-cuts-of-part-2-that-have-to-be-made-or-made-again).
+
+**Made later, with the lab repaired: all 13 are good** ([run 53160883614](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53160883614)). They are the last good runs in the rows `mark-used` to `sandboxes`. So each of the 43 steps has one good cut of this version. The machine started at the first try each time, so the repair of the lab was not needed in this run.
+
+### A disk that stops answering
+
+The folder of the images and the log lie on a disk of their own, and this disk stops answering while the pods stand still, for 6 minutes at most. Rules and bar: [REPAIR-1.md](REPAIR-1.md#part-3-a-disk-that-really-stops-answering). [Run 53151488110](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53151488110), all rows in [dead.csv](../results/dead.csv).
+
+<!-- dead -->
+| Version | The disk | Good runs | The pods stood still for (s) | The disk was away for (s) | Connections that Go ended after 150 s | Other connections lost |
+|---|---|---|---|---|---|---|
+| old | stops answering at `seal` | 0 of 4 | 396.4 to 406.2 | 359.7 to 361.8 | 0 | 20 in 4 runs |
+| old | stops answering at `jump` | 0 of 4 | 360.4 to 361.1 | 359.9 to 360.5 | 3 in 3 runs | 7 in 4 runs |
+| old | answers every 90 s, at `seal` | 2 of 2 | 273.8 to 275.3 | 272.8 to 274.2 | 4 in 2 runs | 2 in 2 runs |
+| repaired | stops answering at `seal` | 6 of 6 | 140.8 to 141.9 | 170.9 to 173.0 | 5 in 5 runs | 0 |
+| repaired | stops answering at `jump` | 6 of 6 | 150.8 to 152.4 | 181.2 to 183.4 | 12 in 6 runs | 0 |
+| repaired | answers every 90 s, at `seal` | 3 of 3 | 275.1 to 276.5 | 274.4 to 275.5 | 6 in 3 runs | 3 in 3 runs |
+<!-- end -->
+
+**The bar is met.** In all 12 runs the pods of the repaired version went on by themselves, in the same containers, while the disk was still dead. In all 3 runs with a slow disk it waited and began the jump. The old version's pods stood still until the disk came back, in all 8 runs.
+
+- **Connections of Go programs can break,** because Go gives up after 150 s without an answer ([finding](FINDINGS.md#in-a-pause-of-more-than-150-s-go-ends-its-connections)). The bar allows that, and it was made weaker for this before the runs that count. The connections to Postgres, Valkey and the memory pod lived on in all 12 runs.
+- **With the slow disk the connection to Postgres broke in all 5 runs,** of both versions. The pods stood still for about 275 s there. Likely Linux forgets such a connection after 300 s. That is not proven.
+- **The next swap refuses after a dead disk at `jump`,** as it should, because a write was not answered. At `seal` the last writes had not begun, so the next swap is free to start. In the slow runs it was free twice and refused once. There the lab ends the tool about 35 ms after `jump` begins, and it depends on a few milliseconds whether the tool has written its mark by then. Both answers are right.
+- **k3s is not back before the disk is.** It starts again only when the tool can look for an old plan on that disk.
+- **Part of the old version's damage at `seal` comes from the lab.** When the disk came back, the old tool went on and jumped. The next kernel does not know the lab's extra disk, so all pods started anew.
+
+What this does not show: a dead system disk, a disk that dies while CRIU writes, and a disk that answers with errors.
 
 ## Verdict on the stop rules
 

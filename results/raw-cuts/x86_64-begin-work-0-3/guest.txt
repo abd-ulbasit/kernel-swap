@@ -1,0 +1,54 @@
+131.66 step check
+6.07 step read-plan
+6.08 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.09 step open
+6.45 step discard
+41.89 step check
+42.24 step note
+42.24 step weights
+6.93 step read-plan
+6.93 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.95 step open
+7.31 step discard
+41.14 step check
+42.00 step note
+42.00 step weights
+6.89 step read-plan
+6.90 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.91 step open
+7.33 step discard
+40.91 step check
+41.26 step note
+41.26 step weights
+41.53 step images
+6.94 step read-plan
+6.95 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.95 step delete
+6.96 step open
+7.34 step discard
+40.22 step check
+40.57 step note
+40.58 step weights
+40.84 step images
+40.85 step load
+6.06 step read-plan
+6.07 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.08 step delete
+6.09 step open
+6.48 step discard
+38.41 step check
+38.76 step note
+38.76 step weights
+39.02 step images
+39.03 step load
+39.24 step begin-work
+39.24 step stop-k3s
+6.04 step read-plan
+6.05 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.06 step delete
+6.07 step open
+6.46 step discard
+[    5.761707] lab systemd[1]: kernel-swap-hold.service - kernel-swap: hold pod traffic after a kernel swap skipped, unmet condition check ConditionKernelCommandLine=kernelswap.id
+[    5.997125] lab systemd[1]: Starting kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts...
+[    6.065203] lab kernel-swap[637]: nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+[    6.143995] lab systemd[1]: Finished kernel-swap-boot.service - kernel-swap: restore the pods, or destroy their images, before k3s starts.

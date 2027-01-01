@@ -1,0 +1,68 @@
+no answer from the disk of the log for 10s, and this goes on without it: 259.23 failed at seal: seal the plan: no answer from the disk for 2m0s
+the swap failed and was taken back: seal: seal the plan: no answer from the disk for 2m0s
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+130.39 step check
+130.89 step note
+130.89 step weights
+131.30 step images
+131.32 step load
+131.86 step begin-work
+131.86 step stop-k3s
+134.44 step hold
+134.46 step reread
+134.85 step facts
+135.04 step save
+136.28 step seal
+259.23 failed at seal: seal the plan: no answer from the disk for 2m0s
+279.48 step discard
+269.25 step undo-load
+269.25 step undo-plan
+279.26 step undo-save
+279.43 step undo-hold
+279.44 step undo-stop-k3s
+316.45 step undo-begin-work
+316.46 step undo-images
+316.52 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+316.55 step record
+== check
+kube-system/local-path-provisioner-664f797bc8-656f6: will survive
+kube-system/metrics-server-fdd869fcd-8ndkm: will survive
+kube-system/svclb-traefik-67b3947a-npjdv: will survive
+kube-system/traefik-64f5b59bf6-rsx5h: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  319.578950] lab k3s[13460]: time="2027-01-01T14:31:22Z" level=info msg="Event occurred" apiVersion=k3s.cattle.io/v1 fieldPath= kind=Addon logger=k3s/deploy message="Applied manifest at \"/var/lib/rancher/k3s/server/manifests/traefik.yaml\"" object=kube-system/traefik reason=AppliedManifest type=Normal
+[  319.741757] lab k3s[13460]: I0101 14:31:22.788619   13460 shared_informer.go:531] "Caches are synced"
+[  319.755908] lab k3s[13460]: I0101 14:31:22.802859   13460 shared_informer.go:531] "Caches are synced"
+[  319.755908] lab k3s[13460]: I0101 14:31:22.802846   13460 shared_informer.go:531] "Caches are synced"
+[  319.755908] lab k3s[13460]: I0101 14:31:22.802903   13460 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  319.755908] lab k3s[13460]: I0101 14:31:22.802966   13460 garbagecollector.go:169] "Proceeding to collect garbage"
+[  319.811798] lab k3s[13460]: I0101 14:31:22.858758   13460 shared_informer.go:531] "Caches are synced"
+[  320.610614] lab k3s[13460]: I0101 14:31:23.657606   13460 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[  320.655702] lab k3s[13460]: I0101 14:31:23.702658   13460 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[  320.655702] lab k3s[13460]: time="2027-01-01T14:31:23Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[  320.655902] lab k3s[13460]: I0101 14:31:23.702794   13460 npc_iptables.go:44] Starting network policy controller
+[  320.688353] lab k3s[13460]: I0101 14:31:23.735254   13460 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[  321.745385] lab k3s[13460]: time="2027-01-01T14:31:24Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  324.454833] lab k3s[13460]: I0101 14:31:27.501800   13460 server.go:177] "Pod update broadcasted" podUID="d4b7d0fb-828e-454c-8024-ae176959c3f0" type="MODIFIED"
+[  324.486700] lab k3s[13460]: I0101 14:31:27.533676   13460 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  324.486950] lab k3s[13460]: I0101 14:31:27.533959   13460 controller.go:667] quota admission added evaluator for: endpoints
+[  324.487570] lab k3s[13460]: I0101 14:31:27.534574   13460 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  324.496716] lab k3s[13460]: W0101 14:31:27.543726   13460 handler_proxy.go:100] no RequestInfo found in the context
+[  324.496786] lab k3s[13460]: E0101 14:31:27.543796   13460 controller.go:157] "Unhandled Error" err=<
+[  324.496786] lab k3s[13460]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  324.496786] lab k3s[13460]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  324.496786] lab k3s[13460]:  > logger="UnhandledError"
+[  324.496872] lab k3s[13460]: E0101 14:31:27.543850   13460 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  324.496872] lab k3s[13460]: I0101 14:31:27.543885   13460 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  324.998062] lab k3s[13460]: E0101 14:31:28.044944   13460 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  325.998902] lab k3s[13460]: E0101 14:31:29.045872   13460 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  327.999499] lab k3s[13460]: E0101 14:31:31.046451   13460 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  332.000637] lab k3s[13460]: E0101 14:31:35.047494   13460 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  334.460611] lab k3s[13460]: I0101 14:31:37.507552   13460 server.go:177] "Pod update broadcasted" podUID="d4b7d0fb-828e-454c-8024-ae176959c3f0" type="MODIFIED"
+[  334.489116] lab k3s[13460]: I0101 14:31:37.536131   13460 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- helm-install-traefik-f9dtl helm
+unable to retrieve container logs for containerd://b0372df181769b5611257398054dc50038c710c1364decd6be2977b33b9b6ebe

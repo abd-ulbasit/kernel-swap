@@ -1,0 +1,108 @@
+== log
+5.73 step early-hold
+6.78 step boot-hold
+6.81 step read-plan
+6.81 nothing to restore: open the plan in /var/lib/kernel-swap: there is no plan
+6.82 step open
+7.21 step discard
+== check
+kube-system/local-path-provisioner-664f797bc8-6jtx8: will survive
+kube-system/metrics-server-fdd869fcd-r8749: will survive
+kube-system/svclb-traefik-b4a245e7-7bscv: will survive
+kube-system/traefik-64f5b59bf6-psm6b: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[   19.564624] lab k3s[785]: time="2027-01-01T14:34:23Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:42938: dial tcp 10.42.0.10:10250: connect: no route to host"
+[   19.564624] lab k3s[785]: time="2027-01-01T14:34:23Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:42934: dial tcp 10.42.0.10:10250: connect: no route to host"
+[   19.564624] lab k3s[785]: I0101 14:34:23.588106     785 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   19.564624] lab k3s[785]: time="2027-01-01T14:34:23Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:42952: dial tcp 10.42.0.10:10250: connect: no route to host"
+[   19.564624] lab k3s[785]: I0101 14:34:23.588210     785 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   19.564624] lab k3s[785]: time="2027-01-01T14:34:23Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:42924: dial tcp 10.42.0.10:10250: connect: no route to host"
+[   19.566169] lab k3s[785]: E0101 14:34:23.588914     785 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   19.566169] lab k3s[785]: time="2027-01-01T14:34:23Z" level=error msg="Sending HTTP/1.1 502 response to 127.0.0.1:42926: dial tcp 10.42.0.10:10250: connect: no route to host"
+[   19.964560] lab k3s[785]: E0101 14:34:23.988524     785 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   20.564939] lab k3s[785]: W0101 14:34:24.588904     785 handler_proxy.go:100] no RequestInfo found in the context
+[   20.565385] lab k3s[785]: E0101 14:34:24.588996     785 controller.go:113] "Unhandled Error" err=<
+[   20.565385] lab k3s[785]:         loading OpenAPI spec for "v1beta1.metrics.k8s.io" failed with: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[   20.565385] lab k3s[785]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[   20.565385] lab k3s[785]:  > logger="UnhandledError"
+[   20.565385] lab k3s[785]: I0101 14:34:24.589007     785 controller.go:120] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   20.565385] lab k3s[785]: W0101 14:34:24.589325     785 handler_proxy.go:100] no RequestInfo found in the context
+[   20.565385] lab k3s[785]: E0101 14:34:24.589340     785 controller.go:123] "Unhandled Error" err="loading OpenAPI spec for \"v1beta1.metrics.k8s.io\" failed with: Error, could not get list of group versions for APIService" logger="UnhandledError"
+[   20.567120] lab k3s[785]: I0101 14:34:24.591100     785 controller.go:136] "OpenAPI AggregationController: action for item: Rate Limited Requeue" key="v1beta1.metrics.k8s.io"
+[   20.870377] lab k3s[785]: I0101 14:34:24.894262     785 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   20.888900] lab k3s[785]: I0101 14:34:24.912645     785 server.go:177] "Pod update broadcasted" podUID="48ed120f-c33f-41af-bdb9-944843180c50" type="MODIFIED"
+[   23.933065] lab k3s[785]: I0101 14:34:27.956846     785 prober_manager.go:368] "Failed to trigger a manual run" probe="Readiness"
+[   23.933601] lab k3s[785]: I0101 14:34:27.957447     785 server.go:177] "Pod update broadcasted" podUID="19081315-f3ac-48f6-878c-7da83199ea37" type="MODIFIED"
+[   23.965054] lab k3s[785]: E0101 14:34:27.989052     785 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   24.939197] lab k3s[785]: I0101 14:34:28.963177     785 server.go:177] "Pod update broadcasted" podUID="e51cd824-1c99-4ab6-944a-76225a5c0e5a" type="MODIFIED"
+[   25.393814] lab k3s[785]: I0101 14:34:29.417780     785 server.go:177] "Pod update broadcasted" podUID="e51cd824-1c99-4ab6-944a-76225a5c0e5a" type="MODIFIED"
+[   31.966267] lab k3s[785]: E0101 14:34:35.990107     785 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[   32.142800] lab k3s[785]: I0101 14:34:36.166706     785 server.go:177] "Pod update broadcasted" podUID="1ed07a14-79da-4445-9ccb-ebea77a5ad5f" type="MODIFIED"
+[   32.185748] lab k3s[785]: I0101 14:34:36.209731     785 server.go:177] "Pod update broadcasted" podUID="1ed07a14-79da-4445-9ccb-ebea77a5ad5f" type="MODIFIED"
+[   33.333939] lab k3s[785]: I0101 14:34:37.357925     785 server.go:177] "Pod update broadcasted" podUID="230f9983-df3f-4d24-9ff0-7b2c6116393f" type="MODIFIED"
+[   33.375744] lab k3s[785]: I0101 14:34:37.399737     785 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- memory-f59d5d4f5-cqlrc holder
+ready
+-- memory-f59d5d4f5-cqlrc neighbor
+line 63
+line 64
+line 65
+line 66
+line 67
+-- podinfo-554975f6b5-qhn8h podinfo
+{"level":"info","ts":"2027-01-01T14:27:04.683Z","caller":"app/app.go:144","msg":"Starting podinfo","version":"7.1.0","revision":"22cc9488154ed7ab702cb3977d833e484edc4f81","port":"9898"}
+{"level":"info","ts":"2027-01-01T14:27:04.686Z","caller":"app/app.go:170","msg":"loaded the JWT signing key","mode":"hmac","algorithm":"HS256","demo":true}
+{"level":"info","ts":"2027-01-01T14:27:04.689Z","caller":"grpc/server.go:205","msg":"Starting gRPC Server","addr":"[::]:9999","tls":false,"spiffe":false}
+{"level":"info","ts":"2027-01-01T14:27:04.691Z","caller":"http/artifact.go:111","msg":"Artifact loaded","path":"./kustomize","digest":"sha256:10c0e5495daf610b9eb2ca4a18a119dccf4d42fa928f6fc96c441bbdc3f98e4e","size":1115}
+{"level":"info","ts":"2027-01-01T14:27:04.691Z","caller":"http/server.go:337","msg":"Starting HTTP Server.","addr":":9898"}
+-- postgres-0 postgres
+2027-01-01 14:27:56.334 UTC [175] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:27:56.540 UTC [176] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:27:56.754 UTC [177] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:27:56.961 UTC [178] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:27:57.175 UTC [179] LOG:  unexpected EOF on client connection with an open transaction
+-- valkey-6b9bb94d47-jkglf valkey
+1:M 01 Jan 2027 14:26:59.037 * monotonic clock: POSIX clock_gettime
+1:M 01 Jan 2027 14:26:59.037 * Running mode=standalone, port=6379.
+1:M 01 Jan 2027 14:26:59.037 * Static Module 'lua' successfully loaded (version 1)
+1:M 01 Jan 2027 14:26:59.038 * Server initialized
+1:M 01 Jan 2027 14:26:59.038 * Ready to accept connections tcp
+-- coredns-7bdb69d5b6-gzldp coredns
+linux/amd64, go1.27.3, a6fde3f
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+-- helm-install-traefik-hwzqg helm
+unable to retrieve container logs for containerd://bcc511c668a4a8bcc1e5b0d8e25418ff7c8528760b02fbbcc5a411eb9dafc82d-- local-path-provisioner-664f797bc8-6jtx8 local-path-provisioner
+I0101 14:26:54.631801       1 event.go:389] "Event occurred" object="default/postgres-data-postgres-0" fieldPath="" kind="PersistentVolumeClaim" apiVersion="v1" type="Normal" reason="Provisioning" message="External provisioner is provisioning volume for claim \"default/postgres-data-postgres-0\""
+time="2027-01-01T14:26:57Z" level=info msg="Volume pvc-76e2d2cd-dd5a-4642-bc95-b6f862a8396a has been created on lab:/var/lib/rancher/k3s/storage/pvc-76e2d2cd-dd5a-4642-bc95-b6f862a8396a_default_postgres-data-postgres-0"
+time="2027-01-01T14:26:57Z" level=info msg="Start of helper-pod-create-pvc-76e2d2cd-dd5a-4642-bc95-b6f862a8396a logs"
+time="2027-01-01T14:26:57Z" level=info msg="End of helper-pod-create-pvc-76e2d2cd-dd5a-4642-bc95-b6f862a8396a logs"
+I0101 14:26:57.679350       1 event.go:389] "Event occurred" object="default/postgres-data-postgres-0" fieldPath="" kind="PersistentVolumeClaim" apiVersion="v1" type="Normal" reason="ProvisioningSucceeded" message="Successfully provisioned volume pvc-76e2d2cd-dd5a-4642-bc95-b6f862a8396a"
+-- metrics-server-fdd869fcd-r8749 metrics-server
+I0101 14:26:57.880500       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:26:59.879223       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:27:01.888839       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:27:03.885270       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:27:05.880884       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+-- svclb-traefik-b4a245e7-7bscv lb-tcp-443
++ iptables -t filter -A FORWARD -d 10.43.191.165/32 -p TCP --dport 443 -j DROP
++ iptables -t nat -I PREROUTING -p TCP --dport 443 -j DNAT --to 10.43.191.165:443
++ iptables -t nat -I POSTROUTING -d 10.43.191.165/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+-- svclb-traefik-b4a245e7-7bscv lb-tcp-80
++ iptables -t filter -A FORWARD -d 10.43.191.165/32 -p TCP --dport 80 -j DROP
++ iptables -t nat -I PREROUTING -p TCP --dport 80 -j DNAT --to 10.43.191.165:80
++ iptables -t nat -I POSTROUTING -d 10.43.191.165/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+-- traefik-64f5b59bf6-psm6b traefik
+[90m2027-01-01T14:27:06Z[0m [32mINF[0m [1mCreating in-cluster Provider client[0m [36mproviderName=[0mkubernetescrd
+[90m2027-01-01T14:27:06Z[0m [32mINF[0m [1mStarting provider *ingress.Provider[0m
+[90m2027-01-01T14:27:06Z[0m [32mINF[0m [1mingress label selector is: ""[0m [36mproviderName=[0mkubernetes
+[90m2027-01-01T14:27:06Z[0m [32mINF[0m [1mCreating in-cluster Provider client[0m [36mproviderName=[0mkubernetes
+[90m2027-01-01T14:27:06Z[0m [33mWRN[0m [1mSafeNaming is not explicitly set: generated routers, middlewares and services will use the legacy naming scheme, under which names can collide across namespaces or resources. It is recommended to explicitly set the SafeNaming option, to `true` on new setups, or to `false` to keep the legacy behavior and silence this warning. Refer to the documentation for more details: https://doc.traefik.io/traefik/v3.8/migrate/v3/#safe-naming-configuration-option[0m [36mproviderName=[0mkubernetescrd

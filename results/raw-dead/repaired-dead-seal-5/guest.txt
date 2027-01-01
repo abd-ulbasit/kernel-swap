@@ -1,0 +1,68 @@
+no answer from the disk of the log for 10s, and this goes on without it: 263.69 failed at seal: seal the plan: no answer from the disk for 2m0s
+the swap failed and was taken back: seal: seal the plan: no answer from the disk for 2m0s
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+135.22 step check
+135.70 step note
+135.71 step weights
+136.02 step images
+136.03 step load
+136.38 step begin-work
+136.39 step stop-k3s
+138.95 step hold
+138.97 step reread
+139.36 step facts
+139.58 step save
+140.92 step seal
+263.69 failed at seal: seal the plan: no answer from the disk for 2m0s
+283.94 step discard
+273.70 step undo-load
+273.71 step undo-plan
+283.71 step undo-save
+283.88 step undo-hold
+283.89 step undo-stop-k3s
+319.01 step undo-begin-work
+319.16 step undo-images
+319.23 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+319.26 step record
+== check
+kube-system/local-path-provisioner-664f797bc8-pd4jb: will survive
+kube-system/metrics-server-fdd869fcd-khlh7: will survive
+kube-system/svclb-traefik-2dacdfb6-ft25l: will survive
+kube-system/traefik-64f5b59bf6-27bgk: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  328.964104] lab k3s[13204]: I0101 14:31:37.045803   13204 server.go:190] "Pod removed broadcasted" podUID="248fbc80-057a-47a3-a4b6-030fce653a85"
+[  328.964244] lab k3s[13204]: I0101 14:31:37.045950   13204 server.go:190] "Pod removed broadcasted" podUID="5ac6a45a-3625-4c28-a0e0-b0aa24dd2bc7"
+[  328.971676] lab k3s[13204]: I0101 14:31:37.051384   13204 reconciler_common.go:251] "operationExecutor.VerifyControllerAttachedVolume started for volume \"pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\" (UniqueName: \"kubernetes.io/local-volume/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\") pod \"postgres-0\" (UID: \"4a4fda54-a05f-4dae-b3ac-4583069391bb\") " pod="default/postgres-0"
+[  329.022163] lab k3s[13204]: time="2027-01-01T14:31:37Z" level=info msg="Tunnel authorizer set Kubelet Port 0.0.0.0:10250"
+[  329.071078] lab k3s[13204]: I0101 14:31:37.152774   13204 operation_generator.go:560] "MountVolume.MountDevice succeeded for volume \"pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\" (UniqueName: \"kubernetes.io/local-volume/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\") pod \"postgres-0\" (UID: \"4a4fda54-a05f-4dae-b3ac-4583069391bb\") device mount path \"/var/lib/rancher/k3s/storage/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e_default_postgres-data-postgres-0\"" pod="default/postgres-0"
+[  329.220570] lab k3s[13204]: I0101 14:31:37.301933   13204 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[  329.264696] lab k3s[13204]: I0101 14:31:37.346403   13204 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[  329.264834] lab k3s[13204]: time="2027-01-01T14:31:37Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[  329.264888] lab k3s[13204]: I0101 14:31:37.346609   13204 npc_iptables.go:44] Starting network policy controller
+[  329.306301] lab k3s[13204]: I0101 14:31:37.387919   13204 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[  334.857675] lab k3s[13204]: I0101 14:31:42.939344   13204 server.go:177] "Pod update broadcasted" podUID="d12bb6ac-54b9-4282-bb38-4a5da36f2ecb" type="MODIFIED"
+[  334.885829] lab k3s[13204]: I0101 14:31:42.967497   13204 controller.go:667] quota admission added evaluator for: endpoints
+[  334.886919] lab k3s[13204]: I0101 14:31:42.968582   13204 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  334.887179] lab k3s[13204]: I0101 14:31:42.968881   13204 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  334.893497] lab k3s[13204]: W0101 14:31:42.975196   13204 handler_proxy.go:100] no RequestInfo found in the context
+[  334.893592] lab k3s[13204]: E0101 14:31:42.975282   13204 controller.go:157] "Unhandled Error" err=<
+[  334.893592] lab k3s[13204]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  334.893592] lab k3s[13204]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  334.893592] lab k3s[13204]:  > logger="UnhandledError"
+[  334.893665] lab k3s[13204]: E0101 14:31:42.975329   13204 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  334.893665] lab k3s[13204]: I0101 14:31:42.975355   13204 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  335.394642] lab k3s[13204]: E0101 14:31:43.476312   13204 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  336.395866] lab k3s[13204]: E0101 14:31:44.477510   13204 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  338.396713] lab k3s[13204]: E0101 14:31:46.478396   13204 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  342.397255] lab k3s[13204]: E0101 14:31:50.478932   13204 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  350.398442] lab k3s[13204]: E0101 14:31:58.480110   13204 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  352.080562] lab k3s[13204]: E0101 14:32:00.162198   13204 resource_quota_controller.go:460] "Error during resource discovery" err="unable to retrieve the complete list of server APIs: metrics.k8s.io/v1beta1: stale GroupVersion discovery: metrics.k8s.io/v1beta1" logger="UnhandledError"
+[  352.155397] lab k3s[13204]: I0101 14:32:00.237066   13204 garbagecollector.go:803] "failed to discover some groups" groups="map[\"metrics.k8s.io/v1beta1\":\"stale GroupVersion discovery: metrics.k8s.io/v1beta1\"]"
+[  352.863472] lab k3s[13204]: I0101 14:32:00.945142   13204 server.go:177] "Pod update broadcasted" podUID="d12bb6ac-54b9-4282-bb38-4a5da36f2ecb" type="MODIFIED"
+[  352.891951] lab k3s[13204]: I0101 14:32:00.973637   13204 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- helm-install-traefik-rmw8x helm
+unable to retrieve container logs for containerd://21e0e6278eabd53a9b324362b5c6130227a1f2db1dc7d83d3ecf76f4c086f3ba

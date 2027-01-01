@@ -1,0 +1,132 @@
+the swap failed and was taken back: jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: no answer from the disk after 2m0s
+remount /mnt/ksdead with discard=async: no answer from the disk after 2m0s
+write everything to the disks: still no answer from the disk
+remount /mnt/ksdead with nodiscard: still no answer from the disk
+remount /mnt/ksdead with discard=async: still no answer from the disk
+remount / with discard=async: still no answer from the disk
+open /sys/fs/cgroup/user.slice/user-0.slice/session-25.scope/cgroup.procs: no such file or directory
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+236.92 step check
+237.50 step note
+237.51 step weights
+237.95 step images
+237.96 step load
+238.22 step begin-work
+238.23 step stop-k3s
+240.93 step hold
+240.95 step reread
+241.45 step facts
+241.75 step save
+243.54 step seal
+247.56 step jump
+502.61 failed at jump: jump to the loaded kernel: make the disks quiet: remount /mnt/ksdead with nodiscard: no answer from the disk after 2m0s | remount /mnt/ksdead with discard=async: no answer from the disk after 2m0s | write everything to the disks: still no answer from the disk | remount /mnt/ksdead with nodiscard: still no answer from the disk | remount /mnt/ksdead with discard=async: still no answer from the disk | remount / with discard=async: still no answer from the disk | open /sys/fs/cgroup/user.slice/user-0.slice/session-25.scope/cgroup.procs: no such file or directory
+608.26 step undo-load
+608.30 step undo-plan
+608.32 step undo-save
+608.53 step undo-hold
+608.55 step undo-stop-k3s
+608.62 step discard
+614.69 step undo-begin-work
+614.71 step undo-images
+614.84 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+614.85 step record
+== check
+kube-system/metrics-server-fdd869fcd-rdrfs: will survive
+kube-system/svclb-traefik-e35e9f22-4z4n6: will survive
+kube-system/traefik-64f5b59bf6-sn8hz: will survive
+no swap on this machine, because an earlier swap met a disk that failed or did not answer, and the programs that wrote to it may not know yet: remount / with discard=async: still no answer from the disk. Only a normal reboot is safe now
+the new kernel was not looked at: name it with --to
+== k3s
+[  617.711811] lab k3s[16818]: time="2027-01-01T15:05:08Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  617.712681] lab k3s[16818]: time="2027-01-01T15:05:08Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  617.714610] lab k3s[16818]: time="2027-01-01T15:05:08Z" level=info msg="Handling backend connection request [lab]"
+[  617.714746] lab k3s[16818]: time="2027-01-01T15:05:08Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  617.714746] lab k3s[16818]: time="2027-01-01T15:05:08Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  617.718146] lab k3s[16818]: I0101 15:05:08.736648   16818 shared_informer.go:531] "Caches are synced"
+[  617.766459] lab k3s[16818]: I0101 15:05:08.784934   16818 shared_informer.go:531] "Caches are synced"
+[  617.766459] lab k3s[16818]: I0101 15:05:08.784968   16818 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  617.766459] lab k3s[16818]: I0101 15:05:08.784974   16818 garbagecollector.go:169] "Proceeding to collect garbage"
+[  617.768658] lab k3s[16818]: I0101 15:05:08.787140   16818 shared_informer.go:531] "Caches are synced"
+[  617.781611] lab k3s[16818]: I0101 15:05:08.800093   16818 shared_informer.go:531] "Caches are synced"
+[  620.032048] lab k3s[16818]: time="2027-01-01T15:05:11Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  621.180848] lab k3s[16818]: I0101 15:05:12.199312   16818 server.go:177] "Pod update broadcasted" podUID="6bf82d40-2cc9-4cb4-8264-fe998a195643" type="MODIFIED"
+[  621.214315] lab k3s[16818]: I0101 15:05:12.230625   16818 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  621.214315] lab k3s[16818]: I0101 15:05:12.232294   16818 controller.go:667] quota admission added evaluator for: endpoints
+[  621.214315] lab k3s[16818]: I0101 15:05:12.232403   16818 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  621.224122] lab k3s[16818]: W0101 15:05:12.242590   16818 handler_proxy.go:100] no RequestInfo found in the context
+[  621.224209] lab k3s[16818]: E0101 15:05:12.242652   16818 controller.go:157] "Unhandled Error" err=<
+[  621.224209] lab k3s[16818]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  621.224209] lab k3s[16818]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  621.224209] lab k3s[16818]:  > logger="UnhandledError"
+[  621.224209] lab k3s[16818]: E0101 15:05:12.242698   16818 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  621.224209] lab k3s[16818]: I0101 15:05:12.242725   16818 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  621.724885] lab k3s[16818]: E0101 15:05:12.743339   16818 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  622.726071] lab k3s[16818]: E0101 15:05:13.744481   16818 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  624.726347] lab k3s[16818]: E0101 15:05:15.744815   16818 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  628.727489] lab k3s[16818]: E0101 15:05:19.745813   16818 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  636.728421] lab k3s[16818]: E0101 15:05:27.746884   16818 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  639.186231] lab k3s[16818]: I0101 15:05:30.204707   16818 server.go:177] "Pod update broadcasted" podUID="6bf82d40-2cc9-4cb4-8264-fe998a195643" type="MODIFIED"
+[  639.218235] lab k3s[16818]: I0101 15:05:30.236727   16818 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- memory-f59d5d4f5-qszqc holder
+ready
+-- memory-f59d5d4f5-qszqc neighbor
+line 32
+line 33
+line 34
+line 35
+line 36
+-- podinfo-554975f6b5-4g8q2 podinfo
+{"level":"info","ts":"2027-01-01T14:48:07.328Z","caller":"app/app.go:144","msg":"Starting podinfo","version":"7.1.0","revision":"22cc9488154ed7ab702cb3977d833e484edc4f81","port":"9898"}
+{"level":"info","ts":"2027-01-01T14:48:07.337Z","caller":"app/app.go:170","msg":"loaded the JWT signing key","mode":"hmac","algorithm":"HS256","demo":true}
+{"level":"info","ts":"2027-01-01T14:48:07.340Z","caller":"grpc/server.go:205","msg":"Starting gRPC Server","addr":"[::]:9999","tls":false,"spiffe":false}
+{"level":"info","ts":"2027-01-01T14:48:07.349Z","caller":"http/artifact.go:111","msg":"Artifact loaded","path":"./kustomize","digest":"sha256:10c0e5495daf610b9eb2ca4a18a119dccf4d42fa928f6fc96c441bbdc3f98e4e","size":1115}
+{"level":"info","ts":"2027-01-01T14:48:07.353Z","caller":"http/server.go:337","msg":"Starting HTTP Server.","addr":":9898"}
+-- postgres-0 postgres
+2027-01-01 14:48:41.585 UTC [112] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:48:41.793 UTC [113] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:48:42.001 UTC [114] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:48:42.218 UTC [115] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:48:42.441 UTC [116] LOG:  unexpected EOF on client connection with an open transaction
+-- valkey-6b9bb94d47-ks4bk valkey
+1:M 01 Jan 2027 14:48:08.675 * RDB age 32 seconds
+1:M 01 Jan 2027 14:48:08.675 * RDB memory usage when created 1.16 Mb
+1:M 01 Jan 2027 14:48:08.675 * Done loading RDB, keys loaded: 1, keys expired: 0, all fields expired hashes: 0.
+1:M 01 Jan 2027 14:48:08.675 * DB loaded from disk: 0.000 seconds
+1:M 01 Jan 2027 14:48:08.675 * Ready to accept connections tcp
+-- coredns-7bdb69d5b6-nttc5 coredns
+[INFO] plugin/reload: Running configuration SHA512 = 9e49f6fe4331c93d52d46d6541a3a74491246d5ab443406a2b53cea0f8959914bebe98ffe0bf28de54a817164aaeae51cf22de457b90a558d55c30c0c2ed9ba8
+CoreDNS-1.15.0
+linux/amd64, go1.27.3, a6fde3f
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+-- helm-install-traefik-v8nqg helm
+unable to retrieve container logs for containerd://daf076acb7736179e23da3461cfbc055d3bb537789c97e3cb4814aed0d85a904-- local-path-provisioner-664f797bc8-tx77r local-path-provisioner
+time="2027-01-01T14:48:07Z" level=info msg="Health server started on :8080"
+I0101 14:48:07.722548       1 controller.go:862] "Starting provisioner controller" component="rancher.io/local-path_local-path-provisioner-664f797bc8-tx77r_b181d004-b7ae-4876-bcb5-062afb2914ff"
+I0101 14:48:07.830870       1 controller.go:913] "Started provisioner controller" component="rancher.io/local-path_local-path-provisioner-664f797bc8-tx77r_b181d004-b7ae-4876-bcb5-062afb2914ff"
+-- metrics-server-fdd869fcd-rdrfs metrics-server
+I0101 14:48:12.967624       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:48:14.968933       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:48:16.967789       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:48:18.967807       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:48:20.968201       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+-- svclb-traefik-e35e9f22-4z4n6 lb-tcp-443
++ iptables -t filter -A FORWARD -d 10.43.250.229/32 -p TCP --dport 443 -j DROP
++ iptables -t nat -I PREROUTING -p TCP --dport 443 -j DNAT --to 10.43.250.229:443
++ iptables -t nat -I POSTROUTING -d 10.43.250.229/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+-- svclb-traefik-e35e9f22-4z4n6 lb-tcp-80
++ iptables -t filter -A FORWARD -d 10.43.250.229/32 -p TCP --dport 80 -j DROP
++ iptables -t nat -I PREROUTING -p TCP --dport 80 -j DNAT --to 10.43.250.229:80
++ iptables -t nat -I POSTROUTING -d 10.43.250.229/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+-- traefik-64f5b59bf6-sn8hz traefik
+[90m2027-01-01T14:48:08Z[0m [32mINF[0m [1mStarting provider *crd.Provider[0m
+[90m2027-01-01T14:48:08Z[0m [32mINF[0m [1mStarting provider *acme.ChallengeTLSALPN[0m
+[90m2027-01-01T14:48:08Z[0m [32mINF[0m [1mlabel selector is: ""[0m [36mproviderName=[0mkubernetescrd
+[90m2027-01-01T14:48:08Z[0m [32mINF[0m [1mCreating in-cluster Provider client[0m [36mproviderName=[0mkubernetescrd
+[90m2027-01-01T14:48:08Z[0m [33mWRN[0m [1mSafeNaming is not explicitly set: generated routers, middlewares and services will use the legacy naming scheme, under which names can collide across namespaces or resources. It is recommended to explicitly set the SafeNaming option, to `true` on new setups, or to `false` to keep the legacy behavior and silence this warning. Refer to the documentation for more details: https://doc.traefik.io/traefik/v3.8/migrate/v3/#safe-naming-configuration-option[0m [36mproviderName=[0mkubernetescrd

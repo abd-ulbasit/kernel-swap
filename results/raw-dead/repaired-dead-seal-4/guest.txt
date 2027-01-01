@@ -1,0 +1,129 @@
+no answer from the disk of the log for 10s, and this goes on without it: 175.49 failed at seal: seal the plan: no answer from the disk for 2m0s
+the swap failed and was taken back: seal: seal the plan: no answer from the disk for 2m0s
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+47.26 step check
+47.77 step note
+47.78 step weights
+48.18 step images
+48.20 step load
+48.74 step begin-work
+48.75 step stop-k3s
+51.42 step hold
+51.44 step reread
+51.83 step facts
+52.02 step save
+53.19 step seal
+175.49 failed at seal: seal the plan: no answer from the disk for 2m0s
+195.74 step discard
+185.50 step undo-load
+185.51 step undo-plan
+195.51 step undo-save
+195.68 step undo-hold
+195.69 step undo-stop-k3s
+232.65 step undo-begin-work
+232.71 step undo-images
+232.76 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+232.79 step record
+== check
+kube-system/local-path-provisioner-664f797bc8-656f6: will survive
+kube-system/metrics-server-fdd869fcd-8ndkm: will survive
+kube-system/svclb-traefik-67b3947a-npjdv: will survive
+kube-system/traefik-64f5b59bf6-rsx5h: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  235.828336] lab k3s[8549]: time="2027-01-01T14:43:09Z" level=info msg="Proxy done" err="context canceled" url="wss://127.0.0.1:6443/v1-k3s/connect"
+[  235.828336] lab k3s[8549]: time="2027-01-01T14:43:09Z" level=info msg="error in remotedialer server [400]: websocket: close 1006 (abnormal closure): unexpected EOF"
+[  235.830502] lab k3s[8549]: time="2027-01-01T14:43:09Z" level=info msg="Handling backend connection request [lab]"
+[  235.830631] lab k3s[8549]: time="2027-01-01T14:43:09Z" level=info msg="Connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  235.830662] lab k3s[8549]: time="2027-01-01T14:43:09Z" level=info msg="Remotedialer connected to proxy" url="wss://192.168.127.2:6443/v1-k3s/connect"
+[  235.909744] lab k3s[8549]: I0101 14:43:09.987161    8549 shared_informer.go:531] "Caches are synced"
+[  235.932490] lab k3s[8549]: I0101 14:43:10.010751    8549 shared_informer.go:531] "Caches are synced"
+[  235.969850] lab k3s[8549]: I0101 14:43:10.048125    8549 shared_informer.go:531] "Caches are synced"
+[  236.009346] lab k3s[8549]: I0101 14:43:10.087575    8549 shared_informer.go:531] "Caches are synced"
+[  236.009346] lab k3s[8549]: I0101 14:43:10.087646    8549 garbagecollector.go:166] "Garbage collector: all resource monitors have synced"
+[  236.009346] lab k3s[8549]: I0101 14:43:10.087667    8549 garbagecollector.go:169] "Proceeding to collect garbage"
+[  237.961708] lab k3s[8549]: time="2027-01-01T14:43:12Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=lab reason=NodePasswordValidationComplete type=Normal
+[  240.096331] lab k3s[8549]: I0101 14:43:14.174606    8549 server.go:177] "Pod update broadcasted" podUID="d4b7d0fb-828e-454c-8024-ae176959c3f0" type="MODIFIED"
+[  240.125967] lab k3s[8549]: I0101 14:43:14.204286    8549 controller.go:667] quota admission added evaluator for: endpoints
+[  240.126642] lab k3s[8549]: I0101 14:43:14.204941    8549 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  240.127202] lab k3s[8549]: I0101 14:43:14.205523    8549 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  240.133956] lab k3s[8549]: W0101 14:43:14.212269    8549 handler_proxy.go:100] no RequestInfo found in the context
+[  240.134058] lab k3s[8549]: E0101 14:43:14.212353    8549 controller.go:157] "Unhandled Error" err=<
+[  240.134058] lab k3s[8549]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  240.134058] lab k3s[8549]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  240.134058] lab k3s[8549]:  > logger="UnhandledError"
+[  240.134157] lab k3s[8549]: E0101 14:43:14.212436    8549 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  240.134157] lab k3s[8549]: I0101 14:43:14.212502    8549 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  240.634739] lab k3s[8549]: E0101 14:43:14.713012    8549 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  241.635843] lab k3s[8549]: E0101 14:43:15.714121    8549 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  243.636923] lab k3s[8549]: E0101 14:43:17.715188    8549 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  247.637580] lab k3s[8549]: E0101 14:43:21.715680    8549 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  255.638880] lab k3s[8549]: E0101 14:43:29.717130    8549 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  262.108866] lab k3s[8549]: I0101 14:43:36.185074    8549 server.go:177] "Pod update broadcasted" podUID="d4b7d0fb-828e-454c-8024-ae176959c3f0" type="MODIFIED"
+[  262.155589] lab k3s[8549]: I0101 14:43:36.233816    8549 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- memory-f59d5d4f5-zmszn holder
+ready
+-- memory-f59d5d4f5-zmszn neighbor
+line 427
+line 428
+line 429
+line 430
+line 431
+-- podinfo-554975f6b5-4d9lw podinfo
+{"level":"info","ts":"2027-01-01T14:27:10.801Z","caller":"app/app.go:144","msg":"Starting podinfo","version":"7.1.0","revision":"22cc9488154ed7ab702cb3977d833e484edc4f81","port":"9898"}
+{"level":"info","ts":"2027-01-01T14:27:10.804Z","caller":"app/app.go:170","msg":"loaded the JWT signing key","mode":"hmac","algorithm":"HS256","demo":true}
+{"level":"info","ts":"2027-01-01T14:27:10.806Z","caller":"grpc/server.go:205","msg":"Starting gRPC Server","addr":"[::]:9999","tls":false,"spiffe":false}
+{"level":"info","ts":"2027-01-01T14:27:10.809Z","caller":"http/artifact.go:111","msg":"Artifact loaded","path":"./kustomize","digest":"sha256:10c0e5495daf610b9eb2ca4a18a119dccf4d42fa928f6fc96c441bbdc3f98e4e","size":1115}
+{"level":"info","ts":"2027-01-01T14:27:10.811Z","caller":"http/server.go:337","msg":"Starting HTTP Server.","addr":":9898"}
+-- postgres-0 postgres
+2027-01-01 14:38:57.577 UTC [2202] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:38:57.790 UTC [2203] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:38:58.003 UTC [2204] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:38:58.214 UTC [2205] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:38:58.238 UTC [1166] LOG:  unexpected EOF on client connection with an open transaction
+-- valkey-6b9bb94d47-fvg9b valkey
+1:M 01 Jan 2027 14:37:06.078 * 100 changes in 300 seconds. Saving...
+1:M 01 Jan 2027 14:37:06.079 * Background saving started by pid 311
+311:C 01 Jan 2027 14:37:06.083 * DB saved on disk
+311:C 01 Jan 2027 14:37:06.084 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
+1:M 01 Jan 2027 14:37:06.179 * Background saving terminated with success
+-- coredns-7bdb69d5b6-lrknx coredns
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+-- helm-install-traefik-f9dtl helm
+unable to retrieve container logs for containerd://b0372df181769b5611257398054dc50038c710c1364decd6be2977b33b9b6ebe-- local-path-provisioner-664f797bc8-656f6 local-path-provisioner
+time="2027-01-01T14:27:01Z" level=info msg="Volume pvc-5bf50043-661c-4021-a159-32f85cf12eb0 has been created on lab:/var/lib/rancher/k3s/storage/pvc-5bf50043-661c-4021-a159-32f85cf12eb0_default_postgres-data-postgres-0"
+time="2027-01-01T14:27:01Z" level=info msg="Start of helper-pod-create-pvc-5bf50043-661c-4021-a159-32f85cf12eb0 logs"
+time="2027-01-01T14:27:01Z" level=info msg="End of helper-pod-create-pvc-5bf50043-661c-4021-a159-32f85cf12eb0 logs"
+I0101 14:27:01.827901       1 event.go:389] "Event occurred" object="default/postgres-data-postgres-0" fieldPath="" kind="PersistentVolumeClaim" apiVersion="v1" type="Normal" reason="ProvisioningSucceeded" message="Successfully provisioned volume pvc-5bf50043-661c-4021-a159-32f85cf12eb0"
+E0101 14:36:49.043907       1 reflector.go:200] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:901" type="*v1.StorageClass"
+-- metrics-server-fdd869fcd-8ndkm metrics-server
+I0101 14:37:12.772608       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:37:14.773663       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:37:16.773894       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:37:18.775409       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:37:20.772943       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+-- svclb-traefik-67b3947a-npjdv lb-tcp-443
++ iptables -t filter -A FORWARD -d 10.43.127.39/32 -p TCP --dport 443 -j DROP
++ iptables -t nat -I PREROUTING -p TCP --dport 443 -j DNAT --to 10.43.127.39:443
++ iptables -t nat -I POSTROUTING -d 10.43.127.39/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+-- svclb-traefik-67b3947a-npjdv lb-tcp-80
++ iptables -t filter -A FORWARD -d 10.43.127.39/32 -p TCP --dport 80 -j DROP
++ iptables -t nat -I PREROUTING -p TCP --dport 80 -j DNAT --to 10.43.127.39:80
++ iptables -t nat -I POSTROUTING -d 10.43.127.39/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+-- traefik-64f5b59bf6-rsx5h traefik
+E0101 14:36:49.020376       1 reflector.go:227] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="k8s.io/client-go@v0.37.1/tools/cache/reflector.go:343" type="*v1.EndpointSlice"
+E0101 14:36:49.716363       1 reflector.go:227] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="k8s.io/client-go@v0.37.1/tools/cache/reflector.go:343" type="*v1.EndpointSlice"
+E0101 14:36:50.134163       1 reflector.go:227] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="k8s.io/client-go@v0.37.1/tools/cache/reflector.go:343" type="*v1.IngressClass"
+E0101 14:36:50.747134       1 reflector.go:227] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="k8s.io/client-go@v0.37.1/tools/cache/reflector.go:343" type="*v1.Service"
+[90m2027-01-01T14:37:15Z[0m [33mWRN[0m [1mA new release of Traefik has been found: 3.8.3. Please consider updating.[0m

@@ -66,6 +66,13 @@ That is 8 swaps and 4 reboots without load, 7 swaps and 3 reboots with load, eac
 
 The numbers get a table of their own in [RESULTS.md](RESULTS.md) and are not added to those of `9f3f9d8`.
 
+**What the series gave** ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53151505263), version `790d4f6`, tables in [RESULTS.md](RESULTS.md#swaps-reboots-and-ends-before-the-jump)): **the bar is not fully met.**
+
+- *Swaps: met.* All 15 are good.
+- *Ends before the jump: not fully met, 4 of 5.* `fail:save` is bad. The lab killed CRIU inside a program, and an open connection and a container of that pod were lost. That happened in 2 of 5 such runs of earlier versions too. The repairs do not touch that part. The judge and the bar were not changed for it, and the run was not made again.
+- *Cuts: not met, 30 of 43.* No cut lost a row. 13 have no good run, because the lab could not start its machine again. They were made later, [see below](#thirteen-cuts-of-part-2-that-have-to-be-made-or-made-again).
+- *Times:* under load "slower", 75.7 s against 74.5 s. The cause is the wait for the disk in `seal` that is known from before. Without load not slower.
+
 ## Part 3: a disk that really stops answering
 
 Written before any of these runs was started. The repairs of the faults 1, 2 and 3 were tested with pretended disks only. Here a real kernel has a disk that stops answering.
@@ -114,6 +121,8 @@ A try with one machine of each version goes first, one run of each kind, to see 
   - *In the slow runs of both versions one more connection broke,* the one to Postgres, and there the counter did not move. The pods stood still for about 274 s, and the client asks again only after about 335 s. Linux forgets a connection with an open question after 300 s, so that is the likely reason. Not proven. It is the slow disk and not the repair, because the old version has it too.
 - **Changed after it, before any run that counts:** the bar for slow runs asks whether the tool waits and begins the jump, as it is written above. The judge was stricter than that. Now it shows connections that broke in a slow run in a column of their own and does not call the run bad for them. In `dead` runs they still make a run bad.
 
+**What the series gave** ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53151488110), table in [RESULTS.md](RESULTS.md#a-disk-that-stops-answering)): **the bar is met.** In all 12 `dead` runs the pods of the repaired version went on by themselves, after 140.8 to 152.4 s. All 3 `slow` runs reached the jump. After each dead disk at `jump` the next swap refused. The old version's pods stood still until the disk was back in all 8 runs, so the test does tell the two apart. In no run did k3s start while the disk was still dead.
+
 ## The version that is measured in part 2 and in the runs of part 3 that count
 
 Written before both were started. It is `790d4f6`. The commits after it change texts and the lab only: `git diff 790d4f6 -- cmd internal go.mod go.sum` has to be empty when the runs start. A third reviewer looked at the code before this. One finding is repaired in `790d4f6`, three stay and go into the [list of faults](KNOWN-FAULTS.md) with the reason.
@@ -129,3 +138,5 @@ Written on 1 January 2027, after the series of part 2 ([run](https://github.com/
 - The rows of the first series stay and count as bad. The bar "all 43 cuts are good" was **not met by it**, whatever comes now.
 - The new runs are listed as made later. Each of them is counted, good or bad, and none is made a third time.
 - If a machine does not come back although QEMU runs, or a row is missing, that is a fault of the tool or the system, and the work stops there.
+
+**What it gave** ([run](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53160883614)): all 13 are good. QEMU started at the first try each time, so this run does not show that trying again helps on a real machine. Only the test with a pretended one shows that.

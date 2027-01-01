@@ -1,0 +1,129 @@
+no answer from the disk of the log for 10s, and this goes on without it: 178.29 failed at seal: seal the plan: no answer from the disk for 2m0s
+the swap failed and was taken back: seal: seal the plan: no answer from the disk for 2m0s
+take the plan away: no answer from the disk for 10s
+undo images: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+== log
+49.22 step check
+49.89 step note
+49.90 step weights
+50.29 step images
+50.50 step load
+50.94 step begin-work
+50.97 step stop-k3s
+53.69 step hold
+53.74 step reread
+54.17 step facts
+54.44 step save
+55.81 step seal
+178.29 failed at seal: seal the plan: no answer from the disk for 2m0s
+198.56 step discard
+188.30 step undo-load
+188.31 step undo-plan
+198.31 step undo-save
+198.49 step undo-hold
+198.50 step undo-stop-k3s
+233.55 step undo-begin-work
+233.57 step undo-images
+233.64 undo of images failed: destroy the images folder "/var/lib/kernel-swap": unlinkat /var/lib/kernel-swap: device or resource busy
+233.66 step record
+== check
+kube-system/local-path-provisioner-664f797bc8-pd4jb: will survive
+kube-system/metrics-server-fdd869fcd-khlh7: will survive
+kube-system/svclb-traefik-2dacdfb6-ft25l: will survive
+kube-system/traefik-64f5b59bf6-27bgk: will survive
+the new kernel was not looked at: name it with --to
+== k3s
+[  240.789340] lab k3s[8354]: I0101 14:43:33.917690    8354 server.go:190] "Pod removed broadcasted" podUID="5ac6a45a-3625-4c28-a0e0-b0aa24dd2bc7"
+[  240.789568] lab k3s[8354]: I0101 14:43:33.917806    8354 server.go:190] "Pod removed broadcasted" podUID="d7313348-3b7f-4e63-bc00-26286071d2d7"
+[  240.789568] lab k3s[8354]: I0101 14:43:33.917919    8354 server.go:190] "Pod removed broadcasted" podUID="248fbc80-057a-47a3-a4b6-030fce653a85"
+[  240.789697] lab k3s[8354]: I0101 14:43:33.918045    8354 server.go:190] "Pod removed broadcasted" podUID="29edb9ee-ca2d-42b2-86a5-cb7749e40b4a"
+[  240.789823] lab k3s[8354]: I0101 14:43:33.918144    8354 server.go:190] "Pod removed broadcasted" podUID="cf700573-ae8b-4e86-b8eb-4c60083c5d21"
+[  240.808720] lab k3s[8354]: I0101 14:43:33.936928    8354 reconciler_common.go:251] "operationExecutor.VerifyControllerAttachedVolume started for volume \"pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\" (UniqueName: \"kubernetes.io/local-volume/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\") pod \"postgres-0\" (UID: \"4a4fda54-a05f-4dae-b3ac-4583069391bb\") " pod="default/postgres-0"
+[  240.909558] lab k3s[8354]: I0101 14:43:34.037876    8354 operation_generator.go:560] "MountVolume.MountDevice succeeded for volume \"pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\" (UniqueName: \"kubernetes.io/local-volume/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e\") pod \"postgres-0\" (UID: \"4a4fda54-a05f-4dae-b3ac-4583069391bb\") device mount path \"/var/lib/rancher/k3s/storage/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e_default_postgres-data-postgres-0\"" pod="default/postgres-0"
+[  241.774517] lab k3s[8354]: I0101 14:43:34.902830    8354 npc_nftables.go:1485] Cleaning up NetworkPolicyController nftables configurations...
+[  241.817472] lab k3s[8354]: I0101 14:43:34.945798    8354 npc_nftables.go:1510] Successfully cleaned the NetworkPolicyController nftables configurations done by kube-router
+[  241.817472] lab k3s[8354]: time="2027-01-01T14:43:34Z" level=info msg="Starting network policy controller version v2.12.1-k3s1, built on 2026-12-16T18:00:29Z, go1.26.12"
+[  241.817674] lab k3s[8354]: I0101 14:43:34.945860    8354 npc_iptables.go:44] Starting network policy controller
+[  241.850810] lab k3s[8354]: I0101 14:43:34.979126    8354 npc_iptables.go:63] Starting network policy controller full sync goroutine
+[  246.383863] lab k3s[8354]: I0101 14:43:39.512092    8354 server.go:177] "Pod update broadcasted" podUID="d12bb6ac-54b9-4282-bb38-4a5da36f2ecb" type="MODIFIED"
+[  246.410279] lab k3s[8354]: I0101 14:43:39.538585    8354 controller.go:667] quota admission added evaluator for: endpoints
+[  246.410696] lab k3s[8354]: I0101 14:43:39.539018    8354 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+[  246.411156] lab k3s[8354]: I0101 14:43:39.539489    8354 controller.go:667] quota admission added evaluator for: replicasets.apps
+[  246.420115] lab k3s[8354]: W0101 14:43:39.548358    8354 handler_proxy.go:100] no RequestInfo found in the context
+[  246.420115] lab k3s[8354]: E0101 14:43:39.548477    8354 controller.go:157] "Unhandled Error" err=<
+[  246.420115] lab k3s[8354]:         Error updating APIService "v1beta1.metrics.k8s.io" with err: failed to download v1beta1.metrics.k8s.io: failed to retrieve openAPI spec, http error: ResponseCode: 503, Body: service unavailable
+[  246.420115] lab k3s[8354]:         , Header: map[Content-Type:[text/plain; charset=utf-8] X-Content-Type-Options:[nosniff]]
+[  246.420115] lab k3s[8354]:  > logger="UnhandledError"
+[  246.420317] lab k3s[8354]: E0101 14:43:39.548517    8354 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  246.420317] lab k3s[8354]: I0101 14:43:39.548545    8354 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+[  246.920794] lab k3s[8354]: E0101 14:43:40.049108    8354 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  247.921052] lab k3s[8354]: E0101 14:43:41.049312    8354 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  249.921438] lab k3s[8354]: E0101 14:43:43.049550    8354 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  253.922186] lab k3s[8354]: E0101 14:43:47.050498    8354 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  261.922595] lab k3s[8354]: E0101 14:43:55.050916    8354 handler_proxy.go:144] error resolving kube-system/metrics-server: no endpoints available for service "metrics-server"
+[  262.389085] lab k3s[8354]: I0101 14:43:55.517369    8354 server.go:177] "Pod update broadcasted" podUID="d12bb6ac-54b9-4282-bb38-4a5da36f2ecb" type="MODIFIED"
+[  262.412275] lab k3s[8354]: I0101 14:43:55.540599    8354 handler.go:309] Adding GroupVersion metrics.k8s.io v1beta1 to ResourceManager
+== ended
+-- memory-f59d5d4f5-mmklb holder
+ready
+-- memory-f59d5d4f5-mmklb neighbor
+line 414
+line 415
+line 416
+line 417
+line 418
+-- podinfo-554975f6b5-n55mm podinfo
+{"level":"info","ts":"2027-01-01T14:27:25.313Z","caller":"app/app.go:144","msg":"Starting podinfo","version":"7.1.0","revision":"22cc9488154ed7ab702cb3977d833e484edc4f81","port":"9898"}
+{"level":"info","ts":"2027-01-01T14:27:25.316Z","caller":"app/app.go:170","msg":"loaded the JWT signing key","mode":"hmac","algorithm":"HS256","demo":true}
+{"level":"info","ts":"2027-01-01T14:27:25.317Z","caller":"grpc/server.go:205","msg":"Starting gRPC Server","addr":"[::]:9999","tls":false,"spiffe":false}
+{"level":"info","ts":"2027-01-01T14:27:25.319Z","caller":"http/artifact.go:111","msg":"Artifact loaded","path":"./kustomize","digest":"sha256:10c0e5495daf610b9eb2ca4a18a119dccf4d42fa928f6fc96c441bbdc3f98e4e","size":1115}
+{"level":"info","ts":"2027-01-01T14:27:25.320Z","caller":"http/server.go:337","msg":"Starting HTTP Server.","addr":":9898"}
+-- postgres-0 postgres
+2027-01-01 14:39:11.647 UTC [2208] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:39:11.855 UTC [2209] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:39:12.062 UTC [2210] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:39:12.270 UTC [2211] LOG:  unexpected EOF on client connection with an open transaction
+2027-01-01 14:39:12.292 UTC [1160] LOG:  unexpected EOF on client connection with an open transaction
+-- valkey-6b9bb94d47-kr62w valkey
+1:M 01 Jan 2027 14:37:27.068 * 100 changes in 300 seconds. Saving...
+1:M 01 Jan 2027 14:37:27.068 * Background saving started by pid 302
+302:C 01 Jan 2027 14:37:27.086 * DB saved on disk
+302:C 01 Jan 2027 14:37:27.087 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
+1:M 01 Jan 2027 14:37:27.169 * Background saving terminated with success
+-- coredns-7bdb69d5b6-f8cvw coredns
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.override
+[WARNING] No files matching import glob pattern: /etc/coredns/custom/*.server
+-- helm-install-traefik-rmw8x helm
+unable to retrieve container logs for containerd://21e0e6278eabd53a9b324362b5c6130227a1f2db1dc7d83d3ecf76f4c086f3ba-- local-path-provisioner-664f797bc8-pd4jb local-path-provisioner
+time="2027-01-01T14:27:25Z" level=info msg="Volume pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e has been created on lab:/var/lib/rancher/k3s/storage/pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e_default_postgres-data-postgres-0"
+time="2027-01-01T14:27:25Z" level=info msg="Start of helper-pod-create-pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e logs"
+time="2027-01-01T14:27:25Z" level=info msg="End of helper-pod-create-pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e logs"
+I0101 14:27:25.659858       1 event.go:389] "Event occurred" object="default/postgres-data-postgres-0" fieldPath="" kind="PersistentVolumeClaim" apiVersion="v1" type="Normal" reason="ProvisioningSucceeded" message="Successfully provisioned volume pvc-438aa82b-8e79-4d25-ab8e-30e7bbe8f61e"
+E0101 14:31:25.784769       1 reflector.go:200] "Failed to watch" err="persistentvolumes is forbidden: User \"system:serviceaccount:kube-system:local-path-provisioner-service-account\" cannot watch resource \"persistentvolumes\" in API group \"\" at the cluster scope: rbac: RBAC: [clusterrole.rbac.authorization.k8s.io \"system:public-info-viewer\" not found, clusterrole.rbac.authorization.k8s.io \"system:basic-user\" not found, clusterrole.rbac.authorization.k8s.io \"system:service-account-issuer-discovery\" not found, clusterrole.rbac.authorization.k8s.io \"system:discovery\" not found, clusterrole.rbac.authorization.k8s.io \"system:cluster-trust-bundle-discovery\" not found, clusterrole.rbac.authorization.k8s.io \"local-path-provisioner-role\" not found]" logger="UnhandledError" reflector="sigs.k8s.io/sig-storage-lib-external-provisioner/v11/controller/controller.go:898" type="*v1.PersistentVolume"
+-- metrics-server-fdd869fcd-khlh7 metrics-server
+I0101 14:37:20.414409       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:37:22.414486       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:37:24.414866       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:37:26.414382       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+I0101 14:37:28.414228       1 server.go:192] "Failed probe" probe="metric-storage-ready" err="no metrics to serve"
+-- svclb-traefik-2dacdfb6-ft25l lb-tcp-443
++ iptables -t filter -A FORWARD -d 10.43.170.60/32 -p TCP --dport 443 -j DROP
++ iptables -t nat -I PREROUTING -p TCP --dport 443 -j DNAT --to 10.43.170.60:443
++ iptables -t nat -I POSTROUTING -d 10.43.170.60/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+-- svclb-traefik-2dacdfb6-ft25l lb-tcp-80
++ iptables -t filter -A FORWARD -d 10.43.170.60/32 -p TCP --dport 80 -j DROP
++ iptables -t nat -I PREROUTING -p TCP --dport 80 -j DNAT --to 10.43.170.60:80
++ iptables -t nat -I POSTROUTING -d 10.43.170.60/32 -p TCP -j MASQUERADE
++ '[' '!' -e /pause ]
++ mkfifo /pause
+-- traefik-64f5b59bf6-27bgk traefik
+E0101 14:37:05.430923       1 reflector.go:227] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="k8s.io/client-go@v0.37.1/tools/cache/reflector.go:343" type="*v1alpha1.ServersTransport"
+E0101 14:37:06.094219       1 reflector.go:227] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="k8s.io/client-go@v0.37.1/tools/cache/reflector.go:343" type="*v1alpha1.TLSStore"
+E0101 14:37:06.265531       1 reflector.go:227] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="k8s.io/client-go@v0.37.1/tools/cache/reflector.go:343" type="*v1alpha1.TraefikService"
+E0101 14:37:06.312796       1 reflector.go:227] "Failed to watch" err="apiserver not ready" logger="UnhandledError" reflector="k8s.io/client-go@v0.37.1/tools/cache/reflector.go:343" type="*v1.Secret"
+[90m2027-01-01T14:37:20Z[0m [33mWRN[0m [1mA new release of Traefik has been found: 3.8.3. Please consider updating.[0m
