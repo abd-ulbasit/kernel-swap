@@ -3,7 +3,7 @@
 Change the Linux kernel of a running single-node [k3s](https://k3s.io) machine. The pods keep their memory, their open connections and their restart count.
 
     kernel-swap check                      # which pods will survive, and what stops a swap here
-    kernel-swap prepare                    # once: copies the program and two boot units into place
+    kernel-swap prepare                    # once, and again if a power cut undid it: copies the program and two boot units into place
     kernel-swap swap --to 7.3.11-300.fc45.x86_64
     kernel-swap verify                     # did it end well, and is it still so
 
@@ -39,7 +39,7 @@ A swap is good only if every container has the same ID and no restart, the progr
 
 Also tested:
 
-- **The power goes at each of the 43 steps of a swap.** The machine has to boot normally, with new pods and every row that Postgres had confirmed. It did at 42 steps. At `end-work` the lab cut 0.01 s too late, so that one counts as bad, although the node came back whole. **Seven more runs are bad because no power was cut at all:** an earlier cut had taken the tool itself from the disk, where the lab had not made it safe, and then no swap began ([the whole story](docs/RESULTS.md#runs-that-were-not-good)). These seven cuts were made once more, and went well. "Power" means that the virtual machine is killed. That is milder than a real power cut, which can also lose what a disk had accepted and not yet made safe.
+- **The power goes at each of the 43 steps of a swap.** The machine has to boot normally, with new pods and every row that Postgres had confirmed. It did at 42 steps. At `end-work` the lab cut 0.01 s too late, so that one counts as bad, although the node came back whole. **Seven more runs are bad because no power was cut at all:** an earlier cut had taken the tool itself from the disk, where the lab had not made it safe, and then no swap began ([the whole story](docs/RESULTS.md#runs-that-were-not-good)). These seven cuts were made once more, and went well. `prepare` has a fault of its own here: a power cut soon after it [can undo it](docs/KNOWN-FAULTS.md). So run `sync` after `prepare`. That should help, and is not tested. "Power" means that the virtual machine is killed. That is milder than a real power cut, which can also lose what a disk had accepted and not yet made safe.
 - The tool is killed while it restores, and a pod cannot be brought back. All four kills and the one failed restore of this version ended with new pods, and with every row that Postgres had confirmed.
 - A pod cannot be saved. Only 13 of 22 such runs over all versions are good. The three of this version are. In two a program died, see [below](#if-something-goes-wrong). In three the disk was full after the save and the tool jumped all the same. One of these lost every pod, and in another k3s threw pods out. The tool looks for room before the jump since, and all nine runs with a full disk after that are good. The other four were [faults of the lab](docs/RESULTS.md#runs-that-were-not-good).
 
@@ -54,7 +54,7 @@ Every finished run on a k3s node, also the bad ones and those of other versions,
 - **Restoring fails, or something is missing afterwards:** everything restored is stopped, and k3s starts the pods anew, as after a normal reboot.
 - **The tool is killed before the jump:** nothing restarts by itself. k3s is stopped, the pods stand still and the traffic is blocked until somebody runs `systemctl start k3s`. That wakes the same pods, after a wait if CRIU still saves one of them. The wait ends after 10 minutes and one second for every 5 MB of pod memory. In the tests the lab did this at once.
 - **The tool is killed while it restores:** the machine restarts and boots normally.
-- **The power goes:** the machine boots normally. The images are never used a second time. One danger comes from the file system: after a power cut [btrfs may refuse the root disk](docs/FINDINGS.md#after-a-power-cut-btrfs-may-refuse-the-root-disk), and then the machine does not start. Beside the final series 3 of 612 cuts ended like that, on machines where no swap had been made. For two of them the console shows this cause.
+- **The power goes:** the machine boots normally, with one exception. The images are never used a second time. The exception comes from the file system: after a power cut [btrfs may refuse the root disk](docs/FINDINGS.md#after-a-power-cut-btrfs-may-refuse-the-root-disk), and then the machine does not start. Beside the final series 3 of 612 cuts left a machine that did not start. No swap had been made on any of them. For two the console shows this cause, for the third it was not kept.
 - **The new kernel hangs without a panic:** somebody has to switch the machine off and on.
 
 ## What it does not do
