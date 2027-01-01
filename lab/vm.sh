@@ -3,7 +3,8 @@
 # usage: vm.sh new <aarch64|x86_64> | start <arch> <cpus> <MiB> [extra qemu args] | ssh <cmd> | put <files> | state | mon <cmd> | stop
 set -eu
 PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
-R=$(cd "$(dirname "$0")/.." && pwd); V=$R/vm; P=${SSHPORT:-2299}; G=${GUEST:-127.0.0.1}; KEY=$V/id_lab
+R=$(cd "$(dirname "$0")/.." && pwd); V=$R/vm; [ ! -L "$V" ] || V=$(cd "$V" && pwd -P); P=${SSHPORT:-2299}; G=${GUEST:-127.0.0.1}; KEY=$V/id_lab
+# vm/ may be a link, when a copy of lab/ runs a series. "stop" knows its machine by the path, so the path has to be the real one.
 SSHO=(-q -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=4 -o ServerAliveInterval=3 -o ServerAliveCountMax=4 -o LogLevel=ERROR)
 c=$1; shift
 case $c in
