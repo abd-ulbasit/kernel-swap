@@ -29,7 +29,7 @@ A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and 
 
 - **A swap is not always quicker than a reboot.** On the runner that also did the reboots, three swaps took 13.2 to 14.4 s. While other programs write to the same disk it took up to 74.5 s, longer than a reboot. The pods stand still while the kernel writes out what those programs keep adding.
 - What a reboot cannot do at any speed: keep the process, its memory and its open connections.
-- Other versions were slower on slower runners: over all 65 good x86 swaps a new client was refused for 12.0 to 24.1 s.
+- Other versions were slower on slower runners: over all 67 good x86 swaps a new client was refused for 12.0 to 24.1 s.
 - The ARM run that is not good was begun before all pods were ready.
 
 A swap is good only if every container has the same ID and no restart, the programs at the other end of the five connections are the same processes and lost no answer, the memory has the same checksum, all CPUs run, the firewall rules and logs of the pods are whole, and the tool's own `verify` agrees 2 minutes later ([the judge](lab/k3s/judge.py)).
@@ -38,7 +38,7 @@ Also tested:
 
 - The power goes at 31 of the 42 steps, from the save on. It ended well at 30 of them. At `iptables` Traefik did not answer yet when the lab took its last look ([why](docs/RESULTS.md#runs-that-were-not-good)). The ten steps before the save are not tested this way yet, nor is the clean-up when k3s starts. The machine has to boot normally, with new pods and every row that Postgres had confirmed. "Power" means that the virtual machine is killed. That is milder than a real power cut, which can also lose what a disk had accepted and not yet made safe.
 - The tool is killed at several steps, and a pod cannot be brought back.
-- A pod cannot be saved. Only 2 of 10 such runs are good so far, both with a newer version. In two a program died, see [below](#if-something-goes-wrong). In three the disk was full after the save and the tool jumped all the same. One of these lost every pod, and in another k3s threw pods out. The tool looks for room before the jump since. The other three were [faults of the lab](docs/RESULTS.md#runs-that-were-not-good).
+- A pod cannot be saved. Only 6 of 14 such runs are good so far, all with newer versions. In two a program died, see [below](#if-something-goes-wrong). In three the disk was full after the save and the tool jumped all the same. One of these lost every pod, and in another k3s threw pods out. The tool looks for room before the jump since, and the four runs after that are good. The other three were [faults of the lab](docs/RESULTS.md#runs-that-were-not-good).
 
 Every finished run on a k3s node, also the bad ones and those of other versions, is in [docs/RESULTS.md](docs/RESULTS.md). What failed while the tool was being built is in [docs/FINDINGS.md](docs/FINDINGS.md).
 

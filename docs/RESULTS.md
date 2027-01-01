@@ -146,7 +146,7 @@ One client writes to Postgres all the time and notes every commit that the datab
 
 ### Other versions
 
-The same two tables for all runs of other versions. `earlier` are those before commit `8a129e0`, `c982184` and `86612a9` came after it. Runs 21 to 24 of ARM are not newer than the others: they come from the first hour on that machine, and were added later for the sake of completeness. Do not compare the rows of `earlier` with each other:
+The same two tables for all runs of other versions. `earlier` are those before commit `8a129e0`, `c982184`, `86612a9` and `6839aac` came after it, in this order. Runs 21 to 24 of ARM are not newer than the others: they come from the first hour on that machine, and were added later for the sake of completeness. Do not compare the rows of `earlier` with each other:
 
 - Reboots and kexecs 1 to 3 ran with eight pods and three open connections, before the pod with 500 MiB was there. An older judge looked at them.
 - In reboots and kexecs 4 to 6 the machine waited 45 s for that pod, which did not end when told to ([finding](FINDINGS.md)). So they look worse than they should.
@@ -181,6 +181,12 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | `86612a9` | aarch64 | **swap** | 2 of 2 | 9 of 9 | 5 of 5 | 22.1 to 23.1 | 25.6 | 31.6 to 46.5 |
 | `86612a9` | aarch64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.2 | 3.5 | 14.4 |
 | `86612a9` | aarch64 | one pod cannot be saved: the disk is full | 1 of 1 | 9 of 9 | 5 of 5 | 3.3 | 3.5 | 14.9 |
+| `6839aac` | x86_64 | normal reboot | 1 of 1 | 0 of 9 | 0 of 5 | 49.5 |  | 53.8 |
+| `6839aac` | x86_64 | `kexec`, nothing saved | 1 of 1 | 0 of 9 | 0 of 5 | 40.5 |  | 43.8 |
+| `6839aac` | x86_64 | **swap** | 2 of 2 | 9 of 9 | 5 of 5 | 12.0 to 18.0 | 12.0 to 19.7 | 18.5 to 25.6 |
+| `6839aac` | x86_64 | swap while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 67.3 | 69.1 | 78.5 |
+| `6839aac` | x86_64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.4 | 3.5 | 13.6 |
+| `6839aac` | x86_64 | one pod cannot be saved: the disk is full | 4 of 4 | 9 of 9 | 5 of 5 | 1.2 to 6.0 | 1.8 to 8.0 | 7.6 to 12.2 |
 <!-- end -->
 
 <!-- cuts_earlier -->
@@ -299,6 +305,7 @@ The others were the lab, or are not explained:
 - *aarch64-swap-1* also, *aarch64-kill-seal-1*, *aarch64-swap-5* and *-6*: the client's last question for the checksum of the 500 MiB had 5 s, too little on this busy Mac. It has 60 s since. In the same runs the connections answered slowly several times.
 - *aarch64-busy-1*: every pod was the same and every connection lived, but the clients waited 101 to 104 s, above the judge's limit. From the pause to the jump took 50 s, because eight programs wrote to the same slow disk as the images.
 - *aarch64-swap-2*: it began while the test pod was being replaced, so two of them were there before.
+- *x86_64-full-seal-1* to *-3* of `6839aac` are good, but the judge of that hour said no. The disk was full after the save, the tool said so and woke the pods. The judge knew only the message of a failed save. It wants the one about the disk since.
 - *aarch64-fail-save-1* and *x86_64-kill-stop-k3s-1*: the tool did what it should. The judge wanted to see a gap in the answers, and there was none, because the tool gave up before or just after it paused the pods. The judge now takes the tool's own report, or the count of programs that were killed, as the proof. The ARM run would still not be good: all five connections stood still for 1.5 s once more, in the seconds when the lab collected its last facts.
 - *aarch64-swap-8*: all five connections stood still for 1.3 s once more, two minutes after the swap. My own tests ran on the Mac at that moment, and the lab had begun to collect its last facts 6 s before. Which of the two was the cause is not proven. The client now notes when its own computer stands still.
 - *aarch64-swap-13*: one connection was slow once more. Two pods waited for each other, each with its doubled retry time. This is why the tool now tells pods too that the way is open again ([finding](FINDINGS.md#the-client-waits-longer-than-the-machine-is-away)).

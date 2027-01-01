@@ -1,0 +1,16 @@
+run 53086713242, 7.2.11-300.fc45.x86_64 x86_64 291bb37e9bd5 
+pod/odd-lock created
+odd-lock	owner	containerd://2bf63b16430ad09a883126ce824931dedb603ada03a91f07698bb6cfea56525e	0	true
+odd-lock	taker	containerd://2e1eff85b39ab5780b11fd2a0ab3e85210d7193ff08a4be1a1cbeecab6498175	0	true
+ok   the tool says ok
+ok   another kernel, 7.3.11-300.fc45.x86_64
+ok   odd-lock owner: 43 7.3.11-300.fc45.x86_64 ok
+ok   odd-lock taker ran first at 13.39 s, and all were back at 13.36 s
+ok   odd-lock taker: 43 7.3.11-300.fc45.x86_64 ok
+log  11.97 step containers
+log  13.36 step wake
+log  13.36 step compare
+log  13.91 step open
+log  13.92 step nudge
+log  14.11 nudged 1 ends of connections
+log  14.11 step mark-done

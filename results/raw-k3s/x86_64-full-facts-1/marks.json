@@ -1,0 +1,15 @@
+{
+  "trigger": 1798776987.8799536,
+  "ready": 1798776995.4690833,
+  "to": "7.3.11-300.fc45.x86_64",
+  "cpus": "0-3",
+  "verify": {
+    "result": "no answer"
+  },
+  "said_before": "2027-01-01T04:14:16.831378242Z",
+  "said": {
+    "When": "2027-01-01T04:16:35.721337193Z",
+    "Outcome": "failed before the jump: save: save the pods into /var/lib/kernel-swap: save pod default/memory-8bb6bbbb-29d5h, container \"\" 0c212df3aa14c7740bc9f00f24e67c86290e2410a48a919fb7dbe08242fc3b49: (00.044356) Error (criu/page-xfer.c:752): page-xfer: Unable to splice data: No space left on device; the whole log is /var/lib/kernel-swap-log/criu-default_memory-8bb6bbbb-29d5h-0c212df3aa14.log\nsave pod default/memory-8bb6bbbb-29d5h, container \"neighbor\" d1efe5a1cfaa290eacd4e2e687d187228f79391eb5fa2feafbbec3733c6dbbb7: (00.042446) Error (criu/page-xfer.c:752): page-xfer: Unable to splice data: No space left on device; the whole log is /var/lib/kernel-swap-log/criu-default_memory-8bb6bbbb-29d5h-d1efe5a1cfaa.log\nsave pod default/podinfo-67ffbb5f6b-smnkf, container \"\" 742a898fe568c2a3d37f6a4b28c5f13e940c21b198982973aaccb8a76678f1df: (00.050104) Error (criu/bfd.c:148): bfd: Error flushing image: No space left on device; the whole log is /var/lib/kernel-swap-log/criu-default_podinfo-67ffbb5f6b-smnkf-742a898fe568.log\nsave pod default/memory-8bb6bbbb-29d5h, container \"holder\" d72cb4dd0eb88548f668c2485c8080dd27a7252344e7058541a365859843ad06: (00.119050) Error (criu/page-xfer.c:752): page-xfer: Unable to splice data: No space left on device; its log could not be kept: write /var/lib/kernel-swap-log/criu-default_memory-8bb6bbbb-29d5h-d72cb4dd0eb8.log: no space left on device"
+  },
+  "killed": 1
+}
