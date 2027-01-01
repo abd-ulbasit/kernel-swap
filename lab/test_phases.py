@@ -8,7 +8,7 @@ SERIAL = """99.000 @@ probe write_mbs 900 read_mbs 1800 hash_mbs 1500
 101.300 @@ sync-end img_kb 10240
 101.310 @@ kexec-now
 105.000 [    1.0] noise
-106.300 @@ back-start uptime 4.00 kernel 7.3.11 cpus 4
+106.300 @@ back-start uptime 4.00 kernel 7.3.11-300.fc45 cpus 4
 106.400 @@ net-up
 107.400 @@ restore-ok
 107.500 @@ released
@@ -36,6 +36,11 @@ class T(unittest.TestCase):
         r = self.row(); self.assertEqual(r["result"], "ok"); self.assertEqual(r["pause_s"], "7.58")
         self.assertEqual((r["save_s"], r["sync_s"], r["jump_s"], r["boot_s"], r["net_wait_s"], r["restore_s"], r["reconnect_s"], r["image_mib"]), ("1.0", "0.2", "1.0", "4.0", "0.1", "1.0", "0.2", "10"))
         self.assertEqual((r["read_before_s"], r["read_after_s"], r["kernels"]), ("0.1", "0.2", "7.2.11>7.3.11"))
+    def test_files_of_two_runs(self):
+        "each file is good, but they do not belong together"
+        for name, gap in (("long before", [-500.0, -492.4]), ("just before", [95.0, 107.7]), ("ends before the program runs", [100.12, 106.9]), ("never ends", [100.12, 198.0]), ("after it", [107.6, 115.0])):
+            with self.subTest(name): self.bad("the pause does not fit the swap", client=client(gaps=[gap]))
+        self.assertEqual(self.row(client=client(gaps=[[100.12, 197.4]]))["result"], "ok"); self.bad("came back in kernel 7.3.11-300.fc45, the client saw 5.4.0-evil", client=client(last_kernel="5.4.0-evil"))
     def test_never_mixes_two_table_layouts(self):
         with tempfile.TemporaryDirectory() as d:
             with open(d + "/o.csv", "w") as h: h.write("run,arch\nx,y\n")

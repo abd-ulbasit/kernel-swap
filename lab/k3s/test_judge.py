@@ -17,10 +17,14 @@ GOOD = dict(before=dict(kernel="7.2.11-300.fc45.x86_64", boot="b1", rules=["10.4
             marks=dict(trigger=1008.0, ready=1025.0, to="7.3.11-300.fc45.x86_64", cpus="0-3", verify=dict(result="ok", changes=[])),
             left=dict(images=0, hold=0, criu_tables=0, paused=0, failed_units=[], plan=[], id="kernelswap.id=ab"))
 class T(unittest.TestCase):
-    def run_it(self, way="swap", drop=(), raw={}, **change):
+    def run_it(self, way="swap", drop=(), raw={}, name="x86_64-swap-1", new=False, **change):
         d = copy.deepcopy(GOOD)
+        if new:       # a run of today: every file carries the number of the run
+            d["clients"]["start"] += judge.SINCE; d["marks"]["trigger"] += judge.SINCE; d["marks"]["ready"] += judge.SINCE
+            for f in d.values(): f["run"] = "r1"
         for k, f in change.items(): f(d[k])
         with tempfile.TemporaryDirectory() as t:
+            t += "/" + name; os.mkdir(t)
             for k, v in d.items():
                 if k not in drop:
                     with open(f"{t}/{k}.json", "w", encoding="latin1") as h: h.write(raw[k]) if k in raw else json.dump(v, h)
@@ -69,6 +73,38 @@ class T(unittest.TestCase):
         for k, v in dict(images=3, hold=1, criu_tables=2, paused=1, failed_units=["k3s.service"], plan=["used"]).items():
             with self.subTest(k): self.bad("left behind: " + k, **self.killed(left=lambda l: l.update({k: v})))
         self.assertIn("no left", self.run_it(drop=("left",), **self.killed())["result"]); self.assertEqual(self.run_it(drop=("left",))["result"], "ok")
+    def test_all_files_are_from_one_run(self):
+        self.assertEqual(self.run_it(new=True)["result"], "ok"); marks = lambda v: dict(marks=lambda m: m.update(run=v))
+        for f in ("before", "after", "clients", "left"):
+            with self.subTest(f): self.bad(f"{f} is from run r2", new=True, **{f: lambda x: x.update(run="r2")}); self.bad(f"{f} is from run None", new=True, **{f: lambda x: x.pop("run")})
+        self.bad("is from run r1, marks from None", new=True, **marks(None)); self.bad("marks from r2", new=True, **marks("r2"))
+        nothing = {f: (lambda x: x.update(run="")) for f in ("before", "after", "clients", "left", "marks")}; self.bad("before is from run ", new=True, **nothing)
+        self.bad("after is from run None", marks=lambda m: m.update(run="r1"))         # a number in an older run counts too
+    def test_a_swap_of_today_cannot_lack_what_it_left_behind(self):
+        "a script that forgets to ask would look like a run from before it was asked"
+        self.assertEqual(self.run_it(new=True, drop=("left",))["result"], "no left"); self.assertEqual(self.run_it(drop=("left",))["result"], "ok")
+        self.assertEqual(self.run_it("reboot", new=True, drop=("left",), after=renew)["result"].count("no left"), 0)
+        self.bad("left behind: images", new=True, left=lambda l: l.update(images=3))
+    def test_one_long_refusal_of_new_clients(self):
+        def late(until):
+            def c(c):
+                for n in c["new"].values(): n["changes"] = [[.2, True], [8.1, False], [until, True]]
+                c["seconds"] = 400
+                for h in c["held"].values(): h["last_at"] = 400
+            return c
+        self.assertEqual(self.run_it(clients=late(98.1))["outage_s"], 90.0); self.assertEqual(self.run_it(clients=late(98.1))["result"], "ok")
+        self.bad("new clients were refused for 90.1 s", clients=late(98.2)); self.bad("new clients were refused", **self.killed(clients=late(128)))
+        self.assertEqual(self.run_it("reboot", after=renew, clients=late(128))["result"], "ok")                 # a reboot may take as long as it takes
+    def test_a_short_failure_long_after_a_reboot(self):
+        def again(c):
+            for n in c["new"].values(): n["changes"] = [[.2, True], [8.1, False], [20.0, True], [60, False], [61.2, True]]
+        r = self.run_it("reboot", after=renew, clients=again); self.assertEqual((r["result"], r["outage_s"]), ("ok", 11.9))       # the longest one, and not all the good time between them
+        self.bad("valkey: new connections stopped 2 times", clients=again); self.assertEqual(self.run_it(clients=again)["outage_s"], 11.9)
+    def test_how_long_an_outage_is(self): self.assertEqual(judge.outages([[1, True], [2, False], [3, False], [7, True], [8, False], [9, True], [10, False]]), [5, 1])
+    def test_a_full_disk_after_the_save(self):
+        said = lambda at: dict(When="2", Outcome=f"failed before the jump: {at}"); room = "seal: the disk of /var/lib/kernel-swap has 9 MB free, and the way back needs 258 MB"; seal = "x86_64-full-seal-1"
+        self.assertEqual(self.run_it(name=seal, **self.failed(said=said(room)))["result"], "ok"); self.bad("does not report", name=seal, **self.failed(said=said("save: no space")))
+        self.bad("does not report", name="x86_64-full-facts-1", **self.failed(said=said(room))); self.bad("does not report", name=seal, **self.failed(said=said("seal: cannot write"))); self.bad("does not report", name=seal, **self.failed(said=dict(When="2", Outcome="ok")))
     def test_missing_file(self):
         for f in ("before", "after", "clients", "marks"):
             with self.subTest(f): self.assertIn("no " + f, self.run_it(drop=(f,))["result"])
@@ -122,7 +158,7 @@ class T(unittest.TestCase):
             with self.subTest(log): self.bad("log lines", after=lambda f: f.update(log=log))
     def test_dns_and_web(self):
         for k in ("before", "after"):
-            with self.subTest(k): self.bad(k + ": coredns", **{k: lambda f: f.update(dns="TimeoutError")}); self.bad("traefik 000", **{k: lambda f: f.update(web="000")})
+            with self.subTest(k): self.bad(k + ": coredns", **{k: lambda f: f.update(dns="TimeoutError")}); self.bad("traefik 000", **{k: lambda f: f.update(web="000")}); self.bad("traefik 502", **{k: lambda f: f.update(web="502")})
     def test_tool_must_agree(self): self.bad("the tool itself says", marks=lambda m: m.update(verify=dict(result="1 change"))); self.bad("the tool itself says", marks=lambda m: m.update(verify={}))
     def test_limits_of_a_held_connection(self):
         self.bad("held", clients=lambda c: c["held"]["valkey"].update(good=50, last=50)); self.bad("held", clients=lambda c: c["held"]["valkey"].update(last_at=135)); self.assertEqual(self.run_it(clients=lambda c: c["held"]["valkey"].update(good=51, last=51, last_at=135.1))["result"], "ok")

@@ -1,7 +1,7 @@
 # The power cut and its judge. One good result is built here, then damaged in one place at a time.
 import copy, json, os, random, subprocess, sys, tempfile, threading, time, unittest
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-import cutjudge
+import cutjudge, judge
 from judge import WANT
 def pods(tag): return [dict(ns="x", name=f"{n}-{i}", ready=True, containers=[[f"containerd://{tag}{i}", 0]] + [[f"containerd://{tag}second", 0]] * (n == "memory")) for i, n in enumerate(WANT)]
 def node(tag, boot): return dict(kernel="7.3.11-300.fc45", boot=boot, cpus="0-3", pods=pods(tag), dns="10.43.0.1", web="404", rules=["10.42.0.7 iptables-nft -A FORWARD -j DROP"],
@@ -56,20 +56,27 @@ class Judge(unittest.TestCase):
         self.bad("1 containers from before the cut still run", after=lambda a: a["output"].__setitem__(3, "old4 pipe pipe"))
         self.bad("1 containers from before", after=lambda a: a["pods"][2]["containers"].__setitem__(1, ["containerd://oldsecond", 0]))   # not only the first of a pod
     def test_writer_that_stopped_by_itself(self):
+        ended = "".join(f"kernel-swap: step {x}\n" for x in ("jump", "mark-done", "delete", "close-pipes"))
         dead = lambda w: w.update(stopped="EOFError: x", at=900.0, last=900.0)
         for step in ("seal", "open", "after"):
-            with self.subTest(step): self.bad("the writer stopped by itself 100.0 s before the cut: EOFError", step, writer=dead, texts={"console-before.txt": "kernel-swap: step %s\n" % step})
+            with self.subTest(step): self.bad("the writer stopped by itself 100.0 s before the cut: EOFError", step, writer=dead, texts={"console-before.txt": "kernel-swap: step %s\n" % step if step != "after" else ended})
         for step in ("failed-seal", "killed-seal"):
             with self.subTest(step): self.good(step, writer=dead, texts={"console-before.txt": "kernel-swap: step seal\n"})
         sealed = dict(step="seal", texts={"console-before.txt": "kernel-swap: step seal\n"})
         self.good(**sealed, writer=lambda w: w.update(stopped="EOFError", at=1000.5))                # the cut itself broke its connection
         self.bad("stopped by itself", **sealed, writer=lambda w: w.update(stopped="EOFError", at=999.0))
-        console = {"console-before.txt": "kernel-swap: step delete\n"}
+        console = {"console-before.txt": ended}
         self.good("after", writer=lambda w: w.update(last=995.0), texts=console); self.bad("last commit was 5.1 s before the cut", "after", writer=lambda w: w.update(last=994.9), texts=console)
         self.good("seal", writer=lambda w: w.update(last=900.0), texts={"console-before.txt": "kernel-swap: step seal\n"})        # the pods sleep there
         self.bad("no writer.json", **sealed, drop="writer")
         old = dict(step="seal", marks=lambda m: m.pop("cpus"), drop="writer"); said = lambda t: {**sealed["texts"], "writer.txt": t}
         self.good(**old, texts=said("")); self.good(**old, texts=sealed["texts"]); self.bad("the writer stopped by itself", **old, texts=said("writer stopped at 30 EOFError\n"))
+    def test_all_files_are_from_one_run(self):
+        def new(**k):
+            d = dict(marks=lambda m: m.update(cut=judge.SINCE + 1., start=judge.SINCE + 2., ready=judge.SINCE + 52., run="r1"), writer=lambda w: w.update(last=judge.SINCE + .9, at=judge.SINCE + .9), **{f: lambda x: x.update(run="r1") for f in ("before", "after", "left")}); d.update(k); return d
+        lines = "1.0 [ 2.0] kernel-swap: step seal\n"; ok = {"console-before.txt": "run r1\n" + lines}; self.good("seal", texts=ok, **new())
+        for f in ("before", "after", "left"): self.bad(f"{f} is from run r2", "seal", texts=ok, **new(**{f: lambda x: x.update(run="r2")})); self.bad(f"{f} is from run None", "seal", texts=ok, **new(**{f: lambda x: None}))
+        self.bad("console is from run r2", "seal", texts={"console-before.txt": "run r2\n" + lines}, **new()); self.bad("console is from run None", "seal", texts={"console-before.txt": lines}, **new())
     def test_the_step_that_was_really_cut(self):
         console = lambda *steps: {"console-before.txt": "".join(f"1.0 [ 2.0] kernel-swap: step {x}\n" for x in steps)}
         swap = ("jump", "containers", "cgroups", "compare", "open", "delete", "delete")
@@ -78,7 +85,9 @@ class Judge(unittest.TestCase):
         self.bad("the swap had reached delete", "containers", texts=console(*swap))
         self.bad("the swap had reached jump", "containers", texts=console("jump"))                  # it never began
         self.bad("reached jump", "containers", texts=console("containers", "cgroups", "compare", "jump"))   # only an earlier swap came that far
-        self.good("after", texts=console(*swap, "record", "close-pipes"))
+        whole = ("jump", "compare", "open", "mark-done", "delete", "record", "close-pipes"); self.good("after", texts=console(*whole))
+        for name, steps in {"another cut": ("save",), "no end": whole[:-1], "not marked as done": ("jump", "compare", "open", "delete", "close-pipes"), "only the swap before came so far": (*whole, "jump", "compare"), "given up": (*whole[:2], "abort", *whole[2:])}.items():
+            with self.subTest(name): self.bad("the label says after, but the swap did not end", "after", texts=console(*steps))
         self.bad("no console-before.txt", "containers")
         # a program that is killed prints nothing; what the tool does after CRIU was killed does not count
         for step in ("killed-containers", "failed-containers"):

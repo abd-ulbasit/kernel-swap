@@ -2,7 +2,8 @@
 import os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 H = os.path.dirname(os.path.abspath(__file__)); S = open(H + "/phases.py").read()
-M = [('if c.get("error")', "if False"), ('for k in ("pid", "token")', 'for k in ("token",)'), ('for k in ("pid", "token")', 'for k in ("pid",)'), ('a["kernel"] == z["kernel"]', "False"), ('a["crc"] != "crc-ok" or ', ""), (' or z["crc"] != "crc-ok"', ""),
+M = [('abs(gap[0] - t("freeze-start")) < 2', "True"), ('abs(gap[0] - t("freeze-start"))', '(gap[0] - t("freeze-start"))'), ('abs(gap[0] - t("freeze-start"))', '(t("freeze-start") - gap[0])'), ('-.5 < gap[1]', '-99 < gap[1]'), (' < LATE)', ')'), ('LATE = 90', 'LATE = 89'), ('came[1] != z["kernel"]', 'False'),
+     ('if c.get("error")', "if False"), ('for k in ("pid", "token")', 'for k in ("token",)'), ('for k in ("pid", "token")', 'for k in ("pid",)'), ('a["kernel"] == z["kernel"]', "False"), ('a["crc"] != "crc-ok" or ', ""), (' or z["crc"] != "crc-ok"', ""),
      ('z["cpus"] != cpus', "False"), ('!= c["count"] - 1', '< c["count"] - 1'), ('!= c["count"] - 1', '> c["count"] - 1'), ("if late:", "if False:"), ("if gap is None", "if False"), ("!= 1: bad.append(f\"step", "< 1: bad.append(f\"step"), ("!= 1: bad.append(f\"step", "> 1: bad.append(f\"step"),
      ('("ABORT", "RESTORE-FAIL")', '("ABORT",)'), ('("ABORT", "RESTORE-FAIL")', '("RESTORE-FAIL",)'), ('mode != "luo" and', ""), ("int(mb) <= img <=", "img <="), ("<= int(mb) * 1.05 + 60", ""), ("key=lambda g: g[1] - g[0]", "key=lambda g: g[0] - g[1]"), ('if not c: bad.append', 'if False: bad.append'),
      ('d(t("freeze-start"), t("dump-end"))', 'd(t("freeze-start"), t("sync-end"))'), ('d(t("sync-end"), ks)', 'd(t("dump-end"), ks)'), ('d(ks, t("back-start"))', 'd(ks, t("net-up"))'), ('d(t("back-start"), t("net-up"))', 'd(ks, t("net-up"))'),

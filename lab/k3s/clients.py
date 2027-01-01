@@ -118,4 +118,4 @@ def main(host, flag, limit):
     end = now()                                                    # before the wait: one client that hangs must not make the others look old
     for t in ts: t.join(max(0, LAST - (now() - end)))
     return dict(start=round(T0, 3), seconds=end, held=held, new=new, stalls=stalls)
-if __name__ == "__main__": print(json.dumps(main(sys.argv[1], sys.argv[2], float(sys.argv[3]))))
+if __name__ == "__main__": print(json.dumps({**main(sys.argv[1], sys.argv[2], float(sys.argv[3])), "run": os.environ.get("RUN_ID")}))

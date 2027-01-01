@@ -1,7 +1,7 @@
 # Decides if a run on the k3s node was good, and adds one row to a table. "The pod is Running" is not enough:
 # same pod, same container, no added restart, same address, same firewall rules inside the pods, and a client whose one connection went on in the same process without a hole.
 # killed: the tool was killed before the jump, so the same kernel must go on with the same pods, and nothing of the swap may be left. Killed early, it has not paused a pod yet, so the count of kills is the proof and not a gap.
-# failed: one pod could not be saved. The same as killed, but the pods may be awake again before a client notices, so the proof is the report of the tool and not a gap.
+# failed: one pod could not be saved, or the disk was full after it. The same as killed, but the pods may be awake again before a client notices, so the proof is the report of the tool and not a gap.
 # usage: judge.py <raw folder> <run name> <way: swap|killed|failed|reboot|kexec> <table.csv>
 import csv, json, os, sys
 WANT = ("coredns", "local-path-provisioner", "memory", "metrics-server", "podinfo", "postgres", "svclb-traefik", "traefik", "valkey")   # fixed here, so a lost pod cannot leave the list
@@ -9,10 +9,22 @@ APPS = ("memory", "podinfo", "valkey", "postgres"); HELD = (*APPS, "push"); LONG
 SLOWEST = 600    # s until all pods are ready again, at most. The slowest run that was ever good is far below it
 WATCHED = 115    # s the client must go on after "ready". A pod that came back broken is restarted only after half a minute or more, and run.sh waits 120 s
 COLS = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
+SINCE = 1798779600    # 1 January 2027, 05:00 UTC. From then on every file of a run carries the number of the run, and none may be missing. The time tells old from new: a field that a script forgot would make a new run look old
 def kind(name): return next((w for w in WANT if name.startswith(w + "-")), name)   # no name in WANT is the start of another
 def left_behind(l): return [f"left behind: {k} {l[k]}" for k in ("images", "hold", "criu_tables", "paused", "failed_units", "plan") if l[k]]
 ids = lambda f: sorted(c[0].split("//")[-1] for p in f["pods"] for c in p["containers"])
 running = lambda f: sorted(o.split()[0] for o in f["output"])     # facts.sh asks the machine itself, not Kubernetes
+def one_run(began, run, **files):
+    "Do all files come from one run? Those of another run on the same node look just as good."
+    if began < SINCE and run is None: return []
+    return [f"{k} is from run {v}, marks from {run}" for k, v in files.items() if not v or v != run]
+def outages(changes):
+    "how long each one lasted, from the first failed attempt to the next that worked"
+    out, down = [], None
+    for at, works in changes:
+        if not works: down = at if down is None else down
+        elif down is not None: out.append(at - down); down = None
+    return out
 def machine(b, a, cpus):
     "What the node itself has to show before and after, whatever happened in between. A run that did not note the machine's CPUs passes None."
     why = []
@@ -34,17 +46,18 @@ def judge(folder, way):
     return guarded(lambda: look(folder, way), way=way)
 def look(folder, way):
     d, why = {}, []; stays = way in ("killed", "failed")      # in the old kernel
-    new_swap = way == "swap" and os.path.exists(f"{folder}/left.json")      # swaps from before it was looked at have no such file
-    for k in ("before", "after", "clients", "marks") + (("left",) if stays or new_swap else ()):
+    for k in ("before", "after", "clients", "marks", "left"):
+        if k == "left" and way in ("reboot", "kexec") or k == "left" and way == "swap" and d["marks"]["trigger"] < SINCE and not os.path.exists(f"{folder}/left.json"): continue      # swaps from before it was looked at have no such file
         try:
             with open(f"{folder}/{k}.json") as h: d[k] = json.load(h)
         except (OSError, ValueError): return dict(way=way, result=f"no {k}")
     b, a, c, m = d["before"], d["after"], d["clients"], d["marks"]; t = m["trigger"] - c["start"]
+    why += one_run(m["trigger"], m.get("run"), **{k: v.get("run") for k, v in d.items() if k != "marks"})
     if sorted(kind(p["name"]) for p in b["pods"]) != sorted(WANT) or not all(p["ready"] for p in b["pods"]): why.append("not the expected pods before")
     keeps = way == "swap" or stays          # the pods live on
     if way == "failed":
-        said = m.get("said") or {}
-        if said.get("When") in (None, m.get("said_before")) or not said.get("Outcome", "").startswith("failed before the jump: save:"): why.append(f"the tool does not report a failed save: {str(said)[:200]}")
+        said = m.get("said") or {}; where = "seal: the disk of " if "-full-seal-" in os.path.basename(folder) else "save:"      # the name of the run says what was broken, and the tool has to say the same
+        if said.get("When") in (None, m.get("said_before")) or not said.get("Outcome", "").startswith("failed before the jump: " + where): why.append(f"the tool does not report a failed save: {str(said)[:200]}")
     stayed_up = way == "failed" or stays and "killed" in m      # no client had to notice
     if stays:
         if m.get("killed", 1) != 1: why.append(f"{m['killed']} programs were killed, not one")       # older runs did not count
@@ -86,8 +99,10 @@ def look(folder, way):
         if early and not early[-1][1] and early[-1][0] > t - 10: ch = early[-1:] + ch
         if stayed_up and not ch and every and every[-1][1]: continue
         if not ch or not ch[-1][1] or ch[0][1]: why.append(f"{x}: new connections {ch[-3:]}"); continue
-        if (n := sum(not s[1] for s in ch)) > 1: why.append(f"{x}: new connections stopped {n} times")
-        if c["new"][x].get("failed_from") == "start": outs.append(ch[-1][0] - ch[0][0])      # older clients noted the end of the first failure, up to 10 s too late: no number then
+        stops = outages(ch)
+        if keeps and len(stops) > 1: why.append(f"{x}: new connections stopped {len(stops)} times")
+        if keeps and max(stops) > LONGEST: why.append(f"{x}: new clients were refused for {round(max(stops), 1)} s")
+        if c["new"][x].get("failed_from") == "start": outs.append(max(stops))      # older clients noted the end of the first failure, up to 10 s too late: no number then
     return dict(way=way, result="; ".join(why) or "ok", kernels=f"{b['kernel'].split('-')[0]}>{a['kernel'].split('-')[0]}", cpus=a["cpus"], pods_same=same, held_same=len(held),
                 longest_wait_s=max(waits) if waits else "", outage_s=round(max(outs), 1) if outs else "", ready_s=round(m["ready"] - m["trigger"], 1))
 if __name__ == "__main__":

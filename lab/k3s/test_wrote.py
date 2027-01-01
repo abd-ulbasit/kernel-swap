@@ -80,7 +80,7 @@ class Cut(unittest.TestCase):
         with open(o + "/marks.json") as h: return json.load(h)
     def test_wrote(self):
         r, d, o = self.done["good"]; m = self.marks(o)
-        self.assertEqual((r.returncode, m["wrote"], m["cpus"]), (0, dict(paused=40, at_cut=90, images=12), "0-3"), r.stdout + r.stderr)
+        self.assertEqual((r.returncode, m["wrote"], m["cpus"]), (0, dict(paused=40, at_cut=90, images=12), "0-3"), r.stdout + r.stderr); self.assertGreater(m["ready"] - m["start"], .5)      # the pretend machine needs a second
         self.assertTrue(o.endswith("aarch64-wrote-mark-done-1.5-1"), o)
         with open(d + "/calls") as h: self.assertIn("kill9.sh boot mark-done 20 pause", h.read())
     def test_wrote_proves_nothing(self):

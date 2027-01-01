@@ -7,9 +7,9 @@ x86_64-kexec-2,kexec,ok,7.3.11>7.2.11,0-3,0,0,,,43.1,earlier
 x86_64-kexec-3,kexec,ok,7.2.11>7.3.11,0-3,0,0,,,43.7,earlier
 x86_64-swap-1,swap,"entered by hand: the output of podinfo and postgres went to /dev/null from here on. The next run, x86_64-busy-1, found it",7.2.11>7.3.11,0-3,9,4,15.558,,22.9,earlier
 x86_64-busy-1,swap,"same boot; same kernel; kernel 7.3.11-300.fc45.x86_64, wanted 7.2.11-300.fc45.x86_64; the tool itself says: {'result': 'the last swap did not end in mark-done: failed before the jump: save: save the pods into /var/lib/kernel-swap: save pod default/podinfo-67ffbb5f6b-n8874, container ""podinfo"" 71930f96cabe29",7.3.11>7.3.11,0-3,9,4,3.328,,558.9,earlier
-aarch64-swap-1,swap,"log lines [first, last, how many] [1, 67, 67] became [1, 275, 269]; push: slow 9 more times; memory checksum not read before and after; held connections ['push']; memory: new connections stopped 3 times; valkey: new connections stopped 2 times; postgres: new connections stopped 2 times",7.2.11>7.3.11,0-3,9,1,2.108,,177.9,earlier
+aarch64-swap-1,swap,"log lines [first, last, how many] [1, 67, 67] became [1, 275, 269]; push: slow 9 more times; memory checksum not read before and after; held connections ['push']; memory: new connections stopped 3 times; memory: new clients were refused for 106.2 s; podinfo: new clients were refused for 106.5 s; valkey: new connections stopped 2 times; valkey: new clients were refused for 106.3 s; postgres: new connections stopped 2 times; postgres: new clients were refused for 106.6 s",7.2.11>7.3.11,0-3,9,1,2.108,,177.9,earlier
 aarch64-swap-2,swap,"not the expected pods before; log lines [first, last, how many] [1, 633, 621] became [1, 191, 191]",7.2.11>7.3.11,0-3,9,5,51.26,,62.7,earlier
-aarch64-busy-1,swap,memory: waited 102.015 s; podinfo: waited 102.549 s; valkey: waited 103.544 s; postgres: waited 102.551 s; push: waited 101.111 s,7.3.11>7.2.11,0-3,9,5,103.544,,143.2,earlier
+aarch64-busy-1,swap,memory: waited 102.015 s; podinfo: waited 102.549 s; valkey: waited 103.544 s; postgres: waited 102.551 s; push: waited 101.111 s; memory: new clients were refused for 97.4 s; podinfo: new clients were refused for 97.5 s; valkey: new clients were refused for 97.4 s; postgres: new clients were refused for 97.7 s,7.3.11>7.2.11,0-3,9,5,103.544,,143.2,earlier
 aarch64-swap-3,swap,ok,7.2.11>7.3.11,0-3,9,5,51.313,,49.0,earlier
 x86_64-swap-2,swap,ok,7.2.11>7.3.11,0-3,9,5,19.058,,26.0,earlier
 x86_64-busy-2,swap,ok,7.3.11>7.2.11,0-3,9,5,47.074,,56.0,earlier
@@ -104,7 +104,7 @@ x86_64-busy-9,swap,ok,7.3.11>7.2.11,0-3,9,5,20.08,18.0,24.4,8a129e0
 x86_64-kill-save-2,killed,ok,7.2.11>7.2.11,0-3,9,5,3.471,2.4,10.4,8a129e0
 x86_64-kill-hold-2,killed,"-1 programs were killed, not one; another boot",7.2.11>7.3.11,0-3,9,5,16.059,13.2,470.6,8a129e0
 x86_64-kill-stop-k3s-2,killed,ok,7.3.11>7.3.11,0-3,9,5,,,8.6,8a129e0
-x86_64-fail-save-1,failed,"log lines [first, last, how many] [1, 1503, 1503] became [1, 118, 118]; pods unchanged 8 of 9, now 9; memory: new connections stopped 2 times",7.3.11>7.3.11,0-3,8,5,,13.3,6.8,8a129e0
+x86_64-fail-save-1,failed,"log lines [first, last, how many] [1, 1503, 1503] became [1, 118, 118]; pods unchanged 8 of 9, now 9; memory: new connections stopped 2 times",7.3.11>7.3.11,0-3,8,5,,7.0,6.8,8a129e0
 x86_64-swap-51,swap,ok,7.2.11>7.3.11,0-3,9,5,19.629,18.0,25.1,8a129e0
 x86_64-swap-52,swap,ok,7.2.11>7.3.11,0-3,9,5,19.527,16.9,25.5,8a129e0
 x86_64-swap-53,swap,ok,7.2.11>7.3.11,0-3,9,5,19.986,18.0,26.1,8a129e0
@@ -123,7 +123,7 @@ aarch64-swap-18,swap,ok,7.2.11>7.3.11,0-3,9,5,25.639,22.1,35.1,c982184
 aarch64-full-save-1,failed,"0 programs were killed, not one",7.3.11>7.3.11,0-3,9,5,1.778,2.2,14.2,c982184
 aarch64-full-save-2,failed,"the tool does not report a failed save: {'When': '2027-01-01T02:21:30.725546212Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; the client watched only 64.2 s after the pods were ready",7.3.11>7.2.11,0-3,9,5,25.617,19.9,526.5,c982184
 aarch64-kill-hold-1,killed,ok,7.2.11>7.2.11,0-3,9,5,3.235,2.3,14.1,c982184
-x86_64-reboot-10,reboot,valkey: new connections stopped 2 times,7.2.11>7.2.11,0-3,0,0,,121.8,55.5,86612a9
+x86_64-reboot-10,reboot,ok,7.2.11>7.2.11,0-3,0,0,,51.4,55.5,86612a9
 x86_64-kexec-10,kexec,ok,7.2.11>7.3.11,0-3,0,0,,42.7,43.1,86612a9
 x86_64-busy-10,swap,ok,7.3.11>7.2.11,0-3,9,5,73.943,72.1,82.3,86612a9
 x86_64-swap-54,swap,ok,7.2.11>7.3.11,0-3,9,5,20.299,18.1,25.9,86612a9

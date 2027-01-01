@@ -9,7 +9,8 @@
 set -u
 R=$(cd "$(dirname "$0")/../.." && pwd); step=$1; delay=${2:-0}; vm=$R/lab/vm.sh; H=${GUEST:?}; RAW=${RAW:-$R/results/raw-cuts}; CSV=${CSV:-$R/results/cuts.csv}; read -ra args <<< "${ARGS:?}"
 at=; case $step in wrote-nudge|wrote-mark-done) at=${step#wrote-}; [ "$delay" != 0 ] || delay=12;; wrote-*) echo "$step: only nudge or mark-done lie between open and delete" >&2; exit 2;; esac
-PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3; now() { "$PY" -c 'import time; print(time.time())'; }; facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null; }
+PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3; now() { "$PY" -c 'import time; print(time.time())'; }; run=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n'); mark() { jq -c --arg r "$run" '. + {run: $r}'; }      # in the files of this run, so that the judge can see a mix of two
+facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null | mark; }
 A=${args[0]}; i=1; while [ -e "$RAW/$A-$step-$delay-$i" ]; do i=$((i+1)); done; O=$RAW/$A-$step-$delay-$i; mkdir -p "$O"
 # The run before may have just ended, and some pods call themselves ready only after half a minute. Not being calm after 3 minutes is for the judge to say.
 $vm ssh 'for _ in $(seq 1 90); do bash /root/facts.sh | jq -e "all(.pods[]; .ready)" > /dev/null && break; sleep 2; done'
@@ -27,7 +28,7 @@ if [ -n "$at" ]; then
   until grep -qs watching "$O/watch.jump" && grep -qs watching "$O/watch.$at"; do sleep .05; done
 fi
 "$PY" -I "$R/lab/k3s/watch.py" "$R/vm/serial.log" "$pid" "$word" "$later" 240 > "$O/cut.txt" 2> "$O/watch.err" & w=$!; until grep -q watching "$O/watch.err"; do sleep .05; done
-$vm ssh "nohup kernel-swap swap --to $K >/root/swap.out 2>&1 </dev/null &"; wait $w; cut=$(cat "$O/cut.txt"); cp "$R/vm/serial.log" "$O/console-before.txt"
+$vm ssh "nohup kernel-swap swap --to $K >/root/swap.out 2>&1 </dev/null &"; wait $w; cut=$(cat "$O/cut.txt"); { echo "run $run"; cat "$R/vm/serial.log"; } > "$O/console-before.txt"
 kill $writer 2>/dev/null; wait       # what it noted is whole at any moment, so it can be stopped at any moment
 if [ -n "$cut" ] && [ -z "$kill" ]; then $vm stop > /dev/null 2>&1; start=$(now); $vm start "${args[@]}" > "$O/start.txt" 2>&1; else start=$(now); fi
 old=$(jq -r .boot "$O/before.json"); ids=$(jq -c '[.pods[].containers[][0]]' "$O/before.json")
@@ -36,7 +37,7 @@ for n in $(seq 1 240); do sleep 1; facts > "$O/after.json" || continue      # an
 ready=$(now); more=
 count() { local n; n=$(tr -d ' \n' < "$1" 2> /dev/null); case $n in ''|*[!0-9]*) echo null;; *) echo "$n";; esac; }      # a number, or null
 [ -z "$at" ] || more=", \"wrote\": {\"paused\": $(count "$O/paused.txt"), \"at_cut\": $(count "$O/confirmed.json"), \"images\": $(count "$O/images.txt")}"
-echo "{\"cut\": ${cut:-null}, \"start\": $start, \"ready\": $ready, \"stays\": $stays, \"cpus\": \"0-$((${args[1]:?} - 1))\"$more}" > "$O/marks.json"
-$vm ssh 'bash /root/left.sh' > "$O/left.json" 2> "$O/left.err"; "$PY" -I "$R/lab/k3s/commits.py" check "$H" "$O/confirmed.json" "$O/db.json" > "$O/db.txt" 2>&1
+echo "{\"cut\": ${cut:-null}, \"start\": $start, \"ready\": $ready, \"stays\": $stays, \"cpus\": \"0-$((${args[1]:?} - 1))\"$more}" | mark > "$O/marks.json"
+$vm ssh 'bash /root/left.sh' 2> "$O/left.err" | mark > "$O/left.json"; "$PY" -I "$R/lab/k3s/commits.py" check "$H" "$O/confirmed.json" "$O/db.json" > "$O/db.txt" 2>&1
 $vm ssh 'cat /var/lib/kernel-swap-log/log.txt | tail -80; journalctl -b --no-pager -o short-monotonic -u kernel-swap-boot -u kernel-swap-hold | tail -40' > "$O/guest.txt" 2>&1; echo "run ${GITHUB_RUN_ID:-local}" > "$O/host.txt"
 "$PY" -I "$R/lab/k3s/cutjudge.py" "$O" "$(basename "$O")" "$step" "$delay" "$CSV"

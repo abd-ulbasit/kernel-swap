@@ -9,7 +9,8 @@ set -u
 R=$(cd "$(dirname "$0")/../.." && pwd); way=$1; vm=$R/lab/vm.sh; H=${GUEST:?}; RAW=${RAW:-$R/results/raw-k3s}; CSV=${CSV:-$R/results/k3s.csv}
 PY=/opt/homebrew/bin/python3; [ -x "$PY" ] || PY=python3
 A=$($vm ssh uname -m); i=1; name=${way//:/-}; while [ -e "$RAW/$A-$name-$i" ]; do i=$((i+1)); done; O=$RAW/$A-$name-$i; mkdir -p "$O"; now() { "$PY" -c 'import time; print(time.time())'; }
-facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null; }
+export RUN_ID; RUN_ID=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n'); mark() { jq -c --arg r "$RUN_ID" '. + {run: $r}'; }      # in every file of this run, so that the judge can see a mix of two
+facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null | mark; }
 as=; row() { touch "$O/stop"; wait; uptime | grep -o 'load average.*' > "$O/host.txt"; echo "run ${GITHUB_RUN_ID:-local}" >> "$O/host.txt"; rm -f "$O/stop"
   $vm ssh 'journalctl -b -o short-monotonic --no-pager -u k3s | tail -60; ls /var/lib/kernel-swap 2>/dev/null; cat /var/lib/kernel-swap-log/log.txt 2>/dev/null' > "$O/guest.txt" 2>&1
   $vm ssh 'rm -rf /var/lib/kill9-full'      # a tool that jumps with a full disk leaves it full
@@ -18,7 +19,7 @@ as=; row() { touch "$O/stop"; wait; uptime | grep -o 'load average.*' > "$O/host
   exit $code; }
 # The run before may have just ended, and some pods call themselves ready only after half a minute. Not being calm after 3 minutes is for the judge to say.
 $vm ssh 'for _ in $(seq 1 90); do bash /root/facts.sh | jq -e "all(.pods[]; .ready)" > /dev/null && break; sleep 2; done'
-facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/clients.py" "$H" "$O/stop" 600 > "$O/clients.json" 2> "$O/clients.err" & sleep 8
+facts > "$O/before.json"; "$PY" -I "$R/lab/k3s/clients.py" "$H" "$O/stop" 600 > "$O/clients.json" 2> "$O/clients.err" & sleep "${WARM:-8}"
 K=$($vm ssh 'case $(uname -r) in 7.2.*) ls /lib/modules | grep ^7.3;; *) ls /lib/modules | grep ^7.2;; esac' | head -1)
 load="kexec -s -l /boot/vmlinuz-$K --initrd=/boot/initramfs-$K.img --command-line=\"\$(sed 's/BOOT_IMAGE=[^ ]* //' /proc/cmdline)\""
 who=; case $way in kill:*) who=kernel-swap;; fail:*) who=criu; as=failed;; full:*) who=full; as=failed;; esac
@@ -40,6 +41,6 @@ for n in $(seq 1 300); do sleep 1; facts > "$O/now.json" || continue
   jq -e --arg b "$old" --argjson ids "$ids" --arg w "$way" '(.boot != $b) == ($w != "killed") and (.pods | length == 9 and all(.ready)) and ($w == "swap" or $w == "killed" or ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length))' "$O/now.json" >/dev/null && break; done
 ready=$(now); rm -f "$O/now.json"; sleep "${SETTLE:-120}"; facts > "$O/after.json"
 [ "$way" = swap ] && verify=$($vm ssh 'kernel-swap verify --json' 2>/dev/null | tail -1); jq -e . <<< "$verify" >/dev/null 2>&1 || verify='{"result": "no answer"}'
-case $way in swap|killed) $vm ssh 'bash /root/left.sh' > "$O/left.json" 2>/dev/null;; esac     # a swap too: images that stay behind hold the pods' memory
+case $way in swap|killed) $vm ssh 'bash /root/left.sh' 2>/dev/null | mark > "$O/left.json";; esac     # a swap too: images that stay behind hold the pods' memory
 [ "$way" = killed ] && { said=$(report); killed=$(($(kills) - before)); }
-jq -n --argjson t "$trigger" --argjson r "$ready" --arg to "$K" --arg c "0-$((${CPUS:-4} - 1))" --argjson v "$verify" --argjson was "$was" --argjson said "$said" --argjson k "$killed" '{trigger: $t, ready: $r, to: $to, cpus: $c, verify: $v, said_before: ($was.When?), said: $said, killed: $k}' > "$O/marks.json"; row
+jq -n --argjson t "$trigger" --argjson r "$ready" --arg to "$K" --arg c "0-$((${CPUS:-4} - 1))" --argjson v "$verify" --argjson was "$was" --argjson said "$said" --argjson k "$killed" '{trigger: $t, ready: $r, to: $to, cpus: $c, verify: $v, said_before: ($was.When?), said: $said, killed: $k}' | mark > "$O/marks.json"; row

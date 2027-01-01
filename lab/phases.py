@@ -36,6 +36,11 @@ elif c:
 for k in STEPS:
     if len(marks.get(k, [])) != 1: bad.append(f"step {k} seen {len(marks.get(k, []))} times")
 bad += [k + " " + note(k) for k in marks if k in ("ABORT", "RESTORE-FAIL")]
+# The files of two runs look good, each by itself. So they have to fit: the pause begins when the program is frozen, and ends at most LATE seconds after it was let go.
+LATE = 90
+if gap and t("freeze-start") and t("released") and not (abs(gap[0] - t("freeze-start")) < 2 and -.5 < gap[1] - t("released") < LATE): bad.append("the pause does not fit the swap")
+came = re.search(r"kernel (\S+)", note("back-start"))
+if z and came and came[1] != z["kernel"]: bad.append(f"came back in kernel {came[1]}, the client saw {z['kernel']}")
 up = re.search(r"uptime ([\d.]+)", note("back-start")); ks = t("back-start") - float(up[1]) if up else None
 sz = re.search(r"img_kb (\d+)", note("sync-end")); img = int(sz[1]) // 1024 if sz else ""
 if img != "" and mode != "luo" and not int(mb) <= img <= int(mb) * 1.05 + 60: bad.append(f"image is {img} MiB")

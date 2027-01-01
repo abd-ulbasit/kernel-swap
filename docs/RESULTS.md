@@ -88,7 +88,7 @@ Written by [lab/table.py](../lab/table.py) from [k3s.csv](../results/k3s.csv), j
 
 - *aarch64* is a Mac that was busy with other work. It shows that it works, not how fast.
 - The reboots, the kexecs and swaps 42 to 44 took turns on one machine. Those three swaps refused new clients for 13.2, 13.2 and 14.4 s.
-- *While eight programs write*: of the 74.5 s in run 7, 59 s passed between the end of the save and the jump ([log](../results/raw-k3s/x86_64-busy-7/guest.txt), from `seal` to `jump`). The tool writes everything out before the jump, and the eight programs kept adding to it while the pods stood still.
+- *While eight programs write*: of the 74.5 s in run 7, 59 s passed between the end of the save and the jump ([log](../results/raw-k3s/x86_64-busy-7/guest.txt), from `seal` to `jump`). In `seal` the tool reads each image once more and waits until it is safe on the disk, and the eight programs kept the same disk busy.
 - *Tool killed before the jump*: the lab starts k3s again right after the kill, as a person would. The numbers hold only for that.
 
 ### The power goes in the middle
@@ -171,7 +171,7 @@ The 12 x86 swaps of `c982184`, [run 53074301427](https://github.com/abd-ulbasit/
 | `c982184` | aarch64 | **swap** | 1 of 1 | 9 of 9 | 5 of 5 | 22.1 | 25.6 | 35.1 |
 | `c982184` | aarch64 | tool killed with `kill -9` before the jump | 1 of 1 | 9 of 9 | 5 of 5 | 2.3 | 3.2 | 14.1 |
 | `c982184` | aarch64 | one pod cannot be saved: the disk is full | 0 of 2 |  |  |  |  |  |
-| `86612a9` | x86_64 | normal reboot | 0 of 1 |  |  |  |  |  |
+| `86612a9` | x86_64 | normal reboot | 1 of 1 | 0 of 9 | 0 of 5 | 51.4 |  | 55.5 |
 | `86612a9` | x86_64 | `kexec`, nothing saved | 1 of 1 | 0 of 9 | 0 of 5 | 42.7 |  | 43.1 |
 | `86612a9` | x86_64 | **swap** | 1 of 1 | 9 of 9 | 5 of 5 | 18.1 | 20.3 | 25.9 |
 | `86612a9` | x86_64 | swap while eight programs write to the disk | 1 of 1 | 9 of 9 | 5 of 5 | 72.1 | 73.9 | 82.3 |
@@ -255,9 +255,9 @@ One fault of the older build could not be shown this way. It brought the semapho
 |---|---|
 | [x86_64-swap-1](../results/raw-k3s/x86_64-swap-1) | entered by hand: the output of podinfo and postgres went to /dev/null from here on. The next run, x86_64-busy-1, found it |
 | [x86_64-busy-1](../results/raw-k3s/x86_64-busy-1) | same boot; same kernel; kernel 7.3.11-300.fc45.x86_64, wanted 7.2.11-300.fc45.x86_64; the tool itself says: {'result': 'the last swap did not end in mark-done: failed before the jump: save: save the pods into /var/lib/kernel-swap: save pod default/podinfo-67ffbb5f6b-n8874, container "podinfo" 71930f |
-| [aarch64-swap-1](../results/raw-k3s/aarch64-swap-1) | log lines [first, last, how many] [1, 67, 67] became [1, 275, 269]; push: slow 9 more times; memory checksum not read before and after; held connections ['push']; memory: new connections stopped 3 times; valkey: new connections stopped 2 times; postgres: new connections stopped 2 times |
+| [aarch64-swap-1](../results/raw-k3s/aarch64-swap-1) | log lines [first, last, how many] [1, 67, 67] became [1, 275, 269]; push: slow 9 more times; memory checksum not read before and after; held connections ['push']; memory: new connections stopped 3 times; memory: new clients were refused for 106.2 s; podinfo: new clients were refused for 106.5 s; val |
 | [aarch64-swap-2](../results/raw-k3s/aarch64-swap-2) | not the expected pods before; log lines [first, last, how many] [1, 633, 621] became [1, 191, 191] |
-| [aarch64-busy-1](../results/raw-k3s/aarch64-busy-1) | memory: waited 102.015 s; podinfo: waited 102.549 s; valkey: waited 103.544 s; postgres: waited 102.551 s; push: waited 101.111 s |
+| [aarch64-busy-1](../results/raw-k3s/aarch64-busy-1) | memory: waited 102.015 s; podinfo: waited 102.549 s; valkey: waited 103.544 s; postgres: waited 102.551 s; push: waited 101.111 s; memory: new clients were refused for 97.4 s; podinfo: new clients were refused for 97.5 s; valkey: new clients were refused for 97.4 s; postgres: new clients were refuse |
 | [aarch64-kill-seal-1](../results/raw-k3s/aarch64-kill-seal-1) | memory: slow 3 more times; podinfo: slow 3 more times; valkey: slow 2 more times; postgres: slow 3 more times; push: slow 5 more times; memory checksum not read before and after; valkey: new connections stopped 2 times; postgres: new connections stopped 2 times |
 | [aarch64-swap-5](../results/raw-k3s/aarch64-swap-5) | memory checksum not read before and after |
 | [aarch64-swap-6](../results/raw-k3s/aarch64-swap-6) | push: slow 1 more times; memory checksum not read before and after |
@@ -273,7 +273,6 @@ One fault of the older build could not be shown this way. It brought the semapho
 | [aarch64-swap-17](../results/raw-k3s/aarch64-swap-17) | not the expected pods before; pods unchanged 8 of 9, now 9 |
 | [aarch64-full-save-1](../results/raw-k3s/aarch64-full-save-1) | 0 programs were killed, not one |
 | [aarch64-full-save-2](../results/raw-k3s/aarch64-full-save-2) | the tool does not report a failed save: {'When': '2027-01-01T02:21:30.725546212Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; the client watched only 64.2 s after the pods were ready |
-| [x86_64-reboot-10](../results/raw-k3s/x86_64-reboot-10) | valkey: new connections stopped 2 times |
 | [x86_64-full-save-1](../results/raw-k3s/x86_64-full-save-1) | the tool does not report a failed save: {'When': '2027-01-01T03:46:37.704170506Z', 'Outcome': 'failed, the pods start again: restore, containers: pod default/memory-8bb6bbbb-7jnz4, container "holder": start container 651de81a0457f620c04d25c; -2 programs were killed, not one; another boot; firewall r |
 | [aarch64-full-seal-1](../results/raw-k3s/aarch64-full-seal-1) | the tool does not report a failed save: {'When': '2027-01-01T04:07:51.244667619Z', 'Outcome': 'ok'}; 0 programs were killed, not one; another boot; after: output of 6 running containers, and the pods have 7, not the same ones; log lines [first, last, how many] [1, 1765, 1765] became [0, 0, 0]; pods  |
 | [aarch64-swap-21](../results/raw-k3s/aarch64-swap-21) | firewall rules inside pods: 8 became 8, or changed; the tool itself says: {'result': 'the last swap did not end in mark-done: failed, 51 losses, the pods start again', 'changes': []}; pods unchanged 0 of 9, now 9; memory checksum not good before and after; held connections []; memory: new connection |
@@ -306,7 +305,7 @@ The others were the lab, or are not explained:
 - *aarch64-kill-save-2*: two connections were slow once more. Not explained.
 - *x86_64-fail-save-1* and *aarch64-fail-save-3*: the lab killed CRIU with `kill -9` while its code was inside a program, and that program died. k3s started its container again. The other eight pods went on. The README names this case.
 - *aarch64-fail-save-2*, *aarch64-full-save-1*, *x86_64-kill-hold-2*: faults of the lab. A leftover unit, a wrong count, and a kill that came too late.
-- *x86_64-reboot-10*: an ordinary reboot. Every service was back after 64.2 s at most. At 133.5 s one attempt to reach Valkey failed, and the next one 1.2 s later worked. Not explained.
+- *x86_64-reboot-10* was in this list until the judge was changed on 1 January 2027. It was an ordinary reboot, and every service was back after 64.2 s at most. At 133.5 s one attempt to reach Valkey failed, and the next one 1.2 s later worked. Not explained. A second short failure counts as a fault only where the pods should live on, and the longest single outage is now the number in the table.
 - *x86_64-iptables-0-2*: every pod was new and ready and no write was lost, but Traefik did not answer when the lab took its last look. That look came as soon as the pods were ready. The lab waits for Traefik since.
 - *x86_64-containers-2-1* and *-2-2*: cuts that came too late for their step, see [above](#the-power-goes-in-the-middle).
 - *aarch64-wrote-mark-done-12-1*: the lab stopped the tool too late, when it had begun to delete the images. Such a cut proves nothing about images that are still there. The lab now waits until the tool stands still at the right step.
