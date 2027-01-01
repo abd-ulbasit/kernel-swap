@@ -24,6 +24,7 @@ var (
 	discardPlan = plan.Discard
 	replace     = save.Replace
 	room        = save.Room
+	roomAtAll   = save.RoomAtAll
 )
 
 func (m *real) Seal(ctx context.Context, p *plan.Plan) error {

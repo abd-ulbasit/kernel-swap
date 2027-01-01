@@ -97,6 +97,9 @@ func (m *real) MachineReasons(ctx context.Context, n node.Node, kernel string) (
 	if why := plan.Real(m.dir); why != "" {
 		reasons = append(reasons, why)
 	}
+	if err := roomAtAll(m.l, n, m.dir); err != nil {
+		reasons = append(reasons, err.Error())
+	}
 	return append(reasons, m.notPrepared(ctx, binary)...), nil
 }
 

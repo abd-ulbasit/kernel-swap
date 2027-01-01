@@ -121,3 +121,20 @@ func TestNewImagesTakesOverAnEmptyFolder(t *testing.T) {
 		t.Error("took a folder with other files")
 	}
 }
+
+// Too little room was found only after the pods had been paused.
+func TestTooLittleRoomIsAReason(t *testing.T) {
+	m, _ := newReal(t)
+	pods := node.Node{Pods: []node.Pod{{Name: "a"}}}
+	defer func(old func(node.Layout, node.Node, string) error) { roomAtAll = old }(roomAtAll)
+	roomAtAll = func(l node.Layout, n node.Node, dir string) error {
+		if l != m.l || len(n.Pods) != 1 || dir != m.dir {
+			t.Errorf("asked about %v %v %s", l, n, dir)
+		}
+		return boom
+	}
+	reasons, err := m.MachineReasons(t.Context(), pods, "7.3")
+	if err != nil || !slices.Contains(reasons, "boom") {
+		t.Errorf("%v, %q", err, reasons)
+	}
+}

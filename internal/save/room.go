@@ -29,16 +29,27 @@ var freeBytes = func(path string) (uint64, error) {
 // still open to their disk again. If that fails after the jump, all pods start anew. Before it, they just
 // go on. So this is the last thing to look at before the jump.
 func Room(l node.Layout, n node.Node, dir string) error {
-	need, err := deletedFiles(filepath.Join(dir, "images"))
+	deleted, err := deletedFiles(filepath.Join(dir, "images"))
 	if err != nil {
 		return fmt.Errorf("add up the deleted files: %w", err)
 	}
-	need += spare
-	folders, err := written(l, n, dir)
+	return room(l, n, dir, deleted)
+}
+
+// RoomAtAll asks for what is known before the pods are paused. How much the deleted files need is known only
+// when they are saved.
+func RoomAtAll(l node.Layout, n node.Node, dir string) error { return room(l, n, dir, 0) }
+
+func room(l node.Layout, n node.Node, dir string, deleted uint64) error {
+	d, err := written(l, n, dir)
 	if err != nil {
 		return fmt.Errorf("find the disks that are written to: %w", err)
 	}
-	for _, folder := range folders {
+	for i, folder := range d.folders {
+		need := deleted
+		if i < d.ours {
+			need += spare
+		}
 		free, err := freeBytes(l.Path(folder))
 		if err != nil {
 			return fmt.Errorf("ask for the free room in %s: %w", folder, err)
@@ -54,11 +65,13 @@ func Room(l node.Layout, n node.Node, dir string) error {
 type disks struct {
 	all     []node.Mount
 	folders []string
+	ours    int // the way back itself writes to so many of them, the first ones
 	seen    map[string]bool
 }
 
-// written lists a folder on every disk that the way back or a pod can write to.
-func written(l node.Layout, n node.Node, dir string) ([]string, error) {
+// written lists a folder on every disk that the way back or a pod can write to. To the disks of the pods
+// the way back writes only deleted files. They can be small, such as the one for the firmware.
+func written(l node.Layout, n node.Node, dir string) (*disks, error) {
 	data, err := os.ReadFile(l.Path("/proc/self/mountinfo"))
 	if err != nil {
 		return nil, err
@@ -71,16 +84,19 @@ func written(l node.Layout, n node.Node, dir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	d := disks{all: all, seen: map[string]bool{}}
-	d.add(node.Under(all, "/"+own))
-	d.add(node.Under(all, "/var/lib/kubelet/pods"))
+	d := &disks{all: all, seen: map[string]bool{}}
+	places := []string{"/" + own, "/var/lib/kubelet/pods"}
 	for _, m := range n.Overlays {
 		for _, o := range strings.Split(m.Options, ",") {
 			if upper, ok := strings.CutPrefix(o, "upperdir="); ok {
-				d.add(node.Under(all, upper))
+				places = append(places, upper)
 			}
 		}
 	}
+	for _, place := range places {
+		d.add(node.Under(all, node.RealPath(l, place)))
+	}
+	d.ours = len(d.folders)
 	for _, p := range n.Pods {
 		for _, c := range p.Containers {
 			if err := d.volumes(l, c); err != nil {
@@ -88,7 +104,7 @@ func written(l node.Layout, n node.Node, dir string) ([]string, error) {
 			}
 		}
 	}
-	return d.folders, nil
+	return d, nil
 }
 
 // volumes adds the disks of a container's volumes. What the kubelet mounted does not say enough: a hostPath
