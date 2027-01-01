@@ -144,7 +144,12 @@ func saveSteps(m machine, first node.Node, p *plan.Plan, out io.Writer) []step {
 		{name: "save",
 			do:   func(ctx context.Context) error { return m.Save(ctx, p.Node) },
 			undo: m.Resume},
-		{name: "seal", do: without(func() error { return m.Seal(p) })},
+		{name: "seal", do: without(func() error {
+			if err := m.Seal(p); err != nil {
+				return err
+			}
+			return m.Room(p.Node) // as late as it can be: other programs still write to the disks
+		})},
 	}
 }
 

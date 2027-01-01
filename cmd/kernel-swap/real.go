@@ -60,6 +60,7 @@ func (m *real) ReadRestored() (node.Node, error) { return node.ReadRestored(m.l)
 func (m *real) Kernel() (string, error)          { return m.readLine("/proc/sys/kernel/osrelease") }
 func (m *real) DestroyImages() error             { return plan.Destroy(m.dir) }
 func (m *real) Seal(p *plan.Plan) error          { return plan.Seal(m.dir, p) }
+func (m *real) Room(n node.Node) error           { return save.Room(m.l, n, m.dir) }
 func (m *real) MarkUsed() error                  { return plan.MarkUsed(m.dir) }
 func (m *real) MarkDone() error                  { return plan.MarkDone(m.dir) }
 func (m *real) Jump(ctx context.Context) error   { return boot.Jump(ctx, m.r, m.l.Path("/")) }

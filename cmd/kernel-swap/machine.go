@@ -46,6 +46,7 @@ type machine interface {
 	Save(context.Context, node.Node) error
 	Resume(context.Context) error
 	Seal(*plan.Plan) error
+	Room(node.Node) error // for the way back
 	Jump(context.Context) error
 	DiscardPlan() error
 	K3sRan() bool

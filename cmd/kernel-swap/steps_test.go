@@ -54,6 +54,7 @@ step save
 Save
 step seal
 Seal
+Room
 step jump
 Jump`)
 	f = newFake()

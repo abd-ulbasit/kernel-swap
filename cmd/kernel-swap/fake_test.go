@@ -174,6 +174,7 @@ func (f *fake) Restart(ctx context.Context) error {
 }
 func (f *fake) K3sRan() bool                   { return f.k3sRan }
 func (f *fake) Seal(p *plan.Plan) error        { f.sealed = p; return f.do(nil, "Seal") }
+func (f *fake) Room(node.Node) error           { return f.do(nil, "Room") }
 func (f *fake) Jump(ctx context.Context) error { return f.do(ctx, "Jump") }
 func (f *fake) OpenPlan() (*plan.Plan, error) {
 	if err := f.do(nil, "OpenPlan"); err != nil {

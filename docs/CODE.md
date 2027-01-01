@@ -80,6 +80,7 @@ func WaitPublished(ctx context.Context, r run.Runner, limit, pause time.Duration
 type Options struct{ Parallel int; LogDir string } // 0: number of CPUs; LogDir keeps CRIU's log of a failed container
 func Save(ctx, r, l, n, dir, o Options) error     // containers stay paused on nil; on error they run again and dir holds only the marker
 func Resume(ctx, r, l, dir) error                 // wakes every container that runc calls paused, also if the pods cannot be listed; goes on after errors. First it waits for a runc or CRIU that still saves
+func Room(l, n, dir) error                        // after everything is saved: have the disks room for the way back
 func SharedIPC(dir, id string) bool               // what the containers of a pod share is in the images of one of them, and that one is restored first
 // Also exported for restore: Net, PodNet, Link, Bind, the file names, ResolveDest, FixDestinations, ReadJSON, WriteJSON, Replace, Each.
 // Besides the images Save writes net.json (the node's own addresses, and the firewall rules of the host and of each pod network,

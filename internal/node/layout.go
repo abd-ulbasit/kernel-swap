@@ -25,5 +25,8 @@ func (l Layout) Sandboxes() string { return l.Path(sandboxesDir) }
 // RuncState is where runc keeps what it knows about each container.
 func (l Layout) RuncState() string { return l.Path(runcStateDir) }
 
+// KubeletPods holds one folder per pod, with its volumes.
+func (l Layout) KubeletPods() string { return l.Path(kubeletPods) }
+
 // Bin is where k3s keeps the programs it brings.
 func (l Layout) Bin() string { return l.Path(binDir) }

@@ -43,7 +43,7 @@ func TestSwapOrder(t *testing.T) {
 	f := newFake()
 	code, out := doSwap(f, false)
 	want := []string{"ReadNode", "MachineReasons", "Verdicts", "Kernel", "Record", "FixWeights", "WaitWeights", "NewImages", "LoadKernel", "BeginWork", "StopK3s",
-		"Hold", "ReadNode#2", "MachineReasons#2", "Verdicts#2", "Facts", "Save", "Seal", "Jump"}
+		"Hold", "ReadNode#2", "MachineReasons#2", "Verdicts#2", "Facts", "Save", "Seal", "Room", "Jump"}
 	if code != 0 || !slices.Equal(f.events, want) {
 		t.Fatalf("code %d, %s\n%v", code, out, f.events)
 	}
