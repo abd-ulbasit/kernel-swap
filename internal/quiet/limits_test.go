@@ -361,6 +361,25 @@ func healthyBesideDead(t *testing.T, dead string, runner func(*deadDisk) run.Run
 	})
 }
 
+// The swap ended for another reason, and then the disk dies on the way back. The healthy disk after it
+// gets its moment too, and the mark does not name it.
+func TestAHealthyDiskAfterADeadRemount(t *testing.T) {
+	w := newWorld(t)
+	w.busy = []string{"0 1"}
+	d := w.dead(hangs["the way back"])
+	synctest.Test(t, func(t *testing.T) {
+		ticking(w)
+		d.answers, d.stuck = make(chan struct{}), make(chan struct{})
+		defer close(d.answers)
+		_, err := Make(t.Context(), remountsToo{d, 300 * time.Millisecond}, d.root)
+		for what, said := range map[string]string{"the error": err.Error(), "the mark": Unwritten(w.root)} {
+			if !strings.Contains(said, "/data") || strings.Contains(said, "remount / ") {
+				t.Errorf("%s names the wrong disk: %s", what, said)
+			}
+		}
+	})
+}
+
 // The way back has a context that no cancel reaches. What began before must not get that one.
 func TestAJobKeepsItsContext(t *testing.T) {
 	type key struct{}

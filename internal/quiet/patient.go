@@ -131,7 +131,7 @@ func (m *maker) end(j *job) error {
 			return fmt.Errorf("%s: another command had no answer from its disk for %s", j.what, answer)
 		case m.goingBack && began >= grace && silent >= moment && m.other(j, (*job).seemsDead):
 			return fmt.Errorf("%s: no answer from the disk, and another command waits for one already", j.what)
-		case began >= m.longest:
+		case began >= m.longest && time.Since(from) >= moment: // one before may have used up all the time
 			return fmt.Errorf("%s: the disk is too slow, it was not done after %s", j.what, m.longest)
 		}
 		select {
