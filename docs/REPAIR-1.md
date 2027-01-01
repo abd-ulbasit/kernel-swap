@@ -63,3 +63,30 @@ That is 8 swaps and 4 reboots without load, 7 swaps and 3 reboots with load, eac
 - A run that is bad for another reason is counted as bad and explained.
 
 The numbers get a table of their own in [RESULTS.md](RESULTS.md) and are not added to those of `9f3f9d8`.
+
+## Part 3: a disk that really stops answering
+
+Written before any of these runs was started. The repairs of the faults 1, 2 and 3 were tested with pretended disks only. Here a real kernel has a disk that stops answering.
+
+**How.** The folder of the images and the folder of the log lie on a disk of their own: btrfs on a device mapper device, which can be stopped with `dmsetup suspend`. Requests then wait, without an error, and a program that waits for it cannot be killed. It is stopped when the tool begins the step `seal` or the step `jump`. The pods stand still already at both. Five clients outside hold connections, and four more open new ones all the time. [dead.sh](../lab/k3s/dead.sh) does it, [deadjudge.py](../lab/k3s/deadjudge.py) judges.
+
+- **dead:** the disk comes back 30 s after the pods answered again, and after 6 minutes at the latest. So both are seen: whether the pods go on without the disk, and whether what the tool gave up does harm when the disk is back.
+- **slow:** at `seal` the disk answers for 0.3 s every 90 s, three times, and then always. The tool has to wait for it and begin the jump. There it is killed, because the next kernel would not know this disk.
+
+| Version | Machines | Each does |
+|---|---|---|
+| old, `9f3f9d8` | 2 | `dead` at `seal`, at `jump`, at `seal`, at `jump`, then `slow` |
+| repaired | 3 | the same |
+
+**The bar.**
+
+- **Number 1 is repaired** only if the pods go on by themselves in all 12 `dead` runs of the repaired version, within 180 s, with the same containers and the same connections, and if nothing of the swap is left after the disk came back. 180 s is what the code allows, about 155 s, and some room.
+- **A slow disk is not taken for a dead one** only if all 3 `slow` runs of the repaired version reach the jump. One that gives up means that the normal way got worse, and then the repair does not stay as it is.
+- **After a dead disk at `jump`** the next swap has to refuse, because a write was not answered.
+- If the old version's pods go on by themselves as well, this test shows nothing about number 1, and that is what will be written.
+
+**What it cannot show.** A disk that dies while CRIU writes to it, which is not repaired. A disk that answers with errors. And what the kernel does with a root disk that is gone: here the root disk lives on.
+
+**Not in the bar, but written down:** whether k3s starts while the disk is still dead. Before k3s starts, the tool looks for an old plan on that disk.
+
+A try with one machine of each version goes first, one run of each kind, to see whether the script works. It is listed apart and does not count.
