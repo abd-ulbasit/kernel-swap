@@ -1,8 +1,9 @@
 # In the guest: stops kernel-swap at the moment when it begins a step, and lets it go on later. kill9.sh calls it.
 # Between two steps there can be 3 ms. A shell that waits for grep and then looks for the process is too late for that, so this reads the kernel's log
 # itself and looks for the process at every step before. A pause that came too late shows all the same: the next step is on the console before "paused".
-# usage: pause.py <step> <seconds> now|booted      now: only what comes from now on. booted: also what this kernel said before
-import os, signal, sys, time
+# usage: pause.py <step> <seconds> now|booted [command...]      now: only what comes from now on. booted: also what this kernel said before
+# The command makes something go wrong while the tool stands still, so that it never comes too late. It says one line when it is done, and may go on after that.
+import os, signal, subprocess, sys, time
 step, seconds, since = sys.argv[1], float(sys.argv[2]), sys.argv[3]
 def tool():
     for p in os.listdir("/proc"):
@@ -19,6 +20,10 @@ while True:
     pids = list(tool())
 pids = pids or list(tool())
 for p in pids: os.kill(p, signal.SIGSTOP)
-os.write(log, f"<3>kill9: kernel-swap paused at step {step}\n".encode()); time.sleep(seconds)
+os.write(log, f"<3>kill9: kernel-swap paused at step {step}\n".encode())
+fault = subprocess.Popen(sys.argv[4:], stdout=subprocess.PIPE) if sys.argv[4:] else None
+if fault: fault.stdout.readline()
+time.sleep(seconds)
 for p in pids: os.kill(p, signal.SIGCONT)
 os.write(log, f"<3>kill9: kernel-swap paused for {seconds:g} s at step {step}\n".encode())
+if fault: sys.exit(fault.wait())

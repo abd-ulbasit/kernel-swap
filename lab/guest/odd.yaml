@@ -15,6 +15,16 @@ spec:
   volumes: [ { name: code, configMap: { name: odd } } ]
   containers: [ { name: app, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, pinned ], volumeMounts: [ { name: code, mountPath: /code } ] } ]
 ---
+# Two containers and one lock, as a database and its helper on one volume.
+apiVersion: v1
+kind: Pod
+metadata: { name: odd-lock, labels: { odd: lock } }
+spec:
+  volumes: [ { name: shared, emptyDir: {} }, { name: code, configMap: { name: odd } } ]
+  containers:
+  - { name: owner, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, owner ], volumeMounts: [ { name: shared, mountPath: /shared }, { name: code, mountPath: /code } ] }
+  - { name: taker, image: "docker.io/library/python:3.14-alpine", imagePullPolicy: Never, command: [ python3, -u, /code/odd.py, taker ], volumeMounts: [ { name: shared, mountPath: /shared }, { name: code, mountPath: /code } ] }
+---
 # The helpers use no semaphore. If one of them is the one that brings it back, it has to come before the other.
 apiVersion: v1
 kind: Pod

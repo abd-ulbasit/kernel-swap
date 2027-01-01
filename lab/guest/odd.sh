@@ -24,16 +24,22 @@ look) says=$(jq -r .Outcome /var/lib/kernel-swap-log/result.json); [[ $says = ok
       if [ "$pod" = odd-once ]; then                  # it ended while k3s was away, and then k3s loses its last lines, also without a swap. So ask the tool
         end=$(tac "$LOG" | sed "/step early-hold/q" | grep -o "$pod/container/$name ended by itself after it was restored")
         [ -n "$end" ] && echo "ok   $end" || { echo "BAD  $pod: no word of it in the tool's log since the last jump"; bad=1; }; continue; fi
+      # How far the clock of this container is ahead: it goes on from the old kernel, and the kernel knows by how much. Each has its own offset.
+      ahead=$(awk '$1 == "boottime" { print $2 + $3 / 1e9 }' "${PROC:-/proc}/$(cat "${TASKS:-/run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io}/${id##*/}/init.pid")/timens_offsets")
+      if [ "$pod $name" = "odd-lock taker" ]; then
+        # Nobody may run before all are back. They are when the tool wakes them. Older versions of it had no such step, and began to compare then. Both times are rounded.
+        ran=$($K logs "$pod" -c "$name" | sed -n 's/^first ran at //p' | tail -1); back=$(awk '/step early-hold$/ { b = "" } /step (wake|compare)$/ && b == "" { b = $1 } END { print b }' "$LOG")
+        text="$pod $name ran first at $(awk -v a="$ahead" -v r="$ran" 'BEGIN { printf "%.2f", r - a }') s, and all were back at ${back:-no time} s"
+        awk -v a="$ahead" -v r="$ran" -v b="$back" 'BEGIN { exit r == "" || b == "" || r - a + .011 < b }' && echo "ok   $text" || { echo "BAD  $text"; bad=1; }; fi
       if [[ $pod == odd-talk-* ]]; then
         # TCP tries again 3 s after the restore, then after 6 and 12 s more. So no silence may be longer than 3 s from the opening on, however long the
-        # restore took. The clock of each container goes on from the old kernel, and the kernel knows by how much: each has its own offset. A clock that somebody sets plays no part in this.
-        ahead=$(awk '$1 == "boottime" { print $2 + $3 / 1e9 }' "${PROC:-/proc}/$(cat "${TASKS:-/run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io}/${id##*/}/init.pid")/timens_offsets")
+        # restore took. A clock that somebody sets plays no part in this.
         read -r heard silence < <($K logs "$pod" -c "$name" | awk -v t="$(awk -v a="$ahead" '/step open$/ { o = $1 } END { print a + o }' "$LOG")" '/^heard the other at/ && $5 >= t { n++; if ($5 - t > most) most = $5 - t; t = $5 } END { printf "%d %.1f\n", n, most }')
         text="$pod heard the other $heard times after the traffic was open, the longest silence was $silence s"
         awk -v n="$heard" -v s="$silence" 'BEGIN { exit n < 100 || s > 3.3 }' && echo "ok   $text" || { echo "BAD  $text"; bad=1; }; fi
       if grep -qP "^$pod\t$name\t$id\t$restarts\ttrue$" "$D/odd-after.txt" && [[ $line == *" $(uname -r) ok" ]]; then echo "ok   $pod $name: $line"
       else echo "BAD  $pod $name: now $(grep -P "^$pod\t$name\t" "$D/odd-after.txt" | cut -f3-), says ${line:0:300}"; bad=1; fi
-    done < "$D/odd-before.txt"; tac "$LOG" | sed "/step early-hold/q" | tac | grep -E "step (containers|compare|open|nudge|mark-done)$|nudge" | sed "s/^/log  /"
+    done < "$D/odd-before.txt"; tac "$LOG" | sed "/step early-hold/q" | tac | grep -E "step (containers|wake|compare|open|nudge|mark-done)$|nudge" | sed "s/^/log  /"
     [ -s "$D/odd-before.txt" ] || { echo "BAD  no odd pod"; bad=1; };;
 down) $K delete pod,service -l odd --now > /dev/null 2>&1; $K delete configmap odd > /dev/null 2>&1; rm -f "$D"/odd-before.txt "$D"/odd-after.txt "$D"/odd-kernel.txt;;
 *) exit 2;;

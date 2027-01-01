@@ -3,7 +3,7 @@
 # usage: run.sh <way: swap|busy|reboot|kexec|kill:<step>[:<delay s>]|fail:<step>[:<delay s>]|full:<step>>   needs lab/vm.sh started with NET=tap, lab/k3s/node.sh done inside
 # kill:<step>: a swap whose program is killed with -9 at a step before the jump. Then k3s is started, as a person would, and the pods must go on.
 # fail:<step>: CRIU is killed there, so one pod cannot be saved. The tool has to wake all of them, and starts k3s itself.
-# full:<step>: the disk is full from there until the tool gives up. Here CRIU can clean up, so every pod has to go on.
+# full:<step>: the disk is full from there until the tool gives up. Here CRIU can clean up, so every pod has to go on. "facts" is before the save, "seal" after it.
 # reboot: systemctl reboot. kexec: systemctl kexec, so a new kernel without firmware, and all pods start again. swap: this project. busy: the same while other programs keep the disk busy.
 set -u
 R=$(cd "$(dirname "$0")/../.." && pwd); way=$1; vm=$R/lab/vm.sh; H=${GUEST:?}; RAW=${RAW:-$R/results/raw-k3s}; CSV=${CSV:-$R/results/k3s.csv}
@@ -12,6 +12,7 @@ A=$($vm ssh uname -m); i=1; name=${way//:/-}; while [ -e "$RAW/$A-$name-$i" ]; d
 facts() { timeout 20 "$vm" ssh 'bash /root/facts.sh' 2>/dev/null; }
 as=; row() { touch "$O/stop"; wait; uptime | grep -o 'load average.*' > "$O/host.txt"; echo "run ${GITHUB_RUN_ID:-local}" >> "$O/host.txt"; rm -f "$O/stop"
   $vm ssh 'journalctl -b -o short-monotonic --no-pager -u k3s | tail -60; ls /var/lib/kernel-swap 2>/dev/null; cat /var/lib/kernel-swap-log/log.txt 2>/dev/null' > "$O/guest.txt" 2>&1
+  $vm ssh 'rm -rf /var/lib/kill9-full'      # a tool that jumps with a full disk leaves it full
   "$PY" -I "$R/lab/k3s/judge.py" "$O" "$(basename "$O")" "${as:-$way}" "$CSV"; code=$?
   [ $code = 0 ] || $vm ssh 'tar cz -C /var/lib/kernel-swap-log .' > "$O/tool-log.tgz"      # with the whole log of CRIU, if that is what failed
   exit $code; }
