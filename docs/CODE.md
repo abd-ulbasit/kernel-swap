@@ -87,6 +87,7 @@ func SharedIPC(dir, id string) bool               // what the containers of a po
 // from internal/firewall), binds.json, cgroups.json, settings.json, pins.json (threads tied to CPUs), conntrack, conntrack.<pod network> and the tars.
 // criu.conf is CRIU's configuration for these pods: open connections, file locks, deleted files up to 2 GiB.
 func Binds(l, n) ([]Bind, error)                  // refuses a volume whose disk only k3s mounts; internal/check asks it too
+func BindSource(l, n, target string)              // where one of them came from
 
 // internal/firewall: rules as iptables-save prints them, for the two kinds "nft" and "legacy", IPv4 and IPv6.
 func Merge(own, loaded, now Rules) Rules          // going back: the rules of the new kernel, and what other programs wrote since. Not what the restore loaded.
@@ -106,6 +107,7 @@ type Starter interface { Start(ctx, c Container) (pid int, err error) }
 type Containerd struct { Bin, Socket string; Env []string; Timeout time.Duration }                  // holds the pipes open until Close()
 
 // internal/check: why a pod cannot be swapped. What it does not know, it refuses: kinds of mounts, special files, routes, rules.
+// places.go asks if the place a mount came from is there again at boot, modules.go if the new kernel has what the restore loads.
 func Pods(ctx, r, l, n) ([]Verdict, error)
 
 // internal/restore: everything a pod needs comes back first, then the containers, asleep. The last step wakes them all at once.

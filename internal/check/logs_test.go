@@ -21,7 +21,7 @@ func TestOpenLogsOfTheMachine(t *testing.T) {
 		open    string
 		words   []string
 	}{
-		{"/var/log itself", []v{{"/host/log", "/var/log"}}, "/host/log/messages", []string{"it has /host/log/messages open, a log that the machine goes on writing", "container postgres"}},
+		{"/var/log itself", []v{{"/host/log", "/var/log"}}, "/host/log/messages", []string{"it has /host/log/messages open, which is in the machine's /var/log and may go on growing", "container postgres"}},
 		{"a folder below it", []v{{"/n", "/var/log/nginx"}}, "/n/access.log", []string{"/n/access.log"}},
 		{"one file", []v{{"/m", "/var/log/messages"}}, "/m", []string{"it has /m open"}},
 		{"/var", []v{{"/v", "/var"}}, "/v/log/messages", []string{"/v/log/messages"}},
@@ -65,10 +65,20 @@ func TestOpenLogsOfAProcessThatEnded(t *testing.T) {
 	if err := os.RemoveAll(w.l.Path("/proc/9176/fd")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := openLogs(w.l, c); err == nil || !strings.Contains(err.Error(), "9176") {
+	if _, err := openLogs(&hostMounts{}, w.l, c); err == nil || !strings.Contains(err.Error(), "9176") {
 		t.Error(err)
 	}
 	if _, err := Pods(context.Background(), w.f, w.l, w.n); err == nil {
 		t.Error("no error")
 	}
+}
+
+// With a subPath config.json names the kubelet's own bind, and not the folder behind it.
+func TestOpenLogsThroughASubPath(t *testing.T) {
+	const place = "/var/lib/kubelet/pods/8e0cde0e-7c5b-4b61-8a5c-c1fc8c9dbb8e/volume-subpaths/logs/postgres/0"
+	w := newWorld(t)
+	w.bound(t, "/var/log", place)
+	w.volume(t, "/logs", place)
+	w.open(t, 9014, "7", "/logs/messages")
+	wantReason(t, w.judge(t), []string{"it has /logs/messages open"})
 }

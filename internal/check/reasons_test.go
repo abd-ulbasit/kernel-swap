@@ -54,8 +54,8 @@ func TestPodReasons(t *testing.T) {
 			_, c := w.postgres()
 			w.process(t, 13000, 9014, "helper")
 			w.write(t, "sys/fs/cgroup/"+c.Cgroup+"/cgroup.procs", "9014\n9176\n")
-			w.write(t, "sys/fs/cgroup/helper/cgroup.procs", "13000\n")
-			c.Name, c.Cgroup = "helper", "helper"
+			w.write(t, "sys/fs/cgroup/"+c.ID+"/cgroup.procs", "13000\n")
+			c.Name, c.Cgroup = "helper", c.ID
 			w.n.Pods[1].Containers = append(w.n.Pods[1].Containers, c)
 			for _, pid := range []int{first, second} {
 				w.write(t, fmt.Sprintf("proc/%d/maps", pid), "7f10-7f11 rw-s 00000000 00:01 32768 /SYSV00001c84 (deleted)\n")
@@ -80,6 +80,9 @@ func TestPodReasons(t *testing.T) {
 		{"window scale", func(t *testing.T, w *world) {
 			w.f.Answer(ssCommand(w), []byte("tcp ESTAB 0 0 a:1 b:2 cubic wscale:7,7\n"), nil)
 		}, nil},
+		{"TLS in the kernel", func(t *testing.T, w *world) {
+			w.f.Answer(ssCommand(w), []byte("tcp ESTAB 0 0 a:1 b:2 cubic wscale:7,7 tcp-ulp-tls version: 1.3\n"), nil)
+		}, []string{"a:1", "b:2", "tcp-ulp-tls"}},
 		{"host device", config(linux, linux+`"devices":[{"path":"/dev/null","type":"c","major":1,"minor":3},{"path":"/dev/kvm","type":"c","major":10,"minor":232}],`),
 			[]string{"/dev/kvm", "postgres"}},
 		{"usual devices", config(allowList, allowList+`,{"allow":true,"type":"c","major":1,"minor":3,"access":"rwm"},{"allow":true,"type":"c","major":136,"access":"r"}`), nil},
@@ -92,7 +95,7 @@ func TestPodReasons(t *testing.T) {
 		{"rbd volume", mount("9 9 252:0 / /db rw - ext4 /dev/rbd0 rw"), []string{"/dev/rbd0", "/db"}},
 		{"deleted source", mount("9 9 0:9 /x/f//deleted /etc/f rw - ext4 /dev/vda2 rw"), []string{"/etc/f", "deleted"}},
 		{"deleted in the source field", mount("9 9 0:9 / /etc/g rw - ext4 /x//deleted rw"), []string{"/etc/g", "deleted"}},
-		{"io_uring", func(t *testing.T, w *world) { w.open(t, 9176, "7", "anon_inode:[io_uring]") }, []string{"io_uring", "9176", "postgres"}},
+		{"io_uring", func(t *testing.T, w *world) { w.open(t, 9176, "7", "anon_inode:[io_uring]") }, []string{"io_uring", "9176", "postgres", "Node.js", "seccompProfile"}},
 		{"other open files", func(t *testing.T, w *world) { w.open(t, 9176, "7", "anon_inode:[eventpoll]") }, nil},
 		{"AppArmor", func(t *testing.T, w *world) {
 			w.config(t, `"process":{`, `"process":{"apparmorProfile":"cri-containerd.apparmor.d",`)

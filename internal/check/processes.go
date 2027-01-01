@@ -125,7 +125,8 @@ func specialReasons(l node.Layout, p node.Pod) ([]string, error) {
 			switch {
 			case !special || slices.Contains(savedSpecial, kind):
 			case kind == "[io_uring]":
-				out = append(out, fmt.Sprintf("%s: process %d uses io_uring, which cannot be saved", name, pid))
+				out = append(out, fmt.Sprintf("%s: process %d uses io_uring, which cannot be saved"+
+					" (Node.js does. With a seccompProfile of type RuntimeDefault in its pod spec a program cannot use it)", name, pid))
 			default:
 				out = append(out, fmt.Sprintf("%s: process %d has a %s open, which cannot be saved", name, pid, kind))
 			}

@@ -108,8 +108,11 @@ func (x restorer) readJSON(name string, into any) error {
 	return nil
 }
 
+// Modules are loaded first. Without one of them nothing comes back, so check asks for them before.
+var Modules = []string{"overlay", "br_netfilter", "veth", "nf_conntrack"}
+
 func (x restorer) modules() error {
-	return x.command("modprobe", "-a", "overlay", "br_netfilter", "veth", "nf_conntrack")
+	return x.command("modprobe", append([]string{"-a"}, Modules...)...)
 }
 
 // iptables loads the host's rules in every flavour they were saved in.

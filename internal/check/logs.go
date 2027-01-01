@@ -12,7 +12,7 @@ import (
 // openLogs finds files of the machine's /var/log that the container has open. CRIU does not restore
 // a file whose size changed, and these logs grow after the save: this tool writes to the kernel log
 // too, which a syslog program copies there. Only k3s writes below /var/log/pods and containers.
-func openLogs(l node.Layout, c node.Container) ([]string, error) {
+func openLogs(h *hostMounts, l node.Layout, c node.Container) ([]string, error) {
 	mounts, err := configMounts(c)
 	if err != nil {
 		return nil, err
@@ -28,8 +28,8 @@ func openLogs(l node.Layout, c node.Container) ([]string, error) {
 			return nil, fmt.Errorf("list the open files of process %d: %w", pid, err)
 		}
 		for _, file := range files {
-			if growingLog(machinePath(mounts, file)) {
-				out = append(out, "it has "+file+" open, a log that the machine goes on writing")
+			if growingLog(h.origin(machinePath(mounts, file))) {
+				out = append(out, "it has "+file+" open, which is in the machine's /var/log and may go on growing")
 			}
 		}
 	}

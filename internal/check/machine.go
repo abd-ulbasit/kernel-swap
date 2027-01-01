@@ -49,7 +49,7 @@ var freeBytes = func(dir string) (uint64, error) {
 func Machine(ctx context.Context, r run.Runner, l node.Layout, n node.Node, kernel, dir string) []string {
 	var out []string
 	if kernel != "" {
-		out = kernelReasons(l, kernel)
+		out = append(kernelReasons(l, kernel), moduleReasons(ctx, r, l, kernel)...)
 	}
 	out = append(out, toolReasons(ctx, r)...)
 	out = append(out, ownTools(l)...)

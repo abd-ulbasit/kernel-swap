@@ -53,6 +53,15 @@ func Binds(l node.Layout, n node.Node) ([]Bind, error) {
 	return out, nil
 }
 
+// BindSource is where the one bind mount at target comes from, for who wants to go on after an error.
+func BindSource(l node.Layout, n node.Node, target string) (string, error) {
+	all, err := readMountinfo(l)
+	if err != nil {
+		return "", err
+	}
+	return bindSource(all, n, target)
+}
+
 const kubelet = "/var/lib/kubelet/"
 
 func readMountinfo(l node.Layout) ([]mounted, error) {

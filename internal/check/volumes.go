@@ -26,11 +26,19 @@ func volumeReasons(ctx context.Context, h *hostMounts, l node.Layout, n node.Nod
 	if err != nil {
 		return nil, err
 	}
+	config, err := configMounts(c)
+	if err != nil {
+		return nil, err
+	}
 	for _, m := range mounts {
 		if m.Target == "/" && !rootfs {
 			continue // said above
 		}
-		why, err := h.reason(ctx, m)
+		from := machinePath(config, m.Target)
+		if from != "" {
+			from = realPath(l, from)
+		}
+		why, err := h.reason(ctx, m, from)
 		if err != nil {
 			return nil, err
 		}
@@ -39,8 +47,7 @@ func volumeReasons(ctx context.Context, h *hostMounts, l node.Layout, n node.Nod
 			out = append(out, why)
 		}
 	}
-	moved, err := movedVolumes(p, c)
-	return append(out, moved...), err
+	return append(out, movedVolumes(p, config)...), nil
 }
 
 func readMountinfo(l node.Layout, path string) ([]node.Mount, error) {
@@ -58,18 +65,14 @@ func readMountinfo(l node.Layout, path string) ([]node.Mount, error) {
 
 // movedVolumes finds volumes in another folder than the usual one of the kubelet. Nothing below it
 // is saved, and an empty folder would be mounted in place of each.
-func movedVolumes(p node.Pod, c node.Container) ([]string, error) {
-	mounts, err := configMounts(c)
-	if err != nil {
-		return nil, err
-	}
+func movedVolumes(p node.Pod, mounts []configMount) []string {
 	var out []string
 	for _, m := range mounts {
 		if strings.Contains(m.Source, "/pods/"+p.UID+"/") && !strings.HasPrefix(m.Source, kubeletPods) {
 			out = append(out, "its volume "+m.Source+" is not below "+kubeletPods+", where volumes are looked for")
 		}
 	}
-	return out, nil
+	return out
 }
 
 type configMount struct{ Destination, Source string }

@@ -16,8 +16,8 @@ const (
 	fixed    = "-j neigh show nud permanent"
 	usual4   = `[{"priority":0,"src":"all","table":"local"},{"priority":32766,"src":"all","table":"main"},{"priority":32767,"src":"all","table":"default"}]`
 	usual6   = `[{"priority":0,"src":"all","table":"local"},{"priority":32766,"src":"all","table":"main"}]`
-	plain4   = `[{"dst":"default","gateway":"10.42.0.1","dev":"eth0","flags":[]},{"dst":"10.42.0.0/24","dev":"eth0","flags":[]},{"type":"local","dst":"10.42.0.16","dev":"eth0","table":"local"},{"dst":"10.0.0.0/8","dev":"eth0","table":"default"}]`
-	plain6   = `[{"dst":"::1","dev":"lo","protocol":"kernel","metric":256},{"dst":"fe80::/64","dev":"eth0","protocol":"kernel"},{"type":"local","dst":"::1","dev":"lo","table":"local"},{"type":"multicast","dst":"ff00::/8","dev":"eth0","table":"local"},{"dst":"ff02::1","dev":"eth0"}]`
+	plain4   = `[{"dst":"default","gateway":"10.42.0.1","dev":"eth0","flags":[]},{"dst":"10.42.0.0/24","dev":"eth0","flags":[]},{"type":"local","dst":"10.42.0.16","dev":"eth0","table":"local","protocol":"kernel","scope":"host"},{"type":"broadcast","dst":"10.42.0.255","dev":"eth0","table":"local","protocol":"kernel","scope":"link"}]`
+	plain6   = `[{"dst":"::1","dev":"lo","protocol":"kernel","metric":256},{"dst":"fe80::/64","dev":"eth0","protocol":"kernel"},{"type":"local","dst":"::1","dev":"lo","table":"local","protocol":"kernel"},{"type":"multicast","dst":"ff00::/8","dev":"eth0","table":"local","protocol":"kernel"},{"dst":"ff02::1","dev":"eth0"}]`
 	loopback = `{"ifname":"lo","qdisc":"noqueue"}`
 )
 
@@ -67,6 +67,12 @@ func TestRoutingThatWouldBeLost(t *testing.T) {
 		{"from one address", one(rules4, `[{"priority":32766,"src":"10.0.0.1","table":"main"}]`), rule(`{"priority":32766,"src":"10.0.0.1","table":"main"}`)},
 		{"IPv6 has no default rule", one(rules6, `[{"priority":32767,"src":"all","table":"default"}]`), rule(`{"priority":32767,"src":"all","table":"default"}`)},
 		{"a table of its own", one(routes4, `[{"type":"local","dst":"default","dev":"lo","table":"100"}]`), route(`"table":"100"`)},
+		{"a range that the pod took for itself", one(routes4, `[{"type":"local","dst":"10.200.0.0/16","dev":"lo","table":"local","scope":"host"}]`), route("10.200.0.0/16")},
+		{"an IPv6 range that the pod took for itself", one(routes6, `[{"type":"local","dst":"2001:db8::/64","dev":"lo","table":"local"}]`), route("2001:db8::/64")},
+		{"the table default", one(routes4, `[{"dst":"10.0.0.0/8","gateway":"10.42.0.1","dev":"eth0","table":"default"}]`), route(`"table":"default"`)},
+		{"the table default, by the kernel", one(routes4, `[{"dst":"10.0.0.0/8","dev":"eth0","table":"default","protocol":"kernel"}]`), route(`"table":"default"`)},
+		{"several ways", one(routes4, `[{"dst":"10.9.0.0/16","nexthops":[{"gateway":"10.42.0.1","dev":"eth0","weight":1},{"gateway":"10.42.0.2","dev":"eth0","weight":1}]}]`), route("10.9.0.0/16")},
+		{"a way by its number", one(routes4, `[{"dst":"10.9.0.0/16","nhid":7,"gateway":"10.42.0.1","dev":"eth0"}]`), route(`"nhid":7`)},
 		{"an IPv6 table of its own", one(routes6, `[{"dst":"fe80::/64","dev":"eth0","table":"7"}]`), route(`"table":"7"`)},
 		{"IPv6 default", one(routes6, `[{"dst":"default","gateway":"fe80::1","dev":"eth0"}]`), route(`"dst":"default"`)},
 		{"IPv6 gateway to link-local", one(routes6, `[{"dst":"fe80::/64","gateway":"fe80::1","dev":"eth0"}]`), route("fe80::1")},

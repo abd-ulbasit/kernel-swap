@@ -87,6 +87,7 @@ func newWorld(t *testing.T) *world {
 			t.Fatal(err)
 		}
 	}
+	w.f.Answer(askUnit("/var"), []byte(fromFstab), nil)
 	w.f.Answer("nft ", []byte(noTables), nil)
 	for _, p := range n.Pods {
 		for i, c := range p.Containers {

@@ -13,11 +13,11 @@ SELinux in enforcing mode, saving some pods and restarting others. No claim to b
 
 **Refused, with the reason, before anything is touched:** pods on the host's network, with their own user namespace, a device, a network volume or a volume of a storage driver (only k3s mounts those);
 pods with IPv6, a second interface, a bandwidth limit or nftables rules of their own; containers that share a namespace with one other container (`kubectl debug --target`), or their processes with all (`shareProcessNamespace`); `hostPID` and `hostIPC`;
-a unix socket that leaves its container; two containers attached to System V memory; a hostPath in memory; any kind of mount, special file, route or routing rule that the tool does not know; an open log of the machine; a container that somebody paused; a node with a NetworkPolicy (its rules use IP sets, which are not carried over); SELinux that enforces now or would at the next boot;
+a unix socket that leaves its container; two containers attached to System V memory; a hostPath in memory; any kind of mount, special file, route or routing rule that the tool does not know; a mount that somebody made by hand, since nothing makes it again (`internal/check/places.go`); a container whose first process is in a control group of its own; a new kernel that lacks a module the restore needs; an open log of the machine; a container that somebody paused; a node with a NetworkPolicy (its rules use IP sets, which are not carried over); SELinux that enforces now or would at the next boot;
 a kernel older than 5.14; an open `kubectl exec`.
 
 **Said openly in the README:** Go programs that listen with multipath TCP cannot be saved ([CRIU issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)).
-They need one restart with `GODEBUG=multipathtcp=0` first. Connections from pods to the Kubernetes API are cut, because k3s itself restarts.
+They need one restart with `GODEBUG=multipathtcp=0` first. Node.js opens an io_uring, which CRIU cannot save, and needs the seccomp profile `RuntimeDefault`. Connections from pods to the Kubernetes API are cut, because k3s itself restarts.
 
 ## Three ways to build it
 

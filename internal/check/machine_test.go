@@ -140,6 +140,9 @@ func TestMachineReasons(t *testing.T) {
 		{"no kernel", remove("/boot/vmlinuz-" + kernel), []string{"vmlinuz-" + kernel}},
 		{"no initramfs", remove("/boot/initramfs-" + kernel + ".img"), []string{"initramfs-" + kernel}},
 		{"no config", remove("/boot/config-" + kernel), []string{"config-" + kernel}},
+		{"a kernel without its modules", func(t *testing.T, w *world) {
+			w.f.Answer("modprobe -S "+kernel+" -n -a overlay ", nil, errors.New("FATAL: Module overlay not found in directory /lib/modules/"+kernel))
+		}, []string{kernel, "modules that the restore needs", "overlay not found"}},
 		{"old criu", criu("Version: 4.2\n"), []string{"criu", "4.2", "4.3"}},
 		{"much older criu", criu("Version: 3.19\n"), []string{"3.19"}},
 		{"criu 5", criu("Version: 5.0\n"), []string{"criu", "5.0", "not tested"}},

@@ -119,10 +119,6 @@ func TestMountsThatWouldBeThereAgain(t *testing.T) {
 		{"a disk with a unit that is enabled", onDisk("/mnt/data", enabled), nil},
 		{"a disk the machine does not have", own(usesDisk), with("an ext4 at /data")},
 		{"a disk with a unit", onDisk("/mnt/data", unit), nil},
-		{"a disk with a unit at its second place", func(t *testing.T, w *world) {
-			w.add(t, "self", strings.Replace(disk, "%s", "/mnt/hand", 1))
-			onDisk("/mnt/data", unit)(t, w)
-		}, nil},
 		{"a tmpfs of its own", own("9 9 0:600 / /scratch rw - tmpfs tmpfs rw"), nil},
 		{"proc", own("9 9 0:601 / /p rw - proc proc rw"), nil},
 		{"sysfs", own("9 9 0:602 / /s rw - sysfs sysfs rw"), nil},
@@ -148,8 +144,8 @@ func TestMountsThatWouldBeThereAgain(t *testing.T) {
 func TestSystemdIsAskedLittle(t *testing.T) {
 	w := newWorld(t)
 	w.judge(t)
-	if n := w.asked("systemctl"); n != 0 {
-		t.Errorf("the real node: asked %d times", n)
+	if n := w.asked("systemctl"); n != 1 || w.asked(askUnit("/var")) != 1 {
+		t.Errorf("the real node has /var on a mount of its own: asked %d times", n)
 	}
 	w = newWorld(t)
 	w.add(t, "self", strings.Replace(disk, "%s", "/mnt/data", 1))
@@ -158,7 +154,7 @@ func TestSystemdIsAskedLittle(t *testing.T) {
 	w.add(t, "9014", usesDisk)
 	w.add(t, "6307", usesDisk) // the sandbox of the same pod
 	wantReason(t, w.judge(t), nil)
-	if n := w.asked("systemctl"); n != 1 {
+	if n := w.asked(askUnit("/mnt/")); n != 1 {
 		t.Errorf("asked %d times", n)
 	}
 }

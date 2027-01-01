@@ -29,6 +29,7 @@ func socketReasons(data []byte) ([]string, error) {
 			return nil, fmt.Errorf("not a socket line of ss -t -M: %q", line)
 		}
 		scaled := slices.ContainsFunc(f[6:], func(d string) bool { return strings.HasPrefix(d, "wscale:") })
+		helped := slices.IndexFunc(f[6:], func(d string) bool { return strings.HasPrefix(d, "tcp-ulp-") })
 		switch {
 		// CRIU 4.3.1 refuses every multipath socket, not only a listening one.
 		case f[0] == "mptcp":
@@ -36,6 +37,9 @@ func socketReasons(data []byte) ([]string, error) {
 				" (a Go program needs one restart with GODEBUG=multipathtcp=0)")
 		case f[1] == "ESTAB" && !scaled:
 			out = append(out, "the connection "+f[4]+" > "+f[5]+" has no window scale, and could come back crawling")
+		// Such as tcp-ulp-tls, where the kernel encrypts. CRIU 4.3.1 does not know of it.
+		case helped >= 0:
+			out = append(out, "the connection "+f[4]+" > "+f[5]+" leaves work to the kernel ("+f[6+helped]+"), which would be lost")
 		}
 	}
 	return out, nil

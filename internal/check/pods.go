@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -127,11 +128,15 @@ func containerReasons(ctx context.Context, h *hostMounts, l node.Layout, n node.
 	if c.Kind == "container" && (c.Stdout == "" || c.Stderr == "") {
 		reasons = append(reasons, name+": the pipes for its output were not found, so its log would end")
 	}
+	// Only that group would be kept asleep after the jump, while the others run too early.
+	if own := path.Base(c.Cgroup); !strings.Contains(own, c.ID) {
+		reasons = append(reasons, name+": its first process is in a control group of its own, "+own)
+	}
 	more, err := volumeReasons(ctx, h, l, n, p, c)
 	if err != nil {
 		return nil, err
 	}
-	logs, err := openLogs(l, c)
+	logs, err := openLogs(h, l, c)
 	if err != nil {
 		return nil, err
 	}

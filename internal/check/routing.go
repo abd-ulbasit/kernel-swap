@@ -103,22 +103,26 @@ func usualRuleOf(usual ...string) func(map[string]any) (bool, error) {
 	}
 }
 
-// usualTable: ip leaves the field out for the main table.
-func usualTable(entry map[string]any) bool {
-	table := entry["table"]
-	return table == nil || table == "main" || table == "local" || table == "default"
+// mainTable: ip leaves the field out for it.
+func mainTable(entry map[string]any) bool { return entry["table"] == nil || entry["table"] == "main" }
+
+// kernelsOwn is an entry that the kernel made for an address. "ip route add local" writes into the same
+// table, and only says another protocol.
+func kernelsOwn(entry map[string]any) bool {
+	return entry["table"] == "local" && entry["protocol"] == "kernel"
 }
 
-func usualRoute4(entry map[string]any) (bool, error) { return usualTable(entry), nil }
+// usualRoute4: the main table is made again, one line for one route. A route with several ways needs more.
+func usualRoute4(entry map[string]any) (bool, error) {
+	oneWay := entry["nexthops"] == nil && entry["nhid"] == nil
+	return kernelsOwn(entry) || mainTable(entry) && oneWay, nil
+}
 
 // usualRoute6: IPv6 routes are not made again, so only those the kernel makes itself may be there:
 // its local table, link-local, multicast, and the loopback's own ::1.
 func usualRoute6(entry map[string]any) (bool, error) {
-	if !usualTable(entry) {
-		return false, nil
-	}
-	if entry["table"] == "local" {
-		return true, nil
+	if kernelsOwn(entry) || !mainTable(entry) {
+		return kernelsOwn(entry), nil
 	}
 	if entry["gateway"] != nil || entry["nexthops"] != nil || entry["via"] != nil || entry["dst"] == "default" {
 		return false, nil
