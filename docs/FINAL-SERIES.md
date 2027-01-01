@@ -44,7 +44,7 @@ ARM: its numbers are of earlier versions and stay in a table of their own. Real 
 
 ## Added while the runs were going, before any result was read
 
-1 January 2027, 11:00 (06:00 UTC). All eight jobs of [run 53095835727](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53095835727) were still running, and only their state had been looked at. Nothing above this line was changed.
+1 January 2027, 10:56 (05:56 UTC). All eight jobs of [run 53095835727](https://github.com/abd-ulbasit/kernel-swap/actions/runs/53095835727) were still running, and only their state had been looked at. Nothing above this line was changed.
 
 **Why.** A review of the stored runs found a pattern that the list above leaves out. Of the 13 good x86 swaps under load before this series, 8 came right after a change *without* load, and all 8 were slow: an open connection waited 44 to 88 s. The other 5 were the first run on a fresh machine or came after another swap under load, and all 5 were fast: 20 to 30 s. In the list above, no swap under load follows a change without load. So the series could show the swap better than it is. The cause is not known. All 8 slow ones also started from kernel 7.3.11, so that is a second possible cause.
 
