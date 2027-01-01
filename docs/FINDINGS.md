@@ -18,7 +18,8 @@ A jump to another kernel does the same thing: the old kernel switches the other 
 | Whole swap with a restored program, 4 CPUs, 250 MiB | not run | good, 6 of 6 |
 
 Raw: [cpu-hotplug](../results/raw/cpu-hotplug), [jump-arm-4cpu-stock](../results/raw/jump-arm-4cpu-stock), [jump-arm-4cpu-fixed](../results/raw/jump-arm-4cpu-fixed). Repeat the jump with `lab/cpus.sh`. The off and on test is `echo 0`, then `echo 1`, into `/sys/devices/system/cpu/cpu3/online`.
-Reported on 1 January 2027: [QEMU 5329](https://gitlab.com/qemu-project/qemu/-/work_items/5329). No answer yet.
+**Not tested:** these tests only reach `arm_set_cpu_on_async_work()`. The same call is added in `arm_set_cpu_on_and_reset_async_work()`, and nothing here ran it.
+Reported on 1 January 2027: [QEMU 5329](https://gitlab.com/qemu-project/qemu/-/work_items/5329). No answer yet. The report has one more hint at the cause: `stop` and then `cont` in QEMU's monitor, between off and on, avoids the crash, 3 of 3.
 
 ## A restored connection crawls if the client does not scale its TCP window
 
@@ -35,6 +36,7 @@ Clients that scale their window, which is nearly all of them, are not affected. 
 | patched | yes | 65,792 bytes | 328 to 358 | 0.9 s |
 
 Three valid runs each, four for the third row. An earlier pair of runs with Fedora's own build shows the same ([stock-4.3.1.txt](../results/raw/criu-window/stock-4.3.1.txt)); its good half had one wait of 2.1 s. Raw: [criu-window](../results/raw/criu-window). Repeat it with `lab/guest/window.sh`. One extra run is marked NOT VALID there: the test did not wait for its own server, which is corrected.
+The same on x86 with CRIU's development branch of that time, six runs each ([criu-dev-x86_64.txt](../results/raw/criu-window/criu-dev-x86_64.txt), [the workflow](../.github/workflows/criu-window.yml)): unpatched and without scaling the client may send 4 or 5 bytes, and waits 41 to 52 s. Patched, or with scaling, no reply took over 0.5 s.
 The measured swaps use a network that scales windows and an unchanged CRIU.
 Reported on 1 January 2027: [checkpoint-restore/criu#3623](https://github.com/checkpoint-restore/criu/issues/3623). No answer yet.
 

@@ -1,0 +1,48 @@
+# The CRIU window bug on x86_64, on the runner's own kernel, with CRIU's development branch at a fixed commit:
+# built as it is and with patches/criu-4.3.1-window.patch, three runs each, client window scaling off and on.
+name: criu window
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+env:
+  CRIU: a0b39d2f1a35c6d4263bb8e07b60750be9f511cc
+jobs:
+  window:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tools
+        run: |
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q build-essential pkg-config git python3-protobuf protobuf-compiler protobuf-c-compiler \
+            libprotobuf-dev libprotobuf-c-dev libnl-3-dev libnl-route-3-dev libcap-dev libnet1-dev libaio-dev uuid-dev \
+            libbsd-dev libnftables-dev libdrm-dev libmnl-dev bison flex iptables nftables >/dev/null
+      - name: A newer ss, which shows the windows
+        run: |
+          git clone -q --depth 1 -b v6.17.0 https://github.com/iproute2/iproute2 /tmp/ip2
+          cd /tmp/ip2 && ./configure >/dev/null && make -j4 >/dev/null 2>&1 && sudo install misc/ss ip/ip /usr/local/sbin/ && ss -V
+      - name: Build CRIU twice
+        run: |
+          git init -q /tmp/criu && cd /tmp/criu && git fetch -q --depth 1 https://github.com/checkpoint-restore/criu "$CRIU" && git checkout -q FETCH_HEAD
+          git log -1 --format='%H %cI %s'
+          make -j4 criu > /tmp/make1.txt 2>&1 || { tail -40 /tmp/make1.txt; exit 1; }
+          sudo cp criu/criu /root/criu-plain
+          patch -p1 < "$GITHUB_WORKSPACE/patches/criu-4.3.1-window.patch" && git diff --stat
+          make -j4 criu > /tmp/make2.txt 2>&1 || { tail -40 /tmp/make2.txt; exit 1; }
+          sudo cp criu/criu /root/criu-fixed
+          if sudo cmp -s /root/criu-plain /root/criu-fixed; then echo "both builds are the same"; exit 1; fi
+      - name: Run
+        run: |
+          uname -srm
+          sudo cp lab/guest/window.sh /root/
+          for i in 1 2 3; do for c in plain fixed; do for w in 0 1; do
+            sudo env "PATH=/usr/local/sbin:$PATH" CR=/root/criu-$c bash /root/window.sh $w 2>/dev/null | tee -a window.txt
+          done; done; done
+          printf '#!/bin/sh\nexec /root/criu-plain "$@" -v4\n' | sudo tee /root/criu-loud >/dev/null; sudo chmod +x /root/criu-loud
+          sudo env "PATH=/usr/local/sbin:$PATH" CR=/root/criu-loud bash /root/window.sh 0 2>/dev/null | tee window-loud.txt
+          sudo cat /root/im/d.log > dump.log; sudo cat /root/im/r.log > restore.log; wc -l dump.log restore.log
+          sudo /root/criu-plain check --all > check.txt 2>&1 || true
+          sudo /root/criu-plain --version >> check.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: window, path: "*.txt\n*.log" }
