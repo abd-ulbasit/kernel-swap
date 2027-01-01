@@ -18,6 +18,7 @@ A jump to another kernel does the same thing: the old kernel switches the other 
 | Whole swap with a restored program, 4 CPUs, 250 MiB | not run | good, 6 of 6 |
 
 Raw: [cpu-hotplug](../results/raw/cpu-hotplug), [jump-arm-4cpu-stock](../results/raw/jump-arm-4cpu-stock), [jump-arm-4cpu-fixed](../results/raw/jump-arm-4cpu-fixed). Repeat the jump with `lab/cpus.sh`. The off and on test is `echo 0`, then `echo 1`, into `/sys/devices/system/cpu/cpu3/online`.
+Reported on 1 January 2027: [QEMU 5329](https://gitlab.com/qemu-project/qemu/-/work_items/5329). No answer yet.
 
 ## A restored connection crawls if the client does not scale its TCP window
 
@@ -35,6 +36,7 @@ Clients that scale their window, which is nearly all of them, are not affected. 
 
 Three valid runs each, four for the third row. An earlier pair of runs with Fedora's own build shows the same ([stock-4.3.1.txt](../results/raw/criu-window/stock-4.3.1.txt)); its good half had one wait of 2.1 s. Raw: [criu-window](../results/raw/criu-window). Repeat it with `lab/guest/window.sh`. One extra run is marked NOT VALID there: the test did not wait for its own server, which is corrected.
 The measured swaps use a network that scales windows and an unchanged CRIU.
+Reported on 1 January 2027: [checkpoint-restore/criu#3623](https://github.com/checkpoint-restore/criu/issues/3623). No answer yet.
 
 ## The client waits longer than the machine is away
 
@@ -52,6 +54,18 @@ The table therefore has two numbers: `down_s`, how long the machine was away, an
 
 Only Linux clients were tested. A client behind something that drops ICMP waits as before.
 On the Mac the nudge changes nothing. There the machine does not talk to the client itself but to the TCP of `gvproxy`, the program that links the machine to the Mac. An open connection waited for 25.7 or 51.3 s in nine of ten ARM swaps, although a new client got an answer after 24 to 42 s ([k3s.csv](../results/k3s.csv)).
+
+**Pods wait for each other in the same way.** They run again while the tool still keeps all traffic closed, until the last pod is back and compared. What they send to each other in that time is lost, and their waits double too. Two pods that talk all the time, in a swap where the tool was held back for 9 s on purpose, as if another pod needed that long:
+
+| Build | Silence after the traffic was open | Raw |
+|---|---|---|
+| before | 11.5 and 11.8 s, 2 runs | [talk-before-the-fix.txt](../results/raw/odd-pods/talk-before-the-fix.txt) |
+| with the message for pods too | 0.1 and 1.5 s, 2 runs | [talk-after-the-fix.txt](../results/raw/odd-pods/talk-after-the-fix.txt) |
+
+- Up to 3 s can remain. That is the first waiting time of a restored connection, and there is no doubling left to take back.
+- The first try failed: k3s's network rules dropped the message. They drop what belongs to no known connection, and the message quoted the packet as the pod wrote it, with the address of a Service. A router on the way sees the packet after the node has changed the addresses. Quoted like that, all 13 messages got through. In the old form 10 of 13 were dropped ([icmp-forms.txt](../results/raw/odd-pods/icmp-forms.txt), made by [icmp-forms.py](../lab/guest/icmp-forms.py)).
+- Two containers of one pod that talk over `127.0.0.1` are not told. The hold does not close that road.
+- A trap for whoever tests this: `/proc/uptime` inside a restored pod goes on from the old kernel, because CRIU gives the program its own clock. Our first check compared it with the node's and saw long waits that did not exist.
 
 ## After a plain reboot, Kubernetes forgets the CPU weight of pods
 

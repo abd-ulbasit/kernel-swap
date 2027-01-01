@@ -45,7 +45,7 @@ Also tested: the power goes at each step, the tool is killed at several steps, a
 - **Go programs that listen with multipath TCP** cannot be saved by CRIU ([issue 2655](https://github.com/checkpoint-restore/criu/issues/2655)). They need one restart with `GODEBUG=multipathtcp=0` first. [Since Go 1.24](https://go.dev/doc/go1.24#netpkgnet) this is the default, so it hits many pods, also those of k3s itself. The lab does this.
 - **Connections from pods to the Kubernetes API are cut**, because k3s itself restarts. The pods connect again.
 - **A program that ends by itself while k3s is away** is shown as failed with code 255. The same happens in a plain restart of k3s ([finding](docs/FINDINGS.md)).
-- **A waiting client** normally tries again only after up to twice the time the machine was away. The tool sends each of up to 129 clients a packet that ends this wait. It works for clients on Linux. On the Mac the other end is the TCP of a user-mode network, and there the packet changed nothing.
+- **A waiting client** normally tries again only after up to twice the time the machine was away. The tool sends each of up to 129 clients, and each of up to 129 connections of pods, a packet that ends this wait. It works for clients on Linux. On the Mac the other end is the TCP of a user-mode network, and there the packet changed nothing.
 - Only k3s with its own containerd and flannel, one node. Tested with k3s 1.37.4, Fedora 45, and kernels 7.2.11 and 7.3.11, both ways.
 - Not tested: real hardware, GPUs, more than 500 MiB in pods of a k3s node, other distributions.
 
