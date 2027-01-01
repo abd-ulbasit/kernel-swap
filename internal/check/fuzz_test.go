@@ -41,3 +41,16 @@ func FuzzVersion(f *testing.F) {
 	f.Add("Version: 4.3\nGitID: v4.3\n")
 	f.Fuzz(func(t *testing.T, s string) { criuVersion(s) })
 }
+
+func FuzzRouting(f *testing.F) {
+	f.Add([]byte(`[{"priority":0,"src":"all","table":"local"}]`))
+	f.Add([]byte(`[{"dst":"fe80::/64","dev":"eth0"},{"dst":"default","gateway":"fe80::1","table":"7"}]`))
+	f.Add([]byte(`[null,{"dst":5}]`))
+	f.Fuzz(func(t *testing.T, data []byte) {
+		for _, q := range routingQuestions {
+			r := &run.Fake{}
+			r.Answer("ip", data, nil)
+			q.reasons(t.Context(), r, "x")
+		}
+	})
+}

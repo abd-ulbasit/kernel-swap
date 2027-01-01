@@ -19,6 +19,7 @@ func interfaceReasons(ctx context.Context, r run.Runner, netns string) ([]string
 	}
 	var links []struct {
 		Name  string `json:"ifname"`
+		Qdisc string `json:"qdisc"`
 		Addrs []struct {
 			Local string `json:"local"`
 		} `json:"addr_info"`
@@ -33,6 +34,9 @@ func interfaceReasons(ctx context.Context, r run.Runner, netns string) ([]string
 		if l.Name != "lo" && l.Name != "eth0" {
 			out = append(out, "its network has the interface "+l.Name+", which would be lost")
 			continue
+		}
+		if l.Qdisc != "" && l.Qdisc != "noqueue" {
+			out = append(out, fmt.Sprintf("its network has the queue setting %s on %s, which would be lost", l.Qdisc, l.Name))
 		}
 		for _, a := range l.Addrs {
 			addr, err := netip.ParseAddr(a.Local)

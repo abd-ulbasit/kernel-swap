@@ -55,12 +55,26 @@ func memoryReasons(l node.Layout, p node.Pod) ([]string, error) {
 }
 
 func processReasons(ctx context.Context, l node.Layout, p node.Pod) ([]string, error) {
-	reasons, err := ringReasons(l, p)
+	reasons, err := specialReasons(l, p)
 	if err != nil {
 		return nil, err
 	}
 	more, err := execReasons(ctx, l, p)
 	return append(reasons, more...), err
+}
+
+// pausedReasons refuses a container that somebody else froze. A missing cgroup.freeze counts as not
+// frozen: every cgroup below the top one has the file, and a missing cgroup is already an error
+// where its processes are listed.
+func pausedReasons(l node.Layout, c node.Container) ([]string, error) {
+	data, err := os.ReadFile(l.Path("/sys/fs/cgroup/" + c.Cgroup + "/cgroup.freeze"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil || strings.TrimSpace(string(data)) != "1" {
+		return nil, err
+	}
+	return []string{"it is paused, and the way back would wake it"}, nil
 }
 
 // podPids lists every process of every container of the pod, with the container's name.
@@ -88,8 +102,14 @@ func gone(l node.Layout, pid int, err error) bool {
 	return errors.Is(err, syscall.ESRCH) || errors.Is(err, fs.ErrNotExist) && errors.Is(statErr, fs.ErrNotExist)
 }
 
-// ringReasons looks for io_uring among the open files: CRIU cannot save one.
-func ringReasons(l node.Layout, p node.Pod) ([]string, error) {
+// savedSpecial are the kernel's files without a folder ("anon_inode:") that CRIU 4.3.1 can save,
+// from the list in dump_one_file in criu/files.c and the is_..._link functions it calls. The kernel
+// writes inotify without brackets. Left out is bpf-map, which CRIU saves only if built with libbpf.
+// Since Linux 6.9 a pidfd can be a "pidfd:[...]" link instead, which CRIU saves too.
+var savedSpecial = []string{"[eventfd]", "[eventpoll]", "inotify", "[fanotify]", "[signalfd]", "[timerfd]", "[pidfd]"}
+
+// specialReasons looks for open files that CRIU cannot save.
+func specialReasons(l node.Layout, p node.Pod) ([]string, error) {
 	pids, err := podPids(l, p)
 	if err != nil {
 		return nil, err
@@ -100,12 +120,19 @@ func ringReasons(l node.Layout, p node.Pod) ([]string, error) {
 		if err != nil && !gone(l, pid, err) {
 			return nil, err
 		}
-		if slices.Contains(files, "anon_inode:[io_uring]") {
-			out = append(out, fmt.Sprintf("%s: process %d uses io_uring, which cannot be saved", name, pid))
+		for _, file := range files {
+			kind, special := strings.CutPrefix(file, "anon_inode:")
+			switch {
+			case !special || slices.Contains(savedSpecial, kind):
+			case kind == "[io_uring]":
+				out = append(out, fmt.Sprintf("%s: process %d uses io_uring, which cannot be saved", name, pid))
+			default:
+				out = append(out, fmt.Sprintf("%s: process %d has a %s open, which cannot be saved", name, pid, kind))
+			}
 		}
 	}
 	slices.Sort(out)
-	return out, nil
+	return slices.Compact(out), nil
 }
 
 // lasting looks several times and keeps what was there each time. What is read from a running pod comes

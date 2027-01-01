@@ -168,7 +168,7 @@ func TestPodReasons(t *testing.T) {
 		{"cifs", mount("9 9 0:9 / /share rw - cifs //s/x rw"), []string{"/share", "cifs"}},
 		{"ceph", mount("9 9 0:9 / /c rw - ceph x rw"), []string{"ceph"}},
 		{"9p", mount("9 9 0:9 / /p rw - 9p x rw"), []string{"9p"}},
-		{"fusectl is no volume", mount("9 9 0:9 / /sys/fs/fuse/connections rw - fusectl fusectl rw"), nil},
+		{"fusectl is no remote volume", mount("9 9 0:9 / /sys/fs/fuse/connections rw - fusectl fusectl rw"), []string{"a fusectl", "would not be there again"}},
 		{"user namespace", config(`"namespaces":[`, `"namespaces":[{"type":"user"},`), []string{"user namespace", "postgres", "not tested"}},
 		{"NVIDIA", config(`"annotations":{`, `"annotations":{"nvidia.com/gpu":"0",`), []string{"nvidia.com/gpu", "postgres"}},
 		{"CDI", config(`"annotations":{`, `"annotations":{"cdi.k8s.io/x":"y",`), []string{"cdi.k8s.io/x"}},

@@ -27,10 +27,14 @@ type Verdict struct {
 
 // Pods judges every pod of the node, in the node's order.
 func Pods(ctx context.Context, r run.Runner, l node.Layout, n node.Node) ([]Verdict, error) {
+	h, err := readHostMounts(r, l, n)
+	if err != nil {
+		return nil, fmt.Errorf("check pods: read the machine's mounts: %w", err)
+	}
 	var out []Verdict
 	for _, p := range n.Pods {
 		v := Verdict{Pod: p.Namespace + "/" + p.Name}
-		reasons, err := podReasons(ctx, r, l, n, p)
+		reasons, err := podReasons(ctx, r, h, l, n, p)
 		if err != nil {
 			return nil, fmt.Errorf("check pod %s: %w", v.Pod, err)
 		}
@@ -40,12 +44,12 @@ func Pods(ctx context.Context, r run.Runner, l node.Layout, n node.Node) ([]Verd
 	return out, nil
 }
 
-func podReasons(ctx context.Context, r run.Runner, l node.Layout, n node.Node, p node.Pod) ([]string, error) {
+func podReasons(ctx context.Context, r run.Runner, h *hostMounts, l node.Layout, n node.Node, p node.Pod) ([]string, error) {
 	var reasons []string
 	if p.HostNetwork {
 		reasons = append(reasons, "it shares the host's network")
 	} else {
-		more, err := networkReasons(ctx, r, p.NetNS)
+		more, err := networkReasons(ctx, r, l, p.NetNS)
 		if err != nil {
 			return nil, err
 		}
@@ -56,7 +60,7 @@ func podReasons(ctx context.Context, r run.Runner, l node.Layout, n node.Node, p
 		reasons = append(reasons, more...)
 	}
 	for _, c := range p.Containers {
-		more, err := containerReasons(l, n, p, c)
+		more, err := containerReasons(ctx, h, l, n, p, c)
 		if err != nil {
 			return nil, fmt.Errorf("container %s: %w", c.ID, err)
 		}
@@ -72,7 +76,7 @@ func podReasons(ctx context.Context, r run.Runner, l node.Layout, n node.Node, p
 }
 
 // networkReasons looks at the pod's sockets and at its own firewall rules.
-func networkReasons(ctx context.Context, r run.Runner, netns string) ([]string, error) {
+func networkReasons(ctx context.Context, r run.Runner, l node.Layout, netns string) ([]string, error) {
 	data, err := r.Run(ctx, nil, "nsenter", "--net="+netns, "ss", "-H", "-O", "-t", "-a", "-n", "-i", "-M")
 	if err != nil {
 		return nil, err
@@ -86,6 +90,10 @@ func networkReasons(ctx context.Context, r run.Runner, netns string) ([]string, 
 		return nil, err
 	}
 	reasons = append(reasons, more...)
+	if more, err = routingReasons(ctx, r, l, netns); err != nil {
+		return nil, err
+	}
+	reasons = append(reasons, more...)
 	foreign, err := firewall.Foreign(ctx, r, filepath.Base(netns))
 	if foreign != "" {
 		reasons = append(reasons, foreign)
@@ -96,8 +104,9 @@ func networkReasons(ctx context.Context, r run.Runner, netns string) ([]string, 
 	return reasons, err
 }
 
-// containerReasons looks at one container's config.json and at what it has mounted.
-func containerReasons(l node.Layout, n node.Node, p node.Pod, c node.Container) ([]string, error) {
+// containerReasons looks at one container: its config.json, what it has mounted, its open logs,
+// and whether it is paused.
+func containerReasons(ctx context.Context, h *hostMounts, l node.Layout, n node.Node, p node.Pod, c node.Container) ([]string, error) {
 	name := "container " + c.Name
 	if c.Kind == "sandbox" {
 		name = "the sandbox"
@@ -118,12 +127,20 @@ func containerReasons(l node.Layout, n node.Node, p node.Pod, c node.Container) 
 	if c.Kind == "container" && (c.Stdout == "" || c.Stderr == "") {
 		reasons = append(reasons, name+": the pipes for its output were not found, so its log would end")
 	}
-	more, err := volumeReasons(l, n, p, c)
-	for _, why := range more {
-		reasons = append(reasons, name+": "+why)
-	}
+	more, err := volumeReasons(ctx, h, l, n, p, c)
 	if err != nil {
 		return nil, err
+	}
+	logs, err := openLogs(l, c)
+	if err != nil {
+		return nil, err
+	}
+	paused, err := pausedReasons(l, c)
+	if err != nil {
+		return nil, err
+	}
+	for _, why := range slices.Concat(more, logs, paused) {
+		reasons = append(reasons, name+": "+why)
 	}
 	return reasons, nil
 }

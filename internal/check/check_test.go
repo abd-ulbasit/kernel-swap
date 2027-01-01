@@ -223,7 +223,11 @@ func TestPodsFailsWhenItCannotLook(t *testing.T) {
 		w := newWorld(t)
 		noWait(t, nil)
 		harm(t, w)
-		if _, err := Pods(context.Background(), w.f, w.l, w.n); err == nil || !strings.Contains(err.Error(), "default/") {
+		want := "default/"
+		if name == "machine's mounts" { // read once for all pods, so no pod is named
+			want = "self/mountinfo"
+		}
+		if _, err := Pods(context.Background(), w.f, w.l, w.n); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
