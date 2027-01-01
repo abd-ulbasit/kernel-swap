@@ -33,7 +33,7 @@ Each package can be built and tested without a virtual machine, except the last 
 | `internal/quiet` | No disk request on its way at the jump | A small kernel in a folder that moves on when somebody waits |
 | `internal/output` | What containers printed while k3s was away | Real named pipes |
 | `internal/firewall`, `internal/netset`, `internal/units` | Rules, network settings and limits: read, write, compare | Texts from a real node; fuzz |
-| `internal/nudge` | Tell waiting clients and pods to try again once traffic is open | Packet bytes; the addresses as they were on a real node; broken CRIU images; fuzz; on a node: two pods that talk |
+| `internal/nudge` | Tell waiting clients and pods to try again once traffic is open | Packet bytes; the addresses as they were on a real node; only ends that wait; broken CRIU images; fuzz; on a node: two pods that talk |
 | `cmd/kernel-swap` | Flags, words, and the order of steps with the way back from each | Every step failed in turn with fakes |
 
 ## Rules that are easy to get wrong

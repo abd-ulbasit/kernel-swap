@@ -59,13 +59,14 @@ On the Mac the nudge changes nothing. There the machine does not talk to the cli
 
 | Build | Silence after the traffic was open | Raw |
 |---|---|---|
-| before | 11.5 and 11.8 s, 2 runs | [talk-before-the-fix.txt](../results/raw/odd-pods/talk-before-the-fix.txt) |
-| with the message for pods too | 0.1 and 1.5 s, 2 runs | [talk-after-the-fix.txt](../results/raw/odd-pods/talk-after-the-fix.txt) |
+| before | 10.6 and 12.3 s, 2 runs | [talk-before-the-fix.txt](../results/raw/odd-pods/talk-before-the-fix.txt) |
+| with the message for pods too | 0.1 and 1.0 s, 2 runs | [talk-after-the-fix.txt](../results/raw/odd-pods/talk-after-the-fix.txt) |
 
-- Up to 3 s can remain. That is the first waiting time of a restored connection, and there is no doubling left to take back.
-- The first try failed: k3s's network rules dropped the message. They drop what belongs to no known connection, and the message quoted the packet as the pod wrote it, with the address of a Service. A router on the way sees the packet after the node has changed the addresses. Quoted like that, all 13 messages got through. In the old form 10 of 13 were dropped ([icmp-forms.txt](../results/raw/odd-pods/icmp-forms.txt), made by [icmp-forms.py](../lab/guest/icmp-forms.py)).
+- Up to 3 s can remain after a quick restore: a restored connection tries again after 3 s for the first time, and before that there is no doubling to take back ([packets](../results/raw/odd-pods/talk-packets.txt)).
+- The first try failed: k3s's network rules dropped the message. They drop what belongs to no known connection, and the message quoted the packet as the pod wrote it, with the address of a Service. A router on the way sees the packet after the node has changed the addresses. Quoted like that, none of 13 messages was dropped. In the old form 10 of 13 were ([icmp-forms.txt](../results/raw/odd-pods/icmp-forms.txt), made by [icmp-forms.py](../lab/guest/icmp-forms.py)).
+- **Only who waits may get the message.** An idle connection accepts it too, and then keeps the error "no route to host" until its next answer ([shown](../results/raw/nudge/soft-error.txt)). A program that asks for errors before it uses a kept connection again, such as [nginx](https://github.com/nginx/nginx/blob/master/src/http/ngx_http_upstream.c), would close a good connection. A second agent saw this in the source of Linux. Inside a pod `ss` shows who waits, so only those ends are told. For a client outside this cannot be seen, and all of them are told.
 - Two containers of one pod that talk over `127.0.0.1` are not told. The hold does not close that road.
-- A trap for whoever tests this: `/proc/uptime` inside a restored pod goes on from the old kernel, because CRIU gives the program its own clock. Our first check compared it with the node's and saw long waits that did not exist.
+- Two traps for whoever tests this. The uptime that a restored program reads goes on from the old kernel, because CRIU gives the program its own clock: our first check saw long waits that did not exist. The second check used the time of day, and the time service set the clock back by 1.2 s in the middle of a run. The third one asks the kernel how far the program's clock is ahead.
 
 ## After a plain reboot, Kubernetes forgets the CPU weight of pods
 

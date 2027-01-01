@@ -146,7 +146,7 @@ Four more pods beside the nine ([odd.yaml](../lab/guest/odd.yaml), run by [odd.s
 | after it | ARM | all as before: [raw](../results/raw/odd-pods/after-the-fix.txt). The one line `BAD` there is a mistake of the check, since corrected |
 | after it | ARM | a pod that asks for such a setting in its spec, as before: [raw](../results/raw/odd-pods/range-after-the-fix.txt) |
 
-Two pods that talk to each other all the time are a run of their own, with a slow restore: 11.5 and 11.8 s of silence with the build before, 0.1 and 1.5 s with the one after it ([finding](FINDINGS.md#the-client-waits-longer-than-the-machine-is-away)).
+Two pods that talk to each other all the time are a run of their own, with a slow restore: 10.6 and 12.3 s of silence with the build before, 0.1 and 1.0 s with the one after it ([finding](FINDINGS.md#the-client-waits-longer-than-the-machine-is-away)).
 
 One fault of the older build could not be shown this way. It brought the semaphore back in any order, and still went well [in 4 of 4 tries](../results/raw/odd-pods/semaphore-before-the-fix.txt). Only a unit test shows it.
 
