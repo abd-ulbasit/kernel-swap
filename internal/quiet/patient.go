@@ -4,15 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 )
 
 // Tests replace these two.
 var (
-	// answer is how long one command may wait for the disks. After two minutes Linux itself reports a
-	// waiting task as hung.
+	// answer is how long all commands together may wait for the disks. After two minutes Linux itself
+	// reports a waiting task as hung.
 	answer = 2 * time.Minute
-	// grace is how long the way back waits for what is still under way, when all others run again.
+	// grace is how long the way back waits for a disk that had its two minutes. All others but the pods run
+	// again by then.
 	grace = limit
 )
 
@@ -26,7 +28,9 @@ type job struct {
 	told bool // err was returned to somebody
 }
 
-func (m *maker) start(what string, do func() error) *job {
+// start gives do the context of this moment: the way back has another one, and do may still run then.
+func (m *maker) start(what string, do func(context.Context) error) *job {
+	ctx := m.ctx
 	j := &job{what: what, done: make(chan struct{})}
 	m.jobs = append(m.jobs, j)
 	go func() {
@@ -37,23 +41,33 @@ func (m *maker) start(what string, do func() error) *job {
 				j.err = fmt.Errorf("%s: panic: %v", what, p)
 			}
 		}()
-		j.err = do()
+		j.err = do(ctx)
 	}()
 	return j
 }
 
 // end waits for a job, but not for ever, and not after a cancel.
-func (m *maker) end(ctx context.Context, j *job) error {
-	limited, cancel := context.WithTimeout(ctx, answer)
-	defer cancel()
-	if j.ended(limited) {
+func (m *maker) end(j *job) error {
+	if j.ended(m.limited) {
 		j.told = true
 		return j.err
 	}
-	if err := ctx.Err(); err != nil {
+	if err := m.ctx.Err(); err != nil {
 		return err
 	}
-	return fmt.Errorf("%s: no answer from the disk after %s", j.what, answer)
+	return fmt.Errorf("%s: no answer from the disk, and all together had %s", j.what, m.limit)
+}
+
+// unanswered says whether a job still waits for a disk.
+func (m *maker) unanswered() bool {
+	return slices.ContainsFunc(m.jobs, func(j *job) bool {
+		select {
+		case <-j.done:
+			return false
+		default:
+			return true
+		}
+	})
 }
 
 func (j *job) ended(ctx context.Context) bool {
@@ -68,7 +82,7 @@ func (j *job) ended(ctx context.Context) bool {
 // gather waits a little for the jobs that somebody gave up. The pods stand still until this ends. A job
 // that has not ended may have taken the only word of a write error with it, so it is remembered.
 func (m *maker) gather() error {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(m.ctx), grace)
+	ctx, cancel := context.WithTimeout(m.limited, grace)
 	defer cancel()
 	var errs []error
 	for _, j := range m.jobs {
@@ -79,6 +93,9 @@ func (m *maker) gather() error {
 		} else if !j.told {
 			errs = append(errs, j.err)
 		}
+	}
+	if !m.lost.Load() {
+		errs = append(errs, m.forget())
 	}
 	return errors.Join(errs...)
 }
