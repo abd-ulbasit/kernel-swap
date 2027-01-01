@@ -32,6 +32,7 @@ busy*) way=${way#busy}; way=${way#-}; way=${way:-swap}; $vm ssh "bash /root/busy
 esac
 kills() { $vm ssh "dmesg | grep -cE 'kill9: (.* killed|disk full) at step'" || :; }; before=$(kills); killed=null      # in this boot
 report() { $vm ssh "jq -c '{When, Outcome}' /var/lib/kernel-swap-log/result.json" 2>/dev/null || echo null; }; was=$(report); said=null
+$vm put "$R/lab/guest/sealwait.py" > /dev/null; timeout 600 "$vm" ssh 'btrfs filesystem usage -b / | head -20; stat -c "%n %s %b" /root/busy? /root/buf? 2>/dev/null; python3 -I /root/sealwait.py' > "$O/probe.txt" 2>&1 & probe=$!
 trigger=$(now); verify=null
 case $way in
 reboot) $vm ssh 'nohup systemctl reboot >/dev/null 2>&1 &';;
@@ -44,7 +45,7 @@ old=$(jq -r .boot "$O/before.json"); ids=$(jq -c '[.pods[].containers[][0]]' "$O
 # Done when all 9 pods are ready on the new boot. After a restart the API repeats the old status at first, so there every container must also be a new one.
 for n in $(seq 1 300); do sleep 1; facts > "$O/now.json" || continue
   jq -e --arg b "$old" --argjson ids "$ids" --arg w "$way" '(.boot != $b) == ($w != "killed") and (.pods | length == 9 and all(.ready)) and ($w == "swap" or $w == "killed" or ([.pods[].containers[][0]] - $ids | length) == ([.pods[].containers[]] | length))' "$O/now.json" >/dev/null && break; done
-ready=$(now); [ -z "$writers" ] || writers=$(jq -n --arg b "$writers" --arg a "$(writing)" '{before: $b, after: $a}'); rm -f "$O/now.json"; sleep "${SETTLE:-120}"; facts > "$O/after.json"
+ready=$(now); kill $probe 2>/dev/null; [ -z "$writers" ] || writers=$(jq -n --arg b "$writers" --arg a "$(writing)" '{before: $b, after: $a}'); rm -f "$O/now.json"; sleep "${SETTLE:-120}"; facts > "$O/after.json"
 [ "$way" = swap ] && verify=$($vm ssh 'kernel-swap verify --json' 2>/dev/null | tail -1); jq -e . <<< "$verify" >/dev/null 2>&1 || verify='{"result": "no answer"}'
 case $way in swap|killed) $vm ssh 'bash /root/left.sh' 2>/dev/null | mark > "$O/left.json";; esac     # a swap too: images that stay behind hold the pods' memory
 [ "$way" = killed ] && { said=$(report); killed=$(($(kills) - before)); }
