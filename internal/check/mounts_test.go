@@ -51,8 +51,8 @@ func wantReason(t *testing.T, got []string, words []string) {
 	}
 }
 
-func fragment(target string) string {
-	return "systemctl show --property=FragmentPath --value -- " + target
+func askUnit(target string) string {
+	return "systemctl show --property=Before,WantedBy,RequiredBy -- " + target
 }
 
 func (w *world) asked(prefix string) int {
@@ -75,7 +75,7 @@ func TestMountsThatWouldBeThereAgain(t *testing.T) {
 	onDisk := func(target, unit string) func(*testing.T, *world) {
 		return func(t *testing.T, w *world) {
 			w.add(t, "self", strings.Replace(disk, "%s", target, 1))
-			w.f.Answer(fragment(target), []byte(unit), nil)
+			w.f.Answer(askUnit(target), []byte(unit), nil)
 			w.add(t, "9014", usesDisk)
 		}
 	}
@@ -90,7 +90,14 @@ func TestMountsThatWouldBeThereAgain(t *testing.T) {
 	}
 	gone := []string{"which would not be there again", "container postgres"}
 	with := func(words ...string) []string { return append(words, gone...) }
-	const unit = "/run/systemd/generator/mnt-data.mount\n"
+	// As systemd 262 prints them on Fedora 45.
+	const (
+		unit    = "RequiredBy=local-fs.target\nWantedBy=\nBefore=umount.target local-fs.target\n"
+		enabled = "RequiredBy=\nWantedBy=multi-user.target\nBefore=local-fs.target umount.target\n"
+		byHand  = "RequiredBy=\nWantedBy=\nBefore=umount.target local-fs.target\n"
+		noauto  = "RequiredBy=var-lib-kubelet-pods-x.mount\nWantedBy=\nBefore=umount.target local-fs.target\n"
+		tooLate = "RequiredBy=\nWantedBy=local-fs.target\nBefore=umount.target\n" // nofail in fstab
+	)
 	for _, c := range []struct {
 		name  string
 		plant func(*testing.T, *world)
@@ -106,7 +113,10 @@ func TestMountsThatWouldBeThereAgain(t *testing.T) {
 		{"an overlay nobody has", own("9 9 0:998 / /o ro - overlay overlay ro"), with("an overlay at /o")},
 		{"a disk the kubelet mounted", onDisk("/var/lib/kubelet/pods/u/volumes/x", unit), with("an ext4 at /data")},
 		{"a disk below /run", onDisk("/run/media/x", unit), with("an ext4 at /data")},
-		{"a disk mounted by hand", onDisk("/mnt/data", "\n"), with("an ext4 at /data")},
+		{"a disk mounted by hand", onDisk("/mnt/data", byHand), with("an ext4 at /data")},
+		{"a disk that is only mounted when a pod needs it", onDisk("/mnt/data", noauto), with("an ext4 at /data")},
+		{"a disk that may come after us", onDisk("/mnt/data", tooLate), with("an ext4 at /data")},
+		{"a disk with a unit that is enabled", onDisk("/mnt/data", enabled), nil},
 		{"a disk the machine does not have", own(usesDisk), with("an ext4 at /data")},
 		{"a disk with a unit", onDisk("/mnt/data", unit), nil},
 		{"a disk with a unit at its second place", func(t *testing.T, w *world) {
@@ -144,7 +154,7 @@ func TestSystemdIsAskedLittle(t *testing.T) {
 	w = newWorld(t)
 	w.add(t, "self", strings.Replace(disk, "%s", "/mnt/data", 1))
 	w.add(t, "self", "9 1 259:2 / /mnt/unused rw - ext4 /dev/sdc1 rw")
-	w.f.Answer(fragment("/mnt/data"), []byte("/etc/systemd/system/mnt-data.mount\n"), nil)
+	w.f.Answer(askUnit("/mnt/data"), []byte("RequiredBy=local-fs.target\nWantedBy=\nBefore=local-fs.target\n"), nil)
 	w.add(t, "9014", usesDisk)
 	w.add(t, "6307", usesDisk) // the sandbox of the same pod
 	wantReason(t, w.judge(t), nil)
@@ -156,7 +166,7 @@ func TestSystemdIsAskedLittle(t *testing.T) {
 func TestPodsFailsWhenSystemdCannotBeAsked(t *testing.T) {
 	w := newWorld(t)
 	w.add(t, "self", strings.Replace(disk, "%s", "/mnt/data", 1))
-	w.f.Answer(fragment("/mnt/data"), nil, errors.New("no systemd"))
+	w.f.Answer(askUnit("/mnt/data"), nil, errors.New("no systemd"))
 	w.add(t, "9014", usesDisk)
 	_, err := Pods(context.Background(), w.f, w.l, w.n)
 	if err == nil || !strings.Contains(err.Error(), "/mnt/data") || !strings.Contains(err.Error(), "no systemd") {

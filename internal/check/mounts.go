@@ -92,8 +92,8 @@ func (h *hostMounts) comesBack(ctx context.Context, m node.Mount) (bool, error) 
 	return false, nil
 }
 
-// atBoot reports whether the machine mounts this disk again by itself: at "/", or at a place for
-// which systemd has a unit file. A mount made by hand or by the kubelet has none.
+// atBoot reports whether the machine mounts this disk again by itself and before the pods need it: at
+// "/", or at a place for which systemd says so.
 func (h *hostMounts) atBoot(ctx context.Context, device string) (bool, error) {
 	if back, known := h.boot[device]; known {
 		return back, nil
@@ -102,15 +102,36 @@ func (h *hostMounts) atBoot(ctx context.Context, device string) (bool, error) {
 		if strings.HasPrefix(target, "/var/lib/kubelet/") || strings.HasPrefix(target, "/run/") {
 			continue
 		}
-		unit, err := h.r.Run(ctx, nil, "systemctl", "show", "--property=FragmentPath", "--value", "--", target)
+		unit, err := h.r.Run(ctx, nil, "systemctl", "show", "--property=Before,WantedBy,RequiredBy", "--", target)
 		if err != nil {
 			return false, fmt.Errorf("ask systemd whether %s is mounted at boot: %w", target, err)
 		}
-		if strings.TrimSpace(string(unit)) != "" {
+		if mountedInTime(string(unit)) {
 			h.boot[device] = true
 			return true, nil
 		}
 	}
 	h.boot[device] = false
 	return false, nil
+}
+
+// bootTargets are what systemd starts at every boot. Mounts that only these want are made again.
+var bootTargets = []string{"local-fs.target", "sysinit.target", "basic.target", "multi-user.target", "graphical.target"}
+
+// mountedInTime reads what systemd says about a mount. A mount made by hand has nobody that wants it
+// at boot, and "noauto" in fstab or a unit that is not enabled is the same. With "nofail" in fstab
+// nothing waits for it, so the pods may come first. Our own unit comes after local-fs.target.
+func mountedInTime(unit string) bool {
+	wanted, before := false, false
+	for line := range strings.Lines(unit) {
+		name, value, _ := strings.Cut(strings.TrimSpace(line), "=")
+		units := strings.Fields(value)
+		switch name {
+		case "WantedBy", "RequiredBy":
+			wanted = wanted || slices.ContainsFunc(units, func(u string) bool { return slices.Contains(bootTargets, u) })
+		case "Before":
+			before = slices.Contains(units, "local-fs.target")
+		}
+	}
+	return wanted && before
 }
