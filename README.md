@@ -23,11 +23,12 @@ A k3s node with 9 pods: Traefik, CoreDNS, metrics-server, the load balancer and 
 | x86_64 | normal reboot | 3 of 3 | 0 of 9 | 0 of 5 | 42.7 to 46.7 |  | 45.0 to 48.0 |
 | x86_64 | `kexec`, nothing saved | 3 of 3 | 0 of 9 | 0 of 5 | 37.9 to 43.7 |  | 39.6 to 44.5 |
 | x86_64 | **swap** | 12 of 12 | 9 of 9 | 5 of 5 | 13.2 to 19.3 | 15.5 to 20.5 | 19.8 to 26.4 |
-| x86_64 | **swap** while eight programs write to the disk | 3 of 3 | 9 of 9 | 5 of 5 | 18.0 to 74.5 | 20.1 to 76.9 | 24.4 to 83.8 |
-| aarch64 | **swap** | 3 of 4 | 9 of 9 | 5 of 5 | 24.4 to 40.9 | 25.6 to 51.3 | 36.6 to 62.0 |
+| x86_64 | **swap** while eight programs write to the disk, right after a change without load | 1 of 1 | 9 of 9 | 5 of 5 | 74.5 | 76.9 | 83.8 |
+| x86_64 | **swap** while eight programs write to the disk, others: first on the machine, or after a run under load | 2 of 2 | 9 of 9 | 5 of 5 | 18.0 to 19.2 | 20.1 to 21.6 | 24.4 to 27.4 |
+| aarch64 | **swap** | 3 of 4 | 9 of 9 | 5 of 5 | 24.4 to 40.9; bad: 17.7 | 25.6 to 51.3 | 36.6 to 62.0 |
 <!-- end -->
 
-- **A swap is not always quicker than a reboot.** On the runner that also did the reboots, three swaps took 13.2 to 14.4 s. While other programs write to the same disk it took up to 74.5 s, longer than a reboot. The pods stand still while the kernel writes out what those programs keep adding.
+- **A swap is not always quicker than a reboot.** On the runner that also did the reboots, three swaps took 13.2 to 14.4 s. While other programs write to the same disk it took up to 74.5 s, longer than a reboot. The pods stand still while the kernel writes out what those programs keep adding. Right after a change without load, all 8 good x86 swaps under load so far were slow, over all versions: an open connection waited 44 to 88 s. In the 5 others it waited 20 to 30 s.
 - What a reboot cannot do at any speed: keep the process, its memory and its open connections.
 - Other versions were slower on slower runners: over all 70 good x86 swaps without load a new client was refused for 12.0 to 24.1 s. The older 13 of them did not note this number.
 - The ARM run that is not good was begun before all pods were ready.

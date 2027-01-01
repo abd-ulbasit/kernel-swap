@@ -1,5 +1,5 @@
 # Does a table show every run, also a bad one, and does the check see a number that somebody changed by hand?
-import csv, importlib.util, os, tempfile, unittest
+import csv, importlib.util, json, os, tempfile, unittest
 H = os.path.dirname(os.path.abspath(__file__)); spec = importlib.util.spec_from_file_location("table", os.path.join(H, "table.py")); table = importlib.util.module_from_spec(spec); spec.loader.exec_module(table)
 K3S = "run way result kernels cpus pods_same held_same longest_wait_s outage_s ready_s".split()
 class Test(unittest.TestCase):
@@ -7,6 +7,11 @@ class Test(unittest.TestCase):
         t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.addCleanup(setattr, table, "R", table.R); table.R = t.name
         self.write("k3s.csv", K3S, ["x86_64-swap-1 swap ok a>b 0-3 9 5 3 2 21", "x86_64-swap-2 swap ok a>b 0-3 9 5 4  23.44", "x86_64-swap-3 swap lost|pod a>b 0-3 8 5 99 99 99", "x86_64-kill-save-1-1 killed ok a>a 0-3 9 5 1 1 7", "x86_64-reboot-1 reboot ok a>a 0-3 0 0   88", "aarch64-busy-1 swap ok a>b 0-3 9 5 1 1 9"])
         self.write("cuts.csv", "run step delay_s result kernels commits ready_s".split(), ["x-seal-0-1 seal 0 ok a>a 30 9", "x-seal-0-2 seal 0 ok a>a 20 8", "x-seal-0-3 seal 0 rows_lost a>a 5 7", "x-killed-mounts-0-1 killed-mounts 0 ok a>a 6 7"])
+    def raw(self, run, began, ended, at):
+        "what table.py reads of a run: the boot it began in, the boot it ended in, and when"
+        d = os.path.join(table.R, "raw-k3s", run); os.makedirs(d)
+        for name, v in dict(before=dict(boot=began), after=dict(boot=ended), marks=dict(trigger=at)).items():
+            with open(f"{d}/{name}.json", "w") as h: json.dump(v, h)
     def write(self, name, columns, rows, version=None):
         with open(os.path.join(table.R, name), "w", newline="") as h: w = csv.writer(h); w.writerow([*columns, "version"]); w.writerows([*r.split(" "), version or table.VERSION] for r in rows)
     def test_versions_do_not_mix_and_no_run_disappears(self):
@@ -22,7 +27,7 @@ class Test(unittest.TestCase):
         self.assertEqual(table.cuts_earlier().splitlines()[2:], ["| `old` | x86_64 | `seal` | 0 | 1 of 1 | 30 | 9.0 |", "| `old` | aarch64 | `seal` | 0 | 1 of 1 | 30 | 88.0 |", "| `new` | aarch64 | `seal` | 0 | 1 of 1 | 30 | 77.0 |"]); self.assertEqual(table.cuts().splitlines()[2:], ["| x86_64 | `seal` | 0 | 1 of 1 | 30 | 55.0 |", "| aarch64 | `seal` | 0 | 1 of 1 | 30 | 66.0 |"])
     def test_every_run_counts_and_only_good_ones_give_numbers(self):
         lines = table.k3s().splitlines()[2:]; self.assertEqual([l.split(" | ")[1] for l in lines], [table.WAYS[w] for w in ("reboot", "swap", "kill", "busy")])
-        self.assertEqual(lines[1], "| x86_64 | **swap** | 2 of 3 | 9 of 9 | 5 of 5 | 2.0 (1 runs) | 3.0 to 4.0 | 21.0 to 23.4 |"); self.assertIn("| 0 of 9 | 0 of 5 |  |  | 88.0 |", lines[0])
+        self.assertEqual(lines[1], "| x86_64 | **swap** | 2 of 3 | 9 of 9 | 5 of 5 | 2.0 (1 runs); bad: 99.0 | 3.0 to 4.0 | 21.0 to 23.4 |"); self.assertIn("| 0 of 9 | 0 of 5 |  |  | 88.0 |", lines[0])
         self.assertEqual(table.cuts().splitlines()[2:], ["| x | `seal` | 0 | 2 of 3 | 20 to 30 | 8.0 to 9.0 |", "| x | none: `kill -9` of the tool at `mounts` | 0 | 1 of 1 | 6 | 7.0 |"])
     def test_no_kind_of_run_is_left_out(self):
         self.write("k3s.csv", K3S, ["aarch64-full-save-1 failed ok a>a 0-3 9 5 1 1 9"]); self.assertIn("the disk is full", table.k3s())
@@ -35,7 +40,18 @@ class Test(unittest.TestCase):
         rows = lambda *n: [dict(held_same=str(i)) for i in n]
         self.assertEqual(table.held(rows(4, 5, 5)), "5 of 5, in 1 older run 4 of 4"); self.assertEqual(table.held(rows(4, 4)), "in 2 older runs 4 of 4"); self.assertEqual(table.held(rows(0)), "0 of 5"); self.assertEqual(table.held([]), "")
     def test_no_good_run_leaves_the_cells_empty(self):
-        self.write("k3s.csv", K3S, ["aarch64-busy-1 swap lost a>b 0-3 9 5 1 1 9"]); self.assertTrue(table.k3s().endswith("| 0 of 1 |  |  |  |  |  |"))
+        self.write("k3s.csv", K3S, ["aarch64-busy-1 swap lost a>b 0-3 9 5 1 1 9"]); self.assertTrue(table.k3s().endswith("| 0 of 1 |  |  | bad: 1.0 |  |  |"))
+        self.write("k3s.csv", K3S, ["aarch64-busy-1 swap no_before" + " " * 7]); self.assertTrue(table.k3s().endswith("| 0 of 1 |  |  |  |  |  |"))
+    def test_what_ran_before_a_swap_under_load(self):
+        "the same machine: one run ends in the boot in which the next begins"
+        runs = ["x86_64-swap-1", "x86_64-busy-1", "x86_64-busy-2", "x86_64-busy-3", "x86_64-busy-4", "x86_64-busy-kexec-1", "x86_64-busy-5", "x86_64-kill-save-1", "x86_64-busy-6", "x86_64-reboot-1", "x86_64-kill-save-2", "x86_64-kexec-1", "x86_64-busy-7", "x86_64-swap-2"]
+        self.write("k3s.csv", K3S, [f"{r} {'swap' if 'busy-k' not in r else 'kexec'} ok a>b 0-3 9 5 1 {10 + i} 9" for i, r in enumerate(runs)])
+        for i, (began, ended, at) in enumerate((("a", "b", 1), ("b", "c", 2), ("c", "d", 3), ("fresh", "e", 1), ("f", "g", 9), ("x", "h", 1), ("h", "i", 2), ("i", "i", 3), ("i", "j", 4), ("z", "f", 8), ("i", "i", 3.5), ("j", "k", 5), ("k", "l", 6), ("k", "m", 7))): self.raw(runs[i], began, ended, at)
+        self.assertEqual([table.before(r) for r in table.rows("k3s.csv")], [None, runs[0], runs[1], None, runs[9], None, runs[5], runs[6], runs[10], None, runs[7], runs[8], runs[11], runs[11]])
+        for text in (table.k3s(), table.short()):
+            l = [x.split(" | ") for x in text.splitlines() if "**swap** while" in x]; self.assertEqual([(x[1].split(", ")[1].split(":")[0], x[2], x[5]) for x in l], [("right after a change without load", "3 of 3", "11.0 to 22.0"), ("others", "4 of 4", "12.0 to 18.0")])
+        self.assertEqual([table.way(dict(run=r)) for r in (runs[11], runs[13])], ["kexec", "swap"])
+        self.raw("x86_64-later-1", "q", "fresh", 99); self.assertIsNone(table.before(dict(run="x86_64-busy-3")))      # not in the table, and after it
     def test_the_short_one_leaves_out_ways_and_not_runs(self):
         lines = table.short().splitlines()[2:]; self.assertEqual(len(lines), 3); self.assertIn("| 2 of 3 |", lines[1]); self.assertIn("normal reboot", lines[0]); self.assertIn("eight programs", lines[2]); self.assertNotIn("kill", "".join(lines))
     def test_bad_runs_are_named(self):

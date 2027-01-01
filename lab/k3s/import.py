@@ -24,6 +24,11 @@ def take(folder, version, results=R):
             if any(same(src, os.path.join(old, d)) for d in here): raise SystemExit(f"{src} is here already")
             todo.append((table, raw, r, src, stem))
     if not todo: raise SystemExit(f"{folder}: no rows")
+    for _, _, r, _, _ in todo:
+        if r["run"].startswith("-"): raise SystemExit(f"{r['run']}: no processor in the name, so the machine did not answer. Name it first, or its row counts nowhere")
+    for raw in set(KINDS.values()):                # a run that was cut off has files and no row. It would vanish without a word
+        for d in sorted(os.listdir(os.path.join(folder, raw))) if os.path.isdir(os.path.join(folder, raw)) else []:
+            if not any(t[1] == raw and t[2]["run"] == d for t in todo): raise SystemExit(f"{folder}/{raw}/{d}: raw files without a row. Give it one that says why")
     out = []
     for table, raw, r, src, stem in todo:
         n = 1

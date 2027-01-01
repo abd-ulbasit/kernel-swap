@@ -25,6 +25,16 @@ class T(unittest.TestCase):
         os.remove(f"{self.a}/raw-cuts/x86_64-save-0.5-1/marks.json"); os.rmdir(f"{self.a}/raw-cuts/x86_64-save-0.5-1")
         with self.assertRaises(SystemExit): imp.take(self.a, "c0ffee1", self.r)
         self.assertFalse(os.path.exists(self.r))
+    def test_a_run_that_was_cut_off_is_not_forgotten(self):
+        put(f"{self.a}/raw-k3s/x86_64-swap-3/before.json", "{}")
+        with self.assertRaisesRegex(SystemExit, "x86_64-swap-3: raw files without a row"): imp.take(self.a, "c0ffee1", self.r)
+        put(f"{self.b}/raw-cuts/x86_64-swap-1/before.json", "{}")           # a row in the other table is none
+        with self.assertRaisesRegex(SystemExit, "raw-cuts/x86_64-swap-1: raw files without a row"): imp.take(self.b, "c0ffee1", self.r)
+        self.assertFalse(os.path.exists(self.r))
+    def test_a_run_without_a_processor_is_not_taken(self):
+        "the lab asks the machine for its name, and one that hangs does not answer"
+        put(f"{self.a}/k3s.csv", "run,way,result\n-swap-1,swap,no before\n"); put(f"{self.a}/raw-k3s/-swap-1/host.txt", "x")
+        with self.assertRaisesRegex(SystemExit, "-swap-1: no processor"): imp.take(self.a, "c0ffee1", self.r)
     def test_empty(self):
         with self.assertRaises(SystemExit): imp.take(self.r, "c0ffee1", self.r)
     def test_check_sees_a_changed_row(self):

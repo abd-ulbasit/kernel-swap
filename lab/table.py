@@ -3,11 +3,11 @@
 # k3s, short and cuts show the runs of one version of the tool, VERSION. k3s_earlier and cuts_earlier show all others, each version in rows of its own, so no run disappears and no number mixes versions or processors.
 # usage: table.py <document> [check]
 # check: fail if the document is not up to date
-import collections, csv, os, re, sys
+import collections, csv, functools, json, os, re, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 VERSION = "8a129e0"
 MODES = dict(disk="written, read back at once", lazy="read back on demand", direct="past the page cache", lazydirect="past the page cache, on demand", prelazy="copied ahead, then only changes")
-WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", **{"busy-reboot": "reboot while eight programs write to the disk", "busy-kexec": "`kexec` while eight programs write to the disk"}, busy="**swap** while eight programs write to the disk", kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed", full="one pod cannot be saved: the disk is full")
+WAYS = dict(reboot="normal reboot", kexec="`kexec`, nothing saved", swap="**swap**", **{"busy-reboot": "reboot while eight programs write to the disk", "busy-kexec": "`kexec` while eight programs write to the disk"}, **{"busy-after": "**swap** while eight programs write to the disk, right after a change without load", "busy": "**swap** while eight programs write to the disk, others: first on the machine, or after a run under load"}, kill="tool killed with `kill -9` before the jump", fail="one pod cannot be saved: CRIU is killed", full="one pod cannot be saved: the disk is full")
 def rows(name):
     with open(os.path.join(R, name), newline="") as h: return list(csv.DictReader(h))
 def chosen(name, earlier): return [r for r in rows(name) if (r["version"] != VERSION) == earlier]
@@ -19,6 +19,9 @@ def span(rs, col):
     v = sorted(float(r[col]) for r in rs if r[col] != ""); lo, hi = (f"{v[0]:.1f}", f"{v[-1]:.1f}") if v else ("", "")
     return (lo if lo == hi else f"{lo} to {hi}") + (f" ({len(v)} runs)" if 0 < len(v) < len(rs) else "")      # older runs lack some numbers
 def good(rs): return [r for r in rs if r["result"] == "ok"]
+def refused(rs):
+    "A slow run can be bad for just that reason, so its time has to stay in sight"
+    bad = span([r for r in rs if r["result"] != "ok" and r["outage_s"]], "outage_s"); return span(good(rs), "outage_s") + (("; " if good(rs) and span(good(rs), "outage_s") else "") + f"bad: {bad}" if bad else "")
 def table():
     out = ["| Processor | CPUs | Pod memory | Images | Good runs | Away (s) | Client waited (s) | Save (s) | Restore (s) | Raw |", "|---|---|---|---|---|---|---|---|---|---|"]
     for name, raw, disk in (("runs.csv", "raw", "own disk"), ("runs-1gb.csv", "raw-1gb", "disk held at 1 GB/s")):
@@ -33,8 +36,24 @@ def order(rs):
     seen = list(dict.fromkeys(r["version"] for r in rs)); return lambda r: (seen.index(r["version"]), arch(r) != "x86_64")
 def lead(r, earlier): return f"| {r['version'] if r['version'] == 'earlier' else '`' + r['version'] + '`'} " if earlier else ""
 def header(names, earlier): names = ["Version"] * earlier + names; return ["| " + " | ".join(names) + " |", "|---" * len(names) + "|"]
-def way(r): return re.match("[^-]*-(busy-reboot|busy-kexec|[^-]*)", r["run"])[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
-def short(): return k3s(ways=("reboot", "kexec", "swap", "busy-reboot", "busy-kexec", "busy"))
+def kind(r): return re.match("[^-]*-(busy-reboot|busy-kexec|[^-]*)", r["run"])[1]          # x86_64-kill-save-1-1: the column "way" calls a busy swap just "swap"
+def way(r): return "busy-after" if kind(r) == "busy" and (b := before(r)) and kind(dict(run=b)) in ("swap", "reboot", "kexec") else kind(r)
+def load(path):
+    with open(path) as h: return json.load(h)
+@functools.cache
+def boots(folder):
+    "of each run in k3s.csv: the boot it began in, the boot it ended in, and when it began. Runs that lack one of the files are left out"
+    out = {}
+    for r in rows("k3s.csv"):
+        try: b, a, m = (load(f"{folder}/{r['run']}/{k}.json") for k in ("before", "after", "marks"))
+        except (OSError, ValueError): continue
+        if all(isinstance(x, dict) for x in (a, b, m)) and m.get("trigger"): out[r["run"]] = b.get("boot"), a.get("boot"), m["trigger"]
+    return out
+def before(r):
+    "The run that came just before on the same machine: it ended in the boot in which this one begins. A kill changes no boot, so there can be several, and the last one counts. None: nothing ran before, or a file is missing"
+    b = boots(os.path.join(R, "raw-k3s")); me = b.get(r["run"])
+    return max((x for x in b if me and b[x][1] == me[0] and b[x][2] < me[2]), key=lambda x: b[x][2], default=None)
+def short(): return k3s(ways=("reboot", "kexec", "swap", "busy-reboot", "busy-kexec", "busy", "busy-after"))
 def held(ok):
     "a good run that should keep connections kept all it had. That was four in the first runs, and five since"
     n = collections.Counter(int(r["held_same"]) for r in ok)
@@ -45,7 +64,7 @@ def k3s(ways=WAYS, earlier=False):
     rs = [r for r in chosen("k3s.csv", earlier) if way(r) in ways]; place = order(rs); rs.sort(key=lambda r: (*place(r), list(WAYS).index(way(r))))
     for (_, cpu, w), rs in grouped(rs, lambda r: (r["version"], arch(r), way(r))):
         ok = good(rs); pods = sorted({r["pods_same"] for r in ok})
-        out.append(lead(rs[0], earlier) + f"| {cpu} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(pods) + ' of 9' if ok else ''} | {held(ok)} | {span(ok, 'outage_s')} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
+        out.append(lead(rs[0], earlier) + f"| {cpu} | {WAYS[w]} | {len(ok)} of {len(rs)} | {' or '.join(pods) + ' of 9' if ok else ''} | {held(ok)} | {refused(rs)} | {span(ok, 'longest_wait_s')} | {span(ok, 'ready_s')} |")
     return "\n".join(out)
 def k3s_earlier(): return k3s(earlier=True)
 def bad():
